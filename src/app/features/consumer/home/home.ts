@@ -1,14 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { EmptyState, EventCard, LoadingState, MetricCard } from '../../../shared/ui';
-
-type CapabilityCardTone = (typeof appLabels.home.capabilityCards)[number]['tone'];
+import { normalizeSearch } from '../../../shared/search/normalize-search';
+import { EmptyState, EventCard, LoadingState, MetricCard, SearchInput } from '../../../shared/ui';
 
 @Component({
   selector: 'app-home',
-  imports: [EmptyState, EventCard, LoadingState, MetricCard, RouterLink],
+  imports: [EmptyState, EventCard, LoadingState, MetricCard, RouterLink, SearchInput],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,16 +21,36 @@ export class Home {
   protected readonly labels = appLabels;
   protected readonly events = computed(() => this.eventsResource.value() ?? []);
   protected readonly loading = this.eventsResource.isLoading;
-  protected readonly featuredEvent = computed(() => this.events()[0]);
-  protected readonly upcomingEvents = computed(() => this.events().slice(1, 7));
-  protected readonly capabilityCardClasses = {
-    success: 'rounded-2xl border border-success/30 bg-success/10 p-4',
-    warning: 'rounded-2xl border border-warning/30 bg-warning/10 p-4',
-    primary: 'rounded-2xl border border-primary/30 bg-primary/10 p-4',
-  } satisfies Record<CapabilityCardTone, string>;
-  protected readonly capabilityCardEyebrowClasses = {
-    success: 'text-xs font-semibold uppercase tracking-wide text-success',
-    warning: 'text-xs font-semibold uppercase tracking-wide text-warning',
-    primary: 'text-xs font-semibold uppercase tracking-wide text-primary',
-  } satisfies Record<CapabilityCardTone, string>;
+  protected readonly query = signal('');
+  protected readonly featuredEvent = computed(() => this.filteredEvents()[0] ?? this.events()[0]);
+  protected readonly previewEvents = computed(() => this.filteredEvents().slice(0, 3));
+  protected readonly hasSearchQuery = computed(() => normalizeSearch(this.query()).length > 0);
+  protected readonly searchHasNoResults = computed(
+    () => this.hasSearchQuery() && this.filteredEvents().length === 0,
+  );
+  protected readonly searchQueryParams = computed(() => {
+    const query = this.query().trim();
+
+    return query ? { search: query } : undefined;
+  });
+
+  protected setQuery(query: string): void {
+    this.query.set(query);
+  }
+
+  private readonly filteredEvents = computed(() => {
+    const query = normalizeSearch(this.query());
+
+    if (!query) {
+      return this.events();
+    }
+
+    return this.events().filter((eventDetail) => {
+      const searchableText = normalizeSearch(
+        `${eventDetail.event.title} ${eventDetail.event.description} ${eventDetail.venue.name} ${eventDetail.venue.city}`,
+      );
+
+      return searchableText.includes(query);
+    });
+  });
 }

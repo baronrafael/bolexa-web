@@ -100,6 +100,77 @@
           type="url"
           (valueChange)="updateField('coverImageUrl', $event)"
         />
+
+        @if (!isEdit()) {
+          <section class="rounded-[1.25rem] border border-primary/20 bg-primary/5 p-5">
+            <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+                  {{ labels.organizerEventForm.initialTicket.eyebrow }}
+                </p>
+                <h2 class="mt-2 text-2xl font-black text-white">
+                  {{ labels.organizerEventForm.initialTicket.title }}
+                </h2>
+              </div>
+              <p class="max-w-sm text-sm text-slate-300">
+                {{ labels.organizerEventForm.initialTicket.description }}
+              </p>
+            </div>
+
+            @if (submitted() && initialTicketRequired() && !initialTicketIsValid()) {
+              <p
+                id="initial-ticket-form-error"
+                class="mt-5 rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-semibold text-error"
+                role="alert"
+              >
+                {{ labels.organizerEventForm.validation.initialTicketRequired }}
+              </p>
+            }
+
+            <div class="mt-5 grid gap-5">
+              <app-text-field
+                [label]="labels.organizerEventForm.initialTicket.fields.name"
+                [placeholder]="labels.organizerEventForm.initialTicket.placeholders.name"
+                [value]="form().initialTicketName"
+                [required]="initialTicketRequired()"
+                [invalid]="hasInitialTicketFieldError('initialTicketName')"
+                describedBy="initial-ticket-form-error"
+                (valueChange)="updateField('initialTicketName', $event)"
+              />
+
+              <div class="grid gap-5 sm:grid-cols-3">
+                <app-number-field
+                  [label]="labels.organizerEventForm.initialTicket.fields.price"
+                  [value]="form().initialTicketPrice"
+                  [min]="0"
+                  step="0.01"
+                  [required]="initialTicketRequired()"
+                  [invalid]="hasInitialTicketFieldError('initialTicketPrice')"
+                  describedBy="initial-ticket-form-error"
+                  (valueChange)="updateField('initialTicketPrice', $event)"
+                />
+
+                <app-select-field
+                  [label]="labels.organizerEventForm.initialTicket.fields.currency"
+                  [options]="currencyOptions()"
+                  [value]="form().initialTicketCurrency"
+                  (valueChange)="updateField('initialTicketCurrency', $any($event))"
+                />
+
+                <app-number-field
+                  [label]="labels.organizerEventForm.initialTicket.fields.quantityTotal"
+                  [value]="form().initialTicketQuantityTotal"
+                  [min]="0"
+                  step="1"
+                  [required]="initialTicketRequired()"
+                  [invalid]="hasInitialTicketFieldError('initialTicketQuantityTotal')"
+                  describedBy="initial-ticket-form-error"
+                  (valueChange)="updateField('initialTicketQuantityTotal', $event)"
+                />
+              </div>
+            </div>
+          </section>
+        }
       </div>
 
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -145,6 +216,22 @@
             {{ labels.organizerEventForm.statuses[form().status] }}
           </p>
         </div>
+        @if (!isEdit()) {
+          <div class="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <p class="text-slate-500">{{ labels.organizerEventForm.initialTicket.title }}</p>
+            <p class="mt-1 font-bold text-white">
+              {{
+                form().initialTicketName ||
+                  labels.organizerEventForm.initialTicket.placeholders.name
+              }}
+            </p>
+            <p class="mt-1 text-sm text-slate-300">
+              {{ form().initialTicketPrice }} {{ form().initialTicketCurrency }} ·
+              {{ form().initialTicketQuantityTotal }}
+              {{ labels.organizerEventForm.initialTicket.previewUnits }}
+            </p>
+          </div>
+        }
       </div>
     </aside>
   </form>

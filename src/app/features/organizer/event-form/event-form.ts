@@ -10,12 +10,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { EventCategory, EventStatus, Venue } from '../../../data-access/models';
+import { Currency, EventCategory, EventStatus, Venue } from '../../../data-access/models';
 import {
   OrganizerRepository,
   SaveOrganizerEventInput,
+  SaveTicketTypeInput,
 } from '../../../data-access/repositories/organizer-repository';
 import {
+  NumberField,
   SelectField,
   SelectFieldOption,
   TextareaField,
@@ -32,11 +34,23 @@ interface EventFormState {
   startsAt: string;
   coverImageUrl: string;
   status: Extract<EventStatus, 'draft' | 'published'>;
+  initialTicketName: string;
+  initialTicketPrice: number;
+  initialTicketCurrency: Currency;
+  initialTicketQuantityTotal: number;
 }
 
 @Component({
   selector: 'app-event-form',
-  imports: [EmptyState, LoadingState, RouterLink, SelectField, TextareaField, TextField],
+  imports: [
+    EmptyState,
+    LoadingState,
+    NumberField,
+    RouterLink,
+    SelectField,
+    TextareaField,
+    TextField,
+  ],
   templateUrl: './event-form.html',
   styleUrl: './event-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +78,7 @@ export class EventForm {
     'draft',
     'published',
   ];
+  protected readonly currencies: Currency[] = ['USD', 'VES'];
   protected readonly venues = signal<Venue[]>([]);
   protected readonly categoryOptions = computed<SelectFieldOption[]>(() =>
     this.categories.map((category) => ({
@@ -76,6 +91,9 @@ export class EventForm {
       label: this.labels.organizerEventForm.statuses[status],
       value: status,
     })),
+  );
+  protected readonly currencyOptions = computed<SelectFieldOption[]>(() =>
+    this.currencies.map((currency) => ({ label: currency, value: currency })),
   );
   protected readonly venueOptions = computed<SelectFieldOption[]>(() =>
     this.venues().map((venue) => ({
@@ -103,8 +121,28 @@ export class EventForm {
   );
   protected readonly isValid = computed(() => {
     const form = this.form();
+    const eventFieldsAreValid = Boolean(
+      form.title.trim() && form.description.trim() && form.venueId && form.startsAt,
+    );
 
-    return Boolean(form.title.trim() && form.description.trim() && form.venueId && form.startsAt);
+    return (
+      eventFieldsAreValid &&
+      (this.isEdit() || !this.initialTicketRequired() || this.initialTicketIsValid())
+    );
+  });
+  protected readonly initialTicketRequired = computed(
+    () => !this.isEdit() && this.form().status === 'published',
+  );
+  protected readonly initialTicketIsValid = computed(() => {
+    const form = this.form();
+
+    return Boolean(
+      form.initialTicketName.trim() &&
+      Number.isFinite(form.initialTicketPrice) &&
+      form.initialTicketPrice >= 0 &&
+      Number.isInteger(form.initialTicketQuantityTotal) &&
+      form.initialTicketQuantityTotal >= 0,
+    );
   });
 
   constructor() {
@@ -128,6 +166,31 @@ export class EventForm {
     return this.submitted() && !String(this.form()[field]).trim();
   }
 
+  protected hasInitialTicketFieldError(
+    field: keyof Pick<
+      EventFormState,
+      'initialTicketName' | 'initialTicketPrice' | 'initialTicketQuantityTotal'
+    >,
+  ): boolean {
+    if (!this.submitted() || !this.initialTicketRequired()) {
+      return false;
+    }
+
+    const form = this.form();
+
+    if (field === 'initialTicketName') {
+      return !form.initialTicketName.trim();
+    }
+
+    if (field === 'initialTicketPrice') {
+      return !Number.isFinite(form.initialTicketPrice) || form.initialTicketPrice < 0;
+    }
+
+    return (
+      !Number.isInteger(form.initialTicketQuantityTotal) || form.initialTicketQuantityTotal < 0
+    );
+  }
+
   protected async save(): Promise<void> {
     this.submitted.set(true);
 
@@ -149,11 +212,20 @@ export class EventForm {
 
       if (eventId) {
         await this.organizerRepository.updateEvent(organizerId, eventId, input);
+        await this.router.navigateByUrl('/organizer/events');
       } else {
-        await this.organizerRepository.createEvent(organizerId, input);
-      }
+        const createdEvent = await this.organizerRepository.createEvent(organizerId, input);
 
-      await this.router.navigateByUrl('/organizer/events');
+        if (this.initialTicketIsValid()) {
+          await this.organizerRepository.createTicketType(
+            organizerId,
+            createdEvent.event.id,
+            this.toInitialTicketInput(),
+          );
+        }
+
+        await this.router.navigate(['/organizer/events', createdEvent.event.id, 'ticket-types']);
+      }
     } finally {
       this.saving.set(false);
     }
@@ -197,6 +269,10 @@ export class EventForm {
         startsAt: this.toDateTimeLocal(eventDetail.event.startsAt),
         coverImageUrl: eventDetail.event.coverImageUrl ?? '',
         status: eventDetail.event.status === 'published' ? 'published' : 'draft',
+        initialTicketName: '',
+        initialTicketPrice: 0,
+        initialTicketCurrency: 'USD',
+        initialTicketQuantityTotal: 0,
       });
     } finally {
       this.pageState.finish(requestId);
@@ -217,6 +293,18 @@ export class EventForm {
     };
   }
 
+  private toInitialTicketInput(): SaveTicketTypeInput {
+    const form = this.form();
+
+    return {
+      name: form.initialTicketName.trim(),
+      price: form.initialTicketPrice,
+      currency: form.initialTicketCurrency,
+      quantityTotal: form.initialTicketQuantityTotal,
+      status: 'active',
+    };
+  }
+
   private emptyForm(): EventFormState {
     return {
       title: '',
@@ -226,6 +314,10 @@ export class EventForm {
       startsAt: this.toDateTimeLocal(new Date().toISOString()),
       coverImageUrl: '',
       status: 'draft',
+      initialTicketName: 'General',
+      initialTicketPrice: 0,
+      initialTicketCurrency: 'USD',
+      initialTicketQuantityTotal: 100,
     };
   }
 

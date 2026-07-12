@@ -60,6 +60,7 @@ Sample QR: `BLX-CMF-GEN-1001`.
 
 ## Documentation
 
-- Frontend tickets: `../docs/frontend-tickets.md`
+- Frontend tickets: `../docs/frontend-tickets.md` (FE-001 through FE-086)
+- Frontend improvements (rationale and IMP mapping): `../docs/frontend-improvements.md`
 - BFF tickets: `../docs/bff-tickets.md`
 - Design system notes: `../docs/opendesign-design-system.md`

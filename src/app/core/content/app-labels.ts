@@ -90,32 +90,55 @@ export const appLabels = {
     },
   },
   home: {
-    badge: 'MVP demo · Dark mode first',
-    headline: 'La boleteria moderna de Venezuela.',
+    badge: 'Ticketing para eventos en vivo',
+    headline: 'Encuentra eventos y entra con tu ticket QR.',
     description:
-      'Descubre eventos, compra facil y entra rapido con tickets QR. Bolexa conecta compradores, organizadores y equipos de acceso en una sola plataforma.',
+      'Descubre planes en Venezuela, compra tickets QR y llega directo a la puerta. Bolexa conecta la experiencia del publico con la operacion del organizador.',
     primaryCta: 'Explorar eventos',
-    secondaryCta: 'Ver demo organizador',
+    secondaryCta: 'Vender un evento',
+    searchPlaceholder: 'Buscar conciertos, carreras, teatro o ciudad',
+    searchNoResults: 'No encontramos coincidencias. Prueba otra busqueda o explora todos los eventos.',
     stats: [
       {
         value: '3',
-        description: 'Superficies: comprador, organizador y scanner.',
+        description: 'Superficies conectadas: comprador, organizador y scanner.',
         tone: 'primary',
       },
       {
         value: 'QR',
-        description: 'Tickets validables para entrada rapida.',
+        description: 'Tickets validables en segundos para entrada rapida.',
         tone: 'success',
       },
       {
         value: 'VE',
-        description: 'Pago movil, Zelle, USDT y pagos manuales.',
+        description: 'Flujos pensados para pago movil, Zelle, USDT y manuales.',
         tone: 'warning',
       },
     ],
     featured: {
-      eyebrow: 'Evento destacado',
-      title: 'Evento destacado',
+      eyebrow: 'En cartelera',
+      title: 'Primero en cartelera',
+    },
+    trust: {
+      eyebrow: 'Por que Bolexa',
+      title: 'Una experiencia completa para el dia del evento',
+      description:
+        'Desde el primer click del comprador hasta la validacion en puerta, Bolexa mantiene el flujo unido y visible para todo el equipo.',
+      points: [
+        {
+          title: 'Compra sin friccion',
+          description: 'Eventos, precios, disponibilidad y checkout en un recorrido directo.',
+        },
+        {
+          title: 'Tickets QR verificables',
+          description:
+            'Cada compra genera tickets listos para validar en puerta desde el scanner.',
+        },
+        {
+          title: 'Control para equipos',
+          description: 'Organizadores con ordenes, asistentes, reportes y acceso en un solo portal.',
+        },
+      ],
     },
     categories: {
       eyebrow: 'Categorias',
@@ -123,20 +146,28 @@ export const appLabels = {
       description:
         'Conciertos, running, teatro, tecnologia, deportes y experiencias nocturnas en una sola plataforma.',
       pills: ['Conciertos', 'Running', 'Teatro', 'Conferencias', 'Fiestas', 'Deportes'],
+      quickLinks: [
+        { label: 'Conciertos', value: 'concert' },
+        { label: 'Running', value: 'running' },
+        { label: 'Teatro', value: 'theater' },
+        { label: 'Conferencias', value: 'conference' },
+        { label: 'Fiestas', value: 'party' },
+        { label: 'Deportes', value: 'sports' },
+      ],
     },
     upcoming: {
       eyebrow: 'Proximamente',
-      title: 'Eventos destacados',
+      title: 'Eventos para descubrir ahora',
       description:
-        'Una seleccion inicial de eventos venezolanos para probar el flujo completo del MVP.',
+        'Una seleccion inicial de eventos venezolanos para probar busqueda, compra, tickets QR y acceso.',
       emptyTitle: 'No hay eventos publicados',
       emptyDescription: 'Cuando existan eventos publicados, apareceran en esta seccion.',
     },
     organizerCta: {
       eyebrow: 'Para organizadores',
-      title: 'Vende tu evento con Bolexa',
+      title: 'Convierte tu proximo evento en una operacion medible',
       description:
-        'Publica eventos, configura tickets, controla ventas y valida accesos desde una experiencia moderna.',
+        'Publica eventos, configura tickets, controla ventas y valida accesos desde una experiencia moderna pensada para equipos reales.',
       primaryCta: 'Abrir dashboard demo',
       secondaryCta: 'Crear evento',
     },
@@ -420,8 +451,26 @@ export const appLabels = {
       draft: 'Borrador',
       published: 'Publicado',
     },
+    initialTicket: {
+      eyebrow: 'Entrada inicial',
+      title: 'Precio y stock',
+      description:
+        'Crea el primer tipo de ticket junto con el evento. Despues podras agregar VIP, preventa u otras entradas.',
+      fields: {
+        name: 'Nombre de entrada',
+        price: 'Precio',
+        currency: 'Moneda',
+        quantityTotal: 'Stock disponible',
+      },
+      placeholders: {
+        name: 'Ej. General',
+      },
+      previewUnits: 'entradas',
+    },
     validation: {
       required: 'Completa los campos requeridos antes de guardar.',
+      initialTicketRequired:
+        'Completa nombre, precio valido y stock valido para publicar el evento.',
       notFound: 'No encontramos este evento para el organizador demo.',
     },
     actions: {
