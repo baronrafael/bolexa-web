@@ -97,21 +97,22 @@ export const appLabels = {
     primaryCta: 'Explorar eventos',
     secondaryCta: 'Vender un evento',
     searchPlaceholder: 'Buscar conciertos, carreras, teatro o ciudad',
-    searchNoResults: 'No encontramos coincidencias. Prueba otra busqueda o explora todos los eventos.',
+    searchNoResults:
+      'No encontramos coincidencias. Prueba otra busqueda o explora todos los eventos.',
     stats: [
       {
-        value: '3',
-        description: 'Superficies conectadas: comprador, organizador y scanner.',
+        value: 'En vivo',
+        description: 'Planes publicados y listos para descubrir.',
         tone: 'primary',
       },
       {
         value: 'QR',
-        description: 'Tickets validables en segundos para entrada rapida.',
+        description: 'Entrada digital verificable en puerta.',
         tone: 'success',
       },
       {
-        value: 'VE',
-        description: 'Flujos pensados para pago movil, Zelle, USDT y manuales.',
+        value: 'Local',
+        description: 'Flujos compatibles con pagos habituales en Venezuela.',
         tone: 'warning',
       },
     ],
@@ -131,12 +132,12 @@ export const appLabels = {
         },
         {
           title: 'Tickets QR verificables',
-          description:
-            'Cada compra genera tickets listos para validar en puerta desde el scanner.',
+          description: 'Cada compra genera tickets listos para validar en puerta desde el scanner.',
         },
         {
           title: 'Control para equipos',
-          description: 'Organizadores con ordenes, asistentes, reportes y acceso en un solo portal.',
+          description:
+            'Organizadores con ordenes, asistentes, reportes y acceso en un solo portal.',
         },
       ],
     },
@@ -425,6 +426,63 @@ export const appLabels = {
     emptyTitle: 'No hay eventos del organizador',
     emptyDescription: 'Crea un evento demo para verlo en esta lista.',
     loadingTitle: 'Cargando eventos',
+  },
+  organizerEventDetail: {
+    eyebrow: 'Detalle operativo',
+    backToEvents: 'Volver a eventos',
+    date: 'Fecha',
+    venue: 'Lugar',
+    checkedIn: 'ingresados',
+    pending: 'pendientes',
+    completed: 'completado',
+    coverFallback: 'Cover del evento',
+    sections: {
+      checkInProgress: 'Progreso de entrada',
+      quickLinks: 'Accesos operativos',
+    },
+    metrics: {
+      ticketsSold: 'Tickets vendidos',
+      ticketsSoldDescription: 'Total vendido sobre el inventario configurado.',
+      revenue: 'Revenue estimado',
+      revenueDescription: 'Suma de tickets vendidos por precio base.',
+      checkIns: 'Check-ins',
+      checkInsDescription: 'Entradas usadas contra tickets vendidos.',
+      capacity: 'Capacidad ticketera',
+      capacityDescription: 'Stock total configurado en tipos de ticket.',
+    },
+    actions: [
+      {
+        label: 'Editar evento',
+        description: 'Actualizar datos basicos, venue, fecha y estado.',
+        segment: 'edit',
+      },
+      {
+        label: 'Tipos de ticket',
+        description: 'Configurar precios, stock y disponibilidad.',
+        segment: 'ticket-types',
+      },
+      {
+        label: 'Ordenes',
+        description: 'Revisar compradores, pagos y tickets emitidos.',
+        segment: 'orders',
+      },
+      {
+        label: 'Asistentes',
+        description: 'Ver titulares, QR y estado de check-in.',
+        segment: 'attendees',
+      },
+      {
+        label: 'Reportes',
+        description: 'Analizar revenue, ventas y progreso de acceso.',
+        segment: 'reports',
+      },
+    ],
+    notFoundTitle: 'Evento no encontrado',
+    notFoundDescription: 'No encontramos este evento para el organizador demo.',
+    errorTitle: 'No pudimos cargar el evento',
+    errorDescription: 'Revisa la conexion o intenta nuevamente antes de operar este evento.',
+    retry: 'Reintentar carga',
+    loadingTitle: 'Cargando detalle del evento',
   },
   organizerEventForm: {
     createEyebrow: 'Nuevo evento',
@@ -749,12 +807,10 @@ export const appLabels = {
     code: '403',
     title: 'No tenes acceso a esta seccion',
     descriptions: {
-      consumer:
-        'La compra de entradas y tus tickets estan disponibles solo en el area Comprador.',
+      consumer: 'La compra de entradas y tus tickets estan disponibles solo en el area Comprador.',
       organizer:
         'El panel de organizador es solo para cuentas con permiso para vender y gestionar eventos.',
-      scanner:
-        'El modo scanner es solo para personal de entrada autorizado en el evento.',
+      scanner: 'El modo scanner es solo para personal de entrada autorizado en el evento.',
       admin: 'Esta seccion es solo para administradores de la plataforma.',
       fallback: 'Tu cuenta actual no tiene permiso para ver esta pagina.',
     },

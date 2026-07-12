@@ -49,9 +49,7 @@ export class AccessDenied {
     const requiredRole = this.queryParams().get('requiredRole');
 
     return (
-      requiredRole === 'consumer' ||
-      requiredRole === 'scanner' ||
-      requiredRole === 'organizer'
+      requiredRole === 'consumer' || requiredRole === 'scanner' || requiredRole === 'organizer'
     );
   });
 }

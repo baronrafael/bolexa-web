@@ -6,6 +6,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -23,16 +24,20 @@ type DateFilter = 'all' | 'next_90_days' | 'later';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventsList {
+  private readonly route = inject(ActivatedRoute);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly eventsResource = resource({
     loader: () => this.eventsRepository.listEvents(),
   });
+  private readonly initialQueryParams = this.route.snapshot.queryParamMap;
 
   protected readonly labels = appLabels;
   protected readonly events = computed(() => this.eventsResource.value() ?? []);
   protected readonly loading = this.eventsResource.isLoading;
-  protected readonly query = signal('');
-  protected readonly selectedCategory = signal<CategoryFilter>('all');
+  protected readonly query = signal(this.initialQueryParams.get('search') ?? '');
+  protected readonly selectedCategory = signal<CategoryFilter>(
+    this.parseCategory(this.initialQueryParams.get('category')),
+  );
   protected readonly selectedCity = signal('all');
   protected readonly selectedDate = signal<DateFilter>('all');
   protected readonly categoryOptions = (
@@ -106,5 +111,11 @@ export class EventsList {
     return filter === 'next_90_days'
       ? eventDate >= now && eventDate <= next90Days
       : eventDate > next90Days;
+  }
+
+  private parseCategory(value: string | null): CategoryFilter {
+    const categories = Object.keys(appLabels.shared.eventCard.categories);
+
+    return value && categories.includes(value) ? (value as EventCategory) : 'all';
   }
 }

@@ -1,0 +1,125 @@
+@if (loading()) {
+  <app-loading-state [title]="labels.organizerEventDetail.loadingTitle" [rows]="5" />
+} @else if (errorMessage(); as message) {
+  <section class="rounded-[1.5rem] border border-error/30 bg-error/10 p-6 shadow-2xl">
+    <p class="text-sm font-semibold uppercase tracking-[0.24em] text-error">
+      {{ labels.organizerEventDetail.errorTitle }}
+    </p>
+    <h1 class="mt-3 text-3xl font-black text-white">
+      {{ labels.organizerEventDetail.errorTitle }}
+    </h1>
+    <p class="mt-3 max-w-2xl text-slate-300">{{ message }}</p>
+    <button class="btn btn-error mt-6" type="button" (click)="retry()">
+      {{ labels.organizerEventDetail.retry }}
+    </button>
+  </section>
+} @else if (notFound()) {
+  <app-empty-state
+    actionLink="/organizer/events"
+    [actionLabel]="labels.organizerEventDetail.backToEvents"
+    [title]="labels.organizerEventDetail.notFoundTitle"
+    [description]="labels.organizerEventDetail.notFoundDescription"
+  />
+} @else if (eventDetail(); as detail) {
+  <a
+    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
+    routerLink="/organizer/events"
+  >
+    {{ labels.organizerEventDetail.backToEvents }}
+  </a>
+
+  <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl">
+    <div class="grid gap-0 lg:grid-cols-[1.2fr_0.8fr]">
+      <div
+        class="bg-[radial-gradient(circle_at_top_left,rgba(124,58,237,0.22),transparent_32%),linear-gradient(135deg,rgba(14,165,233,0.16),rgba(20,184,166,0.08))] p-6 sm:p-8"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
+            {{ labels.organizerEventDetail.eyebrow }}
+          </p>
+          <app-status-badge [status]="detail.event.status" />
+        </div>
+
+        <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
+          {{ detail.event.title }}
+        </h1>
+        <p class="mt-4 max-w-2xl text-slate-300">{{ detail.event.description }}</p>
+
+        <dl class="mt-6 grid gap-4 text-sm text-slate-300 sm:grid-cols-2">
+          <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+            <dt class="font-semibold text-slate-400">{{ labels.organizerEventDetail.date }}</dt>
+            <dd class="mt-1 font-bold text-white">{{ formatDate(detail.event.startsAt) }}</dd>
+          </div>
+          <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+            <dt class="font-semibold text-slate-400">{{ labels.organizerEventDetail.venue }}</dt>
+            <dd class="mt-1 font-bold text-white">
+              {{ detail.venue.name }} · {{ detail.venue.city }}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="min-h-64 bg-base-200/60">
+        @if (detail.event.coverImageUrl) {
+          <img
+            class="h-full min-h-64 w-full object-cover opacity-90"
+            [src]="detail.event.coverImageUrl"
+            [alt]="detail.event.title"
+          />
+        } @else {
+          <div class="flex h-full min-h-64 items-center justify-center p-8 text-center">
+            <p class="max-w-xs text-sm font-semibold uppercase tracking-[0.24em] text-slate-500">
+              {{ labels.organizerEventDetail.coverFallback }}
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @for (metric of metricCards(); track metric.title) {
+      <app-metric-card
+        [title]="metric.title"
+        [value]="metric.value"
+        [description]="metric.description"
+        [tone]="metric.tone"
+      />
+    }
+  </section>
+
+  <section class="mt-8 grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
+    <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
+      <h2 class="text-2xl font-black text-white">
+        {{ labels.organizerEventDetail.sections.checkInProgress }}
+      </h2>
+      <p class="mt-2 text-sm text-slate-400">
+        {{ checkedInTickets() }} {{ labels.organizerEventDetail.checkedIn }} ·
+        {{ ticketsSold() - checkedInTickets() }} {{ labels.organizerEventDetail.pending }}
+      </p>
+      <div class="mt-5 h-4 overflow-hidden rounded-full bg-white/[0.06]">
+        <div class="h-full rounded-full bg-warning" [style.width.%]="checkInProgress()"></div>
+      </div>
+      <p class="mt-3 text-sm font-semibold text-slate-300">
+        {{ checkInProgress() }}% {{ labels.organizerEventDetail.completed }}
+      </p>
+    </article>
+
+    <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
+      <h2 class="text-2xl font-black text-white">
+        {{ labels.organizerEventDetail.sections.quickLinks }}
+      </h2>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        @for (action of labels.organizerEventDetail.actions; track action.label) {
+          <a
+            class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:border-primary/40 hover:bg-primary/10"
+            [routerLink]="['/organizer/events', detail.event.id, action.segment]"
+          >
+            <p class="font-black text-white">{{ action.label }}</p>
+            <p class="mt-2 text-sm text-slate-400">{{ action.description }}</p>
+          </a>
+        }
+      </div>
+    </article>
+  </section>
+}

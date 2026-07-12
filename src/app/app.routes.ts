@@ -161,7 +161,9 @@ export const routes: Routes = [
         path: 'events/:eventId',
         title: routeMetadata.organizerEventDetail.title,
         loadComponent: () =>
-          import('./shared/ui/route-placeholder/route-placeholder').then((m) => m.RoutePlaceholder),
+          import('./features/organizer/event-detail/event-detail').then(
+            (m) => m.OrganizerEventDetail,
+          ),
         data: routeMetadata.organizerEventDetail.data,
       },
       {
