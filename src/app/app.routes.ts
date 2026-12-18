@@ -1,3 +1,5 @@
+import type { EventForm } from './features/organizer/event-form/event-form';
+import type { Profile } from './features/consumer/profile/profile';
 import { Routes } from '@angular/router';
 import { demoRoleGuard } from './core/auth/demo-role-guard';
 import { appLabels } from './core/content/app-labels';
@@ -7,15 +9,16 @@ const routeMetadata = {
   eventsList: { title: 'Eventos | Bolexa', data: appLabels.routes.eventsList },
   eventDetail: { title: 'Detalle de evento | Bolexa', data: appLabels.routes.eventDetail },
   checkout: { title: 'Checkout | Bolexa', data: appLabels.routes.checkout },
-  confirmation: { title: 'Confirmacion | Bolexa', data: appLabels.routes.confirmation },
-  myTickets: { title: 'Mis tickets | Bolexa', data: appLabels.routes.myTickets },
+  confirmation: { title: 'Confirmación | Bolexa', data: appLabels.routes.confirmation },
+  favorites: { title: 'Favoritos | Bolexa' },
+  myTickets: { title: 'Mis entradas | Bolexa', data: appLabels.routes.myTickets },
   ticketDetail: { title: 'Ticket QR | Bolexa', data: appLabels.routes.ticketDetail },
   profile: { title: 'Perfil | Bolexa', data: appLabels.routes.profile },
   sell: { title: 'Vende tu evento | Bolexa', data: appLabels.routes.sell },
   accessDenied: { title: 'Acceso denegado | Bolexa' },
   organizerShell: { data: { requiredRole: 'organizer' } },
   organizerDashboard: {
-    title: 'Dashboard organizador | Bolexa',
+    title: 'Panel del organizador | Bolexa',
     data: appLabels.routes.organizerDashboard,
   },
   organizerEvents: {
@@ -35,7 +38,7 @@ const routeMetadata = {
     title: 'Tipos de ticket | Bolexa',
     data: appLabels.routes.organizerTicketTypes,
   },
-  organizerOrders: { title: 'Ordenes | Bolexa', data: appLabels.routes.organizerOrders },
+  organizerOrders: { title: 'Órdenes | Bolexa', data: appLabels.routes.organizerOrders },
   organizerAttendees: { title: 'Asistentes | Bolexa', data: appLabels.routes.organizerAttendees },
   organizerReports: { title: 'Reportes | Bolexa', data: appLabels.routes.organizerReports },
   scannerShell: { data: { requiredRole: 'scanner' } },
@@ -44,10 +47,10 @@ const routeMetadata = {
     title: 'Resumen scanner | Bolexa',
     data: appLabels.routes.scannerEventSummary,
   },
-  scannerPage: { title: 'Scanner QR | Bolexa', data: appLabels.routes.scannerPage },
-  scannerAttendees: { title: 'Busqueda manual | Bolexa', data: appLabels.routes.scannerAttendees },
-  scannerStats: { title: 'Stats scanner | Bolexa', data: appLabels.routes.scannerStats },
-  notFound: { title: 'Pagina no encontrada | Bolexa' },
+  scannerPage: { title: 'Escáner QR | Bolexa', data: appLabels.routes.scannerPage },
+  scannerAttendees: { title: 'Búsqueda manual | Bolexa', data: appLabels.routes.scannerAttendees },
+  scannerStats: { title: 'Control de ingresos | Bolexa', data: appLabels.routes.scannerStats },
+  notFound: { title: 'Página no encontrada | Bolexa' },
 } as const;
 
 export const routes: Routes = [
@@ -73,13 +76,13 @@ export const routes: Routes = [
         title: routeMetadata.eventDetail.title,
         loadComponent: () =>
           import('./features/consumer/event-detail/event-detail').then((m) => m.EventDetail),
-        data: routeMetadata.eventDetail.data,
+        data: { ...routeMetadata.eventDetail.data, purchaseBar: true },
       },
       {
         path: 'checkout/:eventId',
         title: routeMetadata.checkout.title,
         canMatch: [demoRoleGuard],
-        data: { requiredRole: 'consumer', ...routeMetadata.checkout.data },
+        data: { requiredRole: 'consumer', ...routeMetadata.checkout.data, purchaseBar: true },
         loadComponent: () =>
           import('./features/consumer/checkout-page/checkout-page').then((m) => m.CheckoutPage),
       },
@@ -90,6 +93,14 @@ export const routes: Routes = [
         data: { requiredRole: 'consumer', ...routeMetadata.confirmation.data },
         loadComponent: () =>
           import('./features/consumer/confirmation/confirmation').then((m) => m.Confirmation),
+      },
+      {
+        path: 'favorites',
+        title: routeMetadata.favorites.title,
+        canMatch: [demoRoleGuard],
+        data: { requiredRole: 'consumer' },
+        loadComponent: () =>
+          import('./features/consumer/favorites/favorites').then((m) => m.Favorites),
       },
       {
         path: 'my-tickets',
@@ -109,16 +120,15 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
+        canDeactivate: [(profile: Profile) => profile.canLeave()],
         title: routeMetadata.profile.title,
-        loadComponent: () =>
-          import('./shared/ui/route-placeholder/route-placeholder').then((m) => m.RoutePlaceholder),
+        loadComponent: () => import('./features/consumer/profile/profile').then((m) => m.Profile),
         data: routeMetadata.profile.data,
       },
       {
         path: 'sell',
         title: routeMetadata.sell.title,
-        loadComponent: () =>
-          import('./shared/ui/route-placeholder/route-placeholder').then((m) => m.RoutePlaceholder),
+        loadComponent: () => import('./features/consumer/sell/sell').then((m) => m.Sell),
         data: routeMetadata.sell.data,
       },
       {
@@ -152,6 +162,7 @@ export const routes: Routes = [
       },
       {
         path: 'events/new',
+        canDeactivate: [(form: EventForm) => form.canLeave()],
         title: routeMetadata.organizerNewEvent.title,
         loadComponent: () =>
           import('./features/organizer/event-form/event-form').then((m) => m.EventForm),
@@ -168,6 +179,7 @@ export const routes: Routes = [
       },
       {
         path: 'events/:eventId/edit',
+        canDeactivate: [(form: EventForm) => form.canLeave()],
         title: routeMetadata.organizerEditEvent.title,
         loadComponent: () =>
           import('./features/organizer/event-form/event-form').then((m) => m.EventForm),
@@ -219,7 +231,7 @@ export const routes: Routes = [
         path: 'events/:eventId',
         title: routeMetadata.scannerEventSummary.title,
         loadComponent: () =>
-          import('./shared/ui/route-placeholder/route-placeholder').then((m) => m.RoutePlaceholder),
+          import('./features/scanner/event-summary/event-summary').then((m) => m.EventSummary),
         data: routeMetadata.scannerEventSummary.data,
       },
       {

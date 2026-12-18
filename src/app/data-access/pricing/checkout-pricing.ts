@@ -16,6 +16,8 @@ export interface CheckoutTotals {
 }
 
 export function calculateOrderTotals(items: CheckoutPricingItem[]): CheckoutTotals {
+  if (new Set(items.map((i) => i.currency ?? 'USD')).size > 1)
+    throw new Error('Elige entradas de una sola moneda.');
   const subtotal = items.reduce((total, item) => total + item.quantity * item.unitPrice, 0);
   const fees = Number((subtotal * PLATFORM_FEE_RATE).toFixed(2));
 

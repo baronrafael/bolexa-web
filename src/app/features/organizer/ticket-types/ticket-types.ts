@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { validPrice } from '../../../data-access/event-rules';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { Currency, EventDetail, TicketType, TicketTypeStatus } from '../../../data-access/models';
@@ -24,7 +25,20 @@ import {
 } from '../../../shared/form-fields';
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, StatusBadge } from '../../../shared/ui';
+import {
+  ActionFeedback,
+  ActionFeedbackTone,
+  EmptyState,
+  LoadingState,
+  StatusBadge,
+} from '../../../shared/ui';
+import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
+
+interface FeedbackMessage {
+  message: string;
+  title: string;
+  tone: ActionFeedbackTone;
+}
 
 interface TicketTypeFormState {
   name: string;
@@ -39,8 +53,10 @@ interface TicketTypeFormState {
   selector: 'app-ticket-types',
   imports: [
     EmptyState,
+    ActionFeedback,
     LoadingState,
     NumberField,
+    OrganizerEventSubnav,
     RouterLink,
     SelectField,
     StatusBadge,
@@ -62,7 +78,9 @@ export class TicketTypes {
   protected readonly currencies: Currency[] = ['USD', 'VES'];
   protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
   protected readonly currencyOptions = computed<SelectFieldOption[]>(() =>
-    this.currencies.map((currency) => ({ label: currency, value: currency })),
+    (this.ticketTypes().length ? [this.ticketTypes()[0].currency] : this.currencies).map(
+      (currency) => ({ label: currency, value: currency }),
+    ),
   );
   protected readonly statusOptions = computed<SelectFieldOption[]>(() =>
     this.statuses.map((status) => ({
@@ -73,6 +91,7 @@ export class TicketTypes {
   protected readonly loading = this.pageState.loading;
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
+  protected readonly feedback = signal<FeedbackMessage | null>(null);
   protected readonly notFound = this.pageState.notFound;
   protected readonly eventDetail = signal<EventDetail | null>(null);
   protected readonly editingTicketTypeId = signal<string | null>(null);
@@ -98,10 +117,9 @@ export class TicketTypes {
 
     return Boolean(
       form.name.trim() &&
-      Number.isFinite(form.price) &&
-      form.price >= 0 &&
-      Number.isInteger(form.quantityTotal) &&
-      form.quantityTotal >= 0 &&
+      validPrice(form.price) &&
+      Number.isSafeInteger(form.quantityTotal) &&
+      form.quantityTotal > 0 &&
       (!editingTicketType || form.quantityTotal >= editingTicketType.quantitySold),
     );
   });
@@ -121,6 +139,7 @@ export class TicketTypes {
     field: K,
     value: TicketTypeFormState[K],
   ): void {
+    this.feedback.set(null);
     this.form.update((form) => ({ ...form, [field]: value }));
   }
 
@@ -138,14 +157,14 @@ export class TicketTypes {
     }
 
     if (field === 'price') {
-      return !Number.isFinite(form.price) || form.price < 0;
+      return !validPrice(form.price);
     }
 
     const editingTicketType = this.editingTicketType();
 
     return (
-      !Number.isInteger(form.quantityTotal) ||
-      form.quantityTotal < 0 ||
+      !Number.isSafeInteger(form.quantityTotal) ||
+      form.quantityTotal < 1 ||
       Boolean(editingTicketType && form.quantityTotal < editingTicketType.quantitySold)
     );
   }
@@ -153,6 +172,7 @@ export class TicketTypes {
   protected edit(ticketType: TicketType): void {
     this.editingTicketTypeId.set(ticketType.id);
     this.submitted.set(false);
+    this.feedback.set(null);
     this.form.set({
       name: ticketType.name,
       description: ticketType.description ?? '',
@@ -174,7 +194,7 @@ export class TicketTypes {
   }
 
   protected revenue(ticketType: TicketType): string {
-    return this.formatMoney(ticketType.price * ticketType.quantitySold, ticketType.currency);
+    return this.formatMoney(ticketType.paidRevenue ?? 0, ticketType.currency);
   }
 
   protected formatMoney(value: number, currency: Currency): string {
@@ -196,6 +216,7 @@ export class TicketTypes {
     }
 
     this.saving.set(true);
+    this.feedback.set(null);
 
     try {
       const editingId = this.editingTicketTypeId();
@@ -206,6 +227,22 @@ export class TicketTypes {
 
       this.eventDetail.set(eventDetail);
       this.cancelEdit();
+      this.feedback.set({
+        message: editingId
+          ? this.labels.actionFeedback.ticketTypeUpdated.message
+          : this.labels.actionFeedback.ticketTypeCreated.message,
+        title: editingId
+          ? this.labels.actionFeedback.ticketTypeUpdated.title
+          : this.labels.actionFeedback.ticketTypeCreated.title,
+        tone: 'success',
+      });
+    } catch (error) {
+      this.feedback.set({
+        message:
+          error instanceof Error ? error.message : this.labels.actionFeedback.saveFailed.message,
+        title: this.labels.actionFeedback.saveFailed.title,
+        tone: 'error',
+      });
     } finally {
       this.saving.set(false);
     }
@@ -213,6 +250,7 @@ export class TicketTypes {
 
   private async loadEvent(organizerId: string, eventId: string): Promise<void> {
     const requestId = this.pageState.start();
+    this.feedback.set(null);
 
     try {
       const eventDetail = await this.organizerRepository.getEvent(organizerId, eventId);
@@ -247,7 +285,7 @@ export class TicketTypes {
       name: '',
       description: '',
       price: 0,
-      currency: 'USD',
+      currency: this.eventDetail()?.ticketTypes[0]?.currency ?? 'USD',
       quantityTotal: 100,
       status: 'active',
     };

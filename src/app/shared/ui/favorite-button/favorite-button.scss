@@ -1,0 +1,47 @@
+:host {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+}
+button {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(5 7 13 / 84%);
+  border: 1px solid #ffffff52;
+  color: white;
+}
+svg {
+  width: 1.36rem;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  fill: none;
+}
+button[aria-pressed='true'] {
+  color: #ff879f;
+}
+button[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button:hover {
+    background: var(--color-base-100);
+    border-color: currentColor;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:active svg {
+    transform: scale(0.86);
+  }
+  svg {
+    transition: transform 0.16s var(--ease-interface);
+  }
+}

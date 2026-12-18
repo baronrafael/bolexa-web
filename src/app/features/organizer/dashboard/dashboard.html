@@ -1,143 +1,149 @@
 @if (loading()) {
   <app-loading-state [title]="labels.organizerDashboard.loadingTitle" [rows]="5" />
+} @else if (errorMessage()) {
+  <app-error-state
+    [title]="labels.organizerDashboard.errorTitle"
+    [description]="labels.organizerDashboard.errorDescription"
+    [retryLabel]="labels.organizerDashboard.retry"
+    (retry)="retryLoad()"
+  />
 } @else if (summary(); as dashboard) {
-  <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl">
-    <div
-      class="bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.24),transparent_30%),linear-gradient(135deg,rgba(124,58,237,0.18),rgba(14,165,233,0.08))] p-6 sm:p-8"
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+      {{ labels.organizerDashboard.title }}
+    </h1>
+    <a class="btn btn-primary hidden lg:inline-flex" routerLink="/organizer/events/new"
+      >+ Crear evento</a
     >
-      <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-        <div>
-          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-            {{ labels.organizerDashboard.eyebrow }}
-          </p>
-          <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
-            {{ labels.organizerDashboard.title }}
-          </h1>
-          <p class="mt-4 max-w-2xl text-slate-300">{{ labels.organizerDashboard.description }}</p>
-        </div>
-
-        <div class="flex flex-col gap-3 sm:flex-row">
-          <a class="btn btn-primary" routerLink="/organizer/events">{{
-            labels.organizerDashboard.actions.viewEvents
-          }}</a>
-          <a
-            class="btn btn-outline border-slate-600 text-slate-100 hover:border-primary hover:bg-primary/10"
-            routerLink="/organizer/events/new"
-          >
-            {{ labels.organizerDashboard.actions.createEvent }}
-          </a>
-        </div>
-      </div>
+  </header>
+  <dl class="metrics panel numeric">
+    <div>
+      <dt>Ingresos sin comisión</dt>
+      @for (value of revenue(); track value) {
+        <dd class="text-link">{{ value }}</dd>
+      } @empty {
+        <dd>0</dd>
+      }
+      <dd class="hint">
+        {{ dashboard.paidCount }}
+        {{ dashboard.paidCount === 1 ? 'orden pagada' : 'órdenes pagadas' }}
+      </dd>
     </div>
-  </section>
-
-  <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    @for (metric of metricCards(); track metric.title) {
-      <app-metric-card
-        [title]="metric.title"
-        [value]="metric.value"
-        [description]="metric.description"
-        [tone]="metric.tone"
-      />
-    }
-  </section>
-
-  <section class="mt-8 grid gap-6 xl:grid-cols-[1fr_0.9fr]">
-    <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-      <div class="flex items-center justify-between gap-4">
-        <h2 class="text-2xl font-black text-white">
-          {{ labels.organizerDashboard.upcomingEvents }}
-        </h2>
-        <a class="text-sm font-bold text-primary hover:text-white" routerLink="/organizer/events">{{
-          labels.organizerDashboard.actions.viewEvents
-        }}</a>
+    <div>
+      <dt>Entradas vendidas</dt>
+      <dd>{{ dashboard.ticketsSold }}</dd>
+      <dd class="hint">Órdenes pagadas</dd>
+    </div>
+    <div>
+      <dt>Accesos registrados</dt>
+      <dd>{{ dashboard.checkIns }}</dd>
+      <dd class="hint">Validaciones aceptadas</dd>
+    </div>
+    <div>
+      <dt>Próximos eventos</dt>
+      <dd>{{ dashboard.upcomingEvents.length }}</dd>
+      <dd class="hint">Publicados</dd>
+    </div>
+  </dl>
+  @if (pending()) {
+    <section class="queue">
+      <h2 class="font-semibold text-warning">
+        {{ pending() }} {{ pending() === 1 ? 'pago por revisar' : 'pagos por revisar' }}
+      </h2>
+      @for (group of dashboard.reviewQueue; track group.eventId) {
+        <a
+          [routerLink]="['/organizer/events', group.eventId, 'orders']"
+          [queryParams]="{ status: 'manual_review' }"
+          >{{ dashboard.eventTitles[group.eventId] }} ({{ group.count }}) →</a
+        >
+      }
+    </section>
+  }
+  <div class="columns">
+    <section class="panel">
+      <div class="heading">
+        <h2>Próximos eventos</h2>
+        <a routerLink="/organizer/events" class="text-sm text-link font-semibold">Ver todos →</a>
       </div>
-
-      @if (dashboard.upcomingEvents.length > 0) {
-        <div class="mt-5 grid gap-4">
-          @for (detail of dashboard.upcomingEvents; track detail.event.id) {
-            <a
-              class="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-5 transition hover:border-primary/40 hover:bg-primary/10"
-              [routerLink]="['/organizer/events', detail.event.id]"
-            >
-              <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                <div>
-                  <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-xl font-black text-white">{{ detail.event.title }}</h3>
-                    <app-status-badge [status]="detail.event.status" />
-                  </div>
-                  <p class="mt-2 text-sm text-slate-400">
-                    {{ detail.venue.name }} · {{ detail.venue.city }}
-                  </p>
-                </div>
-                <p class="text-sm font-bold text-primary">{{ eventRevenue(detail) }}</p>
-              </div>
-
-              <div class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-slate-500">{{ labels.organizerDashboard.eventDate }}</p>
-                  <p class="mt-1 font-bold text-white">{{ formatDate(detail.event.startsAt) }}</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-slate-500">{{ labels.organizerDashboard.tickets }}</p>
-                  <p class="mt-1 font-bold text-white">{{ eventTicketsSold(detail) }}</p>
-                </div>
-              </div>
-            </a>
+      @for (detail of upcoming(); track detail.event.id) {
+        @let data = sales(detail);
+        <a class="event-row" [routerLink]="['/organizer/events', detail.event.id]">
+          @if (cover(detail.event.coverImageUrl, 320); as src) {
+            <img alt="" [src]="src" />
           }
-        </div>
-      } @else {
-        <div class="mt-5">
-          <app-empty-state
-            [title]="labels.organizerDashboard.emptyEventsTitle"
-            [description]="labels.organizerDashboard.emptyEventsDescription"
-          />
-        </div>
+          <div class="grow min-w-0">
+            <p class="font-bold">{{ detail.event.title }}</p>
+            <p class="mt-1 text-sm text-muted">
+              {{ formatDate(detail.event.startsAt) }} · {{ detail.venue.city }}
+            </p>
+            <div class="flex flex-wrap justify-between gap-x-2 mt-3 text-sm numeric">
+              <span>{{ data.paid }} {{ data.paid === 1 ? 'vendida' : 'vendidas' }}</span
+              ><strong>{{ data.revenue }}</strong>
+            </div>
+            @if (data.capacity) {
+              <progress
+                aria-label="Cupos ocupados"
+                [value]="data.occupied"
+                [max]="data.capacity"
+              ></progress>
+              <p class="text-xs text-muted">
+                {{ data.occupied }} de {{ data.capacity }} cupos ocupados
+              </p>
+            } @else {
+              <p class="text-xs mt-2 text-warning">Sin cupos configurados</p>
+            }
+          </div>
+        </a>
+      } @empty {
+        <app-empty-state
+          title="Sin próximos eventos"
+          [description]="labels.organizerDashboard.emptyEventsDescription"
+        />
       }
-    </article>
-
-    <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-      <h2 class="text-2xl font-black text-white">{{ labels.organizerDashboard.recentOrders }}</h2>
-
-      @if (dashboard.recentOrders.length > 0) {
-        <div class="mt-5 grid gap-3">
-          @for (order of dashboard.recentOrders; track order.id) {
-            <a
-              class="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-4 transition hover:border-secondary/40 hover:bg-secondary/10"
-              [routerLink]="['/organizer/events', order.eventId, 'orders']"
-            >
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                    {{ labels.organizerDashboard.order }}
-                  </p>
-                  <h3 class="mt-1 break-all font-black text-white">{{ order.id }}</h3>
-                </div>
-                <app-status-badge [status]="order.status" />
-              </div>
-
-              <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                <div>
-                  <p class="text-slate-500">{{ orderEventTitle(order) }}</p>
-                  <p class="mt-1 text-slate-400">
-                    {{ labels.organizerDashboard.createdAt }}: {{ formatDate(order.createdAt) }}
-                  </p>
-                </div>
-                <p class="font-black text-white sm:text-right">
-                  {{ formatMoney(order.total, order.currency) }}
-                </p>
-              </div>
-            </a>
-          }
-        </div>
-      } @else {
-        <div class="mt-5">
-          <app-empty-state
-            [title]="labels.organizerDashboard.emptyOrdersTitle"
-            [description]="labels.organizerDashboard.emptyOrdersDescription"
-          />
-        </div>
+      @if (dashboard.upcomingEvents.length > 4) {
+        <button
+          type="button"
+          class="btn btn-ghost text-link w-full"
+          [attr.aria-expanded]="expanded()"
+          (click)="expanded.set(!expanded())"
+        >
+          {{
+            expanded()
+              ? 'Mostrar menos'
+              : 'Mostrar los ' + dashboard.upcomingEvents.length + ' eventos'
+          }}
+        </button>
       }
-    </article>
-  </section>
+    </section>
+    <section class="panel">
+      <div class="heading"><h2>Órdenes recientes</h2></div>
+      @for (order of dashboard.recentOrders; track order.id) {
+        <a
+          class="order-row"
+          [routerLink]="['/organizer/events', order.eventId, 'orders']"
+          [queryParams]="{ order: order.id }"
+        >
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <strong>{{ dashboard.eventTitles[order.eventId] }}</strong
+            ><app-status-badge [status]="order.status" />
+          </div>
+          <p class="mt-1 text-sm text-muted">{{ formatDate(order.createdAt) }}</p>
+          <div class="flex flex-wrap justify-between items-center mt-2 gap-2 text-sm">
+            <span class="text-link">{{ order.id }}</span
+            ><strong class="numeric">{{ formatMoney(order.total, order.currency) }}</strong>
+          </div>
+        </a>
+      } @empty {
+        <app-empty-state
+          [title]="labels.organizerDashboard.emptyOrdersTitle"
+          [description]="labels.organizerDashboard.emptyOrdersDescription"
+        />
+      }
+      @if (dashboard.recentOrders.length) {
+        <p class="text-xs text-muted px-5 py-4 border-t border-line">
+          Los totales de las órdenes incluyen la comisión de servicio.
+        </p>
+      }
+    </section>
+  </div>
 }

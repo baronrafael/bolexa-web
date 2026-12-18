@@ -1,6 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { DestroyRef, Injectable, signal } from '@angular/core';
 import { MockDatabaseState } from '../models';
-import { createInitialMockDatabase } from './mock-data';
+import { createInitialMockDatabase, refreshDemoDates } from './mock-data';
 import { clone } from './mock-helpers';
 
 @Injectable({
@@ -10,7 +10,30 @@ export class MockDatabase {
   private readonly storageKey = 'bolexa.mock-db.v1';
   private readonly stateSignal = signal<MockDatabaseState>(this.loadInitialState());
 
+  private readonly persisted = signal(true);
+  readonly lastSavePersisted = this.persisted.asReadonly();
   readonly state = this.stateSignal.asReadonly();
+
+  constructor(destroyRef?: DestroyRef) {
+    if (!destroyRef || typeof window === 'undefined') return;
+    const sync = (event: StorageEvent) => {
+      if (event.key === this.storageKey && event.newValue) this.refreshFromStorage();
+    };
+    window.addEventListener('storage', sync);
+    destroyRef.onDestroy(() => window.removeEventListener('storage', sync));
+  }
+
+  refreshFromStorage(): void {
+    if (!this.lastSavePersisted()) return;
+    const saved = this.readFromStorage();
+    if (
+      saved &&
+      Array.isArray(saved.tickets) &&
+      Array.isArray(saved.events) &&
+      JSON.stringify(saved) !== JSON.stringify(this.state())
+    )
+      this.stateSignal.set(saved);
+  }
 
   snapshot(): MockDatabaseState {
     return clone(this.stateSignal());
@@ -38,6 +61,7 @@ export class MockDatabase {
   private loadInitialState(): MockDatabaseState {
     const savedState = this.readFromStorage();
 
+    if (savedState && refreshDemoDates(savedState)) this.persist(savedState);
     return savedState ?? createInitialMockDatabase();
   }
 
@@ -49,7 +73,15 @@ export class MockDatabase {
 
       const rawState = localStorage.getItem(this.storageKey);
 
-      return rawState ? (JSON.parse(rawState) as MockDatabaseState) : null;
+      if (!rawState) return null;
+      const state = JSON.parse(rawState) as MockDatabaseState;
+      // Older demos displayed this layout directly in the event page.
+      const festival = state.events.find(
+        (e) => e.id === 'event-caracas-music-fest' && e.venueId === 'venue-terraza-ccct',
+      );
+      if (festival && festival.zoneOrder === undefined)
+        festival.zoneOrder = ['tt-cmf-vip', 'tt-cmf-general'];
+      return state;
     } catch {
       return null;
     }
@@ -59,9 +91,12 @@ export class MockDatabase {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(this.storageKey, JSON.stringify(state));
+        this.persisted.set(true);
+      } else {
+        this.persisted.set(false);
       }
     } catch {
-      // Persistence is best-effort for the mock demo store.
+      this.persisted.set(false);
     }
   }
 }

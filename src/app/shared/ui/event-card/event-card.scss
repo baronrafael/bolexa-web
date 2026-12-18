@@ -1,0 +1,71 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.event-card {
+  transition: border-color 0.18s var(--ease-interface);
+}
+.event-card:hover,
+.event-card:focus-within {
+  border-color: var(--color-primary);
+}
+.event-card a:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-box);
+}
+.event-card .aspect-video {
+  background: var(--color-base-300) url('/bolexa.svg') center / 4rem no-repeat;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  img {
+    transition: transform 0.32s var(--ease-interface);
+  }
+  .event-card:hover img {
+    transform: scale(1.035);
+  }
+}
+
+.date-stamp {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  min-width: 3.4rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.18rem;
+  padding: 0.5rem 0.45rem;
+  border-radius: 0.625rem;
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  line-height: 1.1;
+  box-shadow: 0 3px 12px #05070d40;
+}
+.date-stamp span {
+  font-size: 1.48rem;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+}
+.schedule {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.825rem;
+  color: var(--color-muted);
+  font-weight: 550;
+}
+.schedule span:first-child {
+  color: var(--color-link);
+  font-size: 0.73rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.ticket-edge {
+  border-top: 1px dashed #41506a;
+}

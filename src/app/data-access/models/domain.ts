@@ -43,6 +43,8 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
+  favoriteEventIds?: string[];
+  purchasePreferences?: { prefillContact: boolean; paymentMethod: PaymentMethod };
   role: UserRole;
   organizerId?: string;
   createdAt: string;
@@ -77,6 +79,7 @@ export interface Venue {
 }
 
 export interface Event {
+  zoneOrder?: string[];
   id: string;
   organizerId: string;
   venueId: string;
@@ -93,6 +96,10 @@ export interface Event {
 }
 
 export interface TicketType {
+  seatsPerRow?: number;
+  soldSeats?: string[];
+  paidRevenue?: number;
+  paidQuantity?: number;
   id: string;
   eventId: string;
   name: string;
@@ -109,6 +116,7 @@ export interface TicketType {
 }
 
 export interface OrderItem {
+  seats?: string[];
   id: string;
   orderId: string;
   ticketTypeId: string;
@@ -119,6 +127,7 @@ export interface OrderItem {
 }
 
 export interface Order {
+  holdId?: string;
   id: string;
   userId: string;
   eventId: string;
@@ -137,6 +146,7 @@ export interface Order {
 }
 
 export interface Ticket {
+  seat?: string;
   id: string;
   orderId: string;
   eventId: string;
@@ -190,12 +200,14 @@ export interface EventDetail {
 }
 
 export interface CreateOrderInput {
+  holdId?: string;
   userId: string;
   eventId: string;
   buyerName?: string;
   buyerEmail?: string;
   buyerPhone?: string;
   items: Array<{
+    seats?: string[];
     ticketTypeId: string;
     quantity: number;
   }>;
@@ -216,11 +228,14 @@ export interface Attendee {
 }
 
 export interface OrganizerDashboardSummary {
-  totalRevenue: number;
+  revenueByCurrency: Partial<Record<Currency, number>>;
   ticketsSold: number;
   checkIns: number;
   upcomingEvents: EventDetail[];
   recentOrders: Order[];
+  eventTitles: Record<string, string>;
+  reviewQueue: { eventId: string; count: number }[];
+  paidCount: number;
 }
 
 export interface ScannerEventSummary extends EventDetail {
@@ -237,7 +252,15 @@ export interface ScanResult {
   checkedInAt?: string;
 }
 
+export interface SeatHold {
+  id: string;
+  eventId: string;
+  userId: string;
+  expires: number;
+  seats: Partial<Record<string, string[]>>;
+}
 export interface MockDatabaseState {
+  seatHolds?: SeatHold[];
   users: User[];
   organizers: Organizer[];
   venues: Venue[];

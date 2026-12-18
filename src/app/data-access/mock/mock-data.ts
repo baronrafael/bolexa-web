@@ -4,7 +4,7 @@ const createdAt = '2026-01-15T12:00:00.000Z';
 const updatedAt = createdAt;
 
 export function createInitialMockDatabase(): MockDatabaseState {
-  return {
+  const state: MockDatabaseState = {
     users: [
       {
         id: 'user-andrea',
@@ -161,6 +161,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         organizerId: 'org-producciones-avila',
         venueId: 'venue-terraza-ccct',
         title: 'Caracas Music Fest',
+        zoneOrder: ['tt-cmf-vip', 'tt-cmf-general'],
         slug: 'caracas-music-fest',
         description:
           'Una noche de musica en vivo con artistas nacionales, food trucks y acceso rapido por QR.',
@@ -192,6 +193,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         organizerId: 'org-producciones-avila',
         venueId: 'venue-teatro-valencia',
         title: 'Noches de Stand-Up',
+        zoneOrder: ['tt-standup-platea', 'tt-standup-general'],
         slug: 'noches-de-stand-up',
         description: 'Comedia en vivo con una seleccion de talentos emergentes y consagrados.',
         category: 'theater',
@@ -308,6 +310,20 @@ export function createInitialMockDatabase(): MockDatabaseState {
         currency: 'USD',
         quantityTotal: 500,
         quantitySold: 126,
+        status: 'active',
+        createdAt,
+        updatedAt,
+      },
+      {
+        id: 'tt-standup-platea',
+        eventId: 'event-noches-stand-up',
+        name: 'Platea',
+        price: 26,
+        currency: 'USD',
+        quantityTotal: 32,
+        seatsPerRow: 6,
+        quantitySold: 3,
+        soldSeats: ['A3', 'A4', 'C2'],
         status: 'active',
         createdAt,
         updatedAt,
@@ -478,4 +494,28 @@ export function createInitialMockDatabase(): MockDatabaseState {
       },
     ],
   };
+  refreshDemoDates(state);
+  return state;
+}
+
+// Shift only the original, untouched schedule. Keep durations and local start times.
+export function refreshDemoDates(state: MockDatabaseState): boolean {
+  const day = 86_400_000;
+  const first = Date.parse('2026-07-18T23:00:00Z');
+  const shift = Math.max(0, Math.ceil((Date.now() - first) / (7 * day)) + 2) * 7 * day;
+  let changed = false;
+  for (const event of state.events) {
+    if (
+      event.createdAt !== createdAt ||
+      event.updatedAt !== updatedAt ||
+      Date.parse(event.startsAt) < first ||
+      Date.parse(event.startsAt) > Date.parse('2026-11-12T22:00:00Z') ||
+      !shift
+    )
+      continue;
+    event.startsAt = new Date(Date.parse(event.startsAt) + shift).toISOString();
+    if (event.endsAt) event.endsAt = new Date(Date.parse(event.endsAt) + shift).toISOString();
+    changed = true;
+  }
+  return changed;
 }

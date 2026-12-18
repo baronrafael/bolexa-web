@@ -1,0 +1,230 @@
+.spotlight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(27rem, 36vw, 32rem);
+  border-radius: var(--radius-box);
+  background-color: #0d182c;
+}
+.cover,
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.cover {
+  object-fit: cover;
+  object-position: center 53%;
+  z-index: -2;
+}
+.shade {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(3, 8, 19, 0.98),
+      rgba(4, 10, 22, 0.85) 26%,
+      rgba(3, 9, 21, 0.62) 60%,
+      transparent 90%
+    ),
+    linear-gradient(0deg, rgba(2, 5, 12, 0.8), transparent 55%);
+}
+.copy {
+  padding: clamp(2rem, 4vw, 4rem);
+  width: 61%;
+  min-width: 0;
+}
+h1 {
+  font-size: clamp(3.3rem, 6.25vw, 5.75rem);
+  font-weight: 825;
+  letter-spacing: -0.04em;
+  line-height: 1.01;
+  margin: 1.15rem 0 1.35rem;
+  max-width: 12ch;
+}
+.meta {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 1rem;
+  color: #f1f5fb;
+  font-weight: 500;
+}
+.meta > * {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.meta svg {
+  color: var(--color-link);
+}
+.controls {
+  position: absolute;
+  top: 1.5rem;
+  right: 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.position {
+  background: #05070dbd;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 1px 4px #000;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 1px solid #ffffff70;
+  background: #060b18a6;
+  color: white;
+}
+.controls button:hover {
+  background: var(--color-base-300);
+}
+@media (max-width: 48rem) {
+  .spotlight {
+    align-items: flex-end;
+    min-height: 27rem;
+  }
+  .copy {
+    width: 100%;
+    padding: 8rem 1.25rem 1.5rem;
+  }
+  .cover {
+    object-position: 60% center;
+  }
+  .shade {
+    background: linear-gradient(
+      0deg,
+      #040912 3%,
+      rgba(4, 9, 18, 0.86) 38%,
+      rgba(4, 9, 18, 0.78) 63%,
+      transparent 96%
+    );
+  }
+  .controls {
+    top: 0.9rem;
+    right: 1rem;
+    bottom: auto;
+  }
+
+  h1 {
+    font-size: clamp(2.3rem, 10vw, 3.5rem);
+    margin: 0.8rem 0 1rem;
+  }
+  .meta {
+    font-size: 0.875rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover {
+    animation: reveal 0.45s var(--ease-interface);
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.45;
+      transform: scale(1.025);
+    }
+  }
+}
+
+.signal {
+  width: 1rem;
+  height: 1rem;
+  background: repeating-linear-gradient(90deg, var(--color-primary) 0 4px, transparent 4px 6px);
+  transform: skew(-16deg);
+}
+.posters {
+  position: absolute;
+  bottom: 2rem;
+  right: 2rem;
+  display: flex;
+  gap: 0.75rem;
+}
+.posters button {
+  width: clamp(5.25rem, 8vw, 6.75rem);
+  aspect-ratio: 1.35;
+  position: relative;
+  isolation: isolate;
+  border-radius: 0.65rem;
+  background: var(--color-base-300) url('/bolexa.svg') center / 2rem no-repeat;
+  border: 1px solid #ffffff5c;
+  display: grid;
+  align-items: end;
+}
+.posters img,
+.posters button::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  z-index: -2;
+}
+.posters button::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(transparent 18%, #030712eb);
+}
+.posters span {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+}
+.posters button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--color-base-100),
+    0 0 0 4px var(--color-primary);
+}
+.posters button:focus-visible {
+  outline-offset: 6px;
+}
+.posters button:hover {
+  border-color: white;
+}
+.discovery {
+  margin-top: clamp(2rem, 3.5vw, 3.25rem);
+}
+@media (max-width: 62rem) {
+  .posters {
+    gap: 0.55rem;
+    right: 1.4rem;
+  }
+}
+@media (max-width: 48rem) {
+  .posters {
+    display: none;
+  }
+  .spotlight {
+    min-height: 26rem;
+  }
+  .copy {
+    padding-top: 9rem;
+  }
+  .controls {
+    gap: 0.5rem;
+  }
+}

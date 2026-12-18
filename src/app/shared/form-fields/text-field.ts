@@ -5,9 +5,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   imports: [],
   template: `
     <label class="form-control">
-      <span class="label-text mb-2 text-slate-300">{{ label() }}</span>
+      <span class="label-text text-slate-300">{{ label() }}</span>
       <input
-        class="input input-bordered bg-base-100/80 text-white"
+        class="input input-bordered text-white"
         [required]="required()"
         [type]="type()"
         [attr.aria-describedby]="invalid() ? describedBy() : null"

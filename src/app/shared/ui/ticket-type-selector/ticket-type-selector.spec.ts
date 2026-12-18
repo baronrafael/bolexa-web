@@ -22,6 +22,14 @@ describe('TicketTypeSelector', () => {
     }).compileComponents();
   });
 
+  it('shows both decimal places for fractional ticket prices', () => {
+    const fixture = TestBed.createComponent(TicketTypeSelector);
+    fixture.componentRef.setInput('ticketType', { ...ticketType, price: 12.5 });
+    fixture.componentRef.setInput('quantity', 1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('12,50');
+  });
+
   it('emits quantity changes within available bounds', () => {
     const fixture = TestBed.createComponent(TicketTypeSelector);
     fixture.componentRef.setInput('ticketType', ticketType);

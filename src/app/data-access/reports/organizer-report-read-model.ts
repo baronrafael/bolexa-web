@@ -56,10 +56,20 @@ export function buildOrganizerReportReadModel({
   formatMoney,
 }: BuildOrganizerReportReadModelInput): OrganizerReportReadModel {
   const paidOrders = orders.filter((entry) => entry.order.status === 'paid');
-  const totalRevenue = paidOrders.reduce((total, entry) => total + entry.order.total, 0);
-  const ticketsSold = attendees.length;
+  const totalRevenue = paidOrders.reduce((total, entry) => total + entry.order.subtotal, 0);
+  const quantities = new Map<string, number>();
+  const revenue = new Map<string, number>();
+  for (const { items } of paidOrders)
+    for (const line of items) {
+      quantities.set(line.ticketTypeId, (quantities.get(line.ticketTypeId) ?? 0) + line.quantity);
+      revenue.set(
+        line.ticketTypeId,
+        (revenue.get(line.ticketTypeId) ?? 0) + line.unitPrice * line.quantity,
+      );
+    }
+  const ticketsSold = Array.from(quantities.values()).reduce((sum, n) => sum + n, 0);
   const checkedInCount = attendees.filter((attendee) => attendee.ticket.status === 'used').length;
-  const pendingCount = Math.max(ticketsSold - checkedInCount, 0);
+  const pendingCount = attendees.filter(({ ticket }) => ticket.status === 'valid').length;
   const ticketTypes = eventDetail?.ticketTypes ?? [];
 
   return {
@@ -67,7 +77,7 @@ export function buildOrganizerReportReadModel({
     metricCards: [
       {
         title: labels.metrics.revenue,
-        value: formatMoney(totalRevenue),
+        value: formatMoney(totalRevenue, ticketTypes[0]?.currency),
         tone: 'primary',
       },
       {
@@ -89,15 +99,15 @@ export function buildOrganizerReportReadModel({
     revenueByTicketType: withPercentages(
       ticketTypes.map((ticketType) => ({
         label: ticketType.name,
-        value: ticketType.price * ticketType.quantitySold,
-        displayValue: formatMoney(ticketType.price * ticketType.quantitySold, ticketType.currency),
+        value: revenue.get(ticketType.id) ?? 0,
+        displayValue: formatMoney(revenue.get(ticketType.id) ?? 0, ticketType.currency),
       })),
     ),
     ticketsByType: withPercentages(
       ticketTypes.map((ticketType) => ({
         label: ticketType.name,
-        value: ticketType.quantitySold,
-        displayValue: `${ticketType.quantitySold} ${labels.labels.sold}`,
+        value: quantities.get(ticketType.id) ?? 0,
+        displayValue: `${quantities.get(ticketType.id) ?? 0} ${labels.labels.sold}`,
       })),
     ),
     checkInBars: withPercentages([

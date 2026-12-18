@@ -4,139 +4,106 @@
   <app-empty-state
     actionLink="/scan/events"
     [actionLabel]="labels.scannerPage.backToEvents"
-    [eyebrow]="labels.scannerPage.eyebrow"
     [title]="labels.scannerPage.errorTitle"
     [description]="message"
   />
-
-  <div class="mt-5 text-center">
-    <button class="btn btn-error" type="button" (click)="retryLoad()">
-      {{ labels.scannerPage.retry }}
-    </button>
-  </div>
+  <button class="btn btn-outline mt-5" (click)="retryLoad()">{{ labels.scannerPage.retry }}</button>
 } @else if (eventSummary(); as summary) {
-  <a
-    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
-    routerLink="/scan/events"
-  >
-    {{ labels.scannerPage.backToEvents }}
-  </a>
-
-  <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl">
-    <div
-      class="bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.24),transparent_32%),linear-gradient(135deg,rgba(14,165,233,0.18),rgba(124,58,237,0.08))] p-6 sm:p-8"
-    >
-      <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
-        <div>
-          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-            {{ labels.scannerPage.eyebrow }}
-          </p>
-          <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
-            {{ labels.scannerPage.title }}
-          </h1>
-          <p class="mt-4 max-w-2xl text-slate-300">
-            {{ summary.event.title }} · {{ labels.scannerPage.description }}
-          </p>
-          <p class="mt-3 text-sm text-slate-400">
-            {{ summary.venue.name }} · {{ summary.venue.city }} ·
-            {{ formatDate(summary.event.startsAt) }}
-          </p>
-        </div>
-        <app-status-badge [status]="summary.event.status" />
-      </div>
-    </div>
-  </section>
-
-  <section class="mt-8 grid gap-6 xl:grid-cols-[0.9fr_1fr] xl:items-start">
-    <div class="grid gap-6">
-      <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-        <h2 class="text-2xl font-black text-white">{{ labels.scannerPage.cameraTitle }}</h2>
-        <div
-          class="mt-5 grid aspect-video place-items-center rounded-[1.25rem] border border-dashed border-primary/40 bg-base-100/70 text-center"
-        >
-          <div>
-            <div
-              class="mx-auto size-24 rounded-[2rem] border border-primary/30 bg-primary/10"
-            ></div>
-            <p class="mx-auto mt-4 max-w-sm text-sm leading-6 text-slate-300">
-              {{ labels.scannerPage.cameraDescription }}
-            </p>
-          </div>
-        </div>
-      </article>
-
-      <article class="rounded-[1.5rem] border border-warning/20 bg-warning/10 p-6 shadow-2xl">
-        <h2 class="text-xl font-black text-white">{{ labels.scannerPage.offlineTitle }}</h2>
-        <p class="mt-3 text-sm leading-6 text-warning">
-          {{ labels.scannerPage.offlineDescription }}
-        </p>
-      </article>
-    </div>
-
-    <div class="grid gap-6">
-      <form
-        class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl"
-        (submit)="$event.preventDefault(); validate()"
+  <header class="mb-5">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <a class="text-link text-sm py-2" routerLink="/scan/events">← Cambiar evento</a>
+      <a class="text-link text-sm py-2" [routerLink]="['/scan/events', summary.event.id, 'stats']"
+        >{{ summary.checkedInTickets }} de {{ summary.totalTickets }} ingresos →</a
       >
-        <h2 class="text-2xl font-black text-white">{{ labels.scannerPage.manualTitle }}</h2>
-
-        @if (operationError(); as message) {
-          <p
-            class="mt-5 rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-semibold text-error"
-          >
-            {{ message }}
-          </p>
-        }
-
-        @if (submitted() && !isValidInput()) {
-          <p
-            class="mt-5 rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-semibold text-error"
-          >
-            {{ labels.scannerPage.required }}
-          </p>
-        }
-
-        <label class="form-control mt-5">
-          <span class="label-text mb-2 text-slate-300">{{ labels.scannerPage.qrLabel }}</span>
-          <input
-            class="input input-bordered input-lg bg-base-100/80 font-mono text-white"
-            autocomplete="off"
-            type="text"
-            [placeholder]="labels.scannerPage.qrPlaceholder"
-            [value]="qrCode()"
-            (input)="updateQrCode($any($event.target).value)"
-          />
-        </label>
-
-        <button class="btn btn-primary btn-lg mt-5 w-full" type="submit" [disabled]="validating()">
-          {{ validating() ? labels.scannerPage.validating : labels.scannerPage.validate }}
-        </button>
-      </form>
-
-      <app-scan-result-panel [result]="currentResult()" />
-
-      @if (canCheckIn()) {
-        <article class="rounded-[1.5rem] border border-success/30 bg-success/10 p-5 shadow-2xl">
-          <p class="text-sm font-semibold text-success">{{ labels.scannerPage.checkInHint }}</p>
+    </div>
+    <h1 class="page-title mt-2">{{ summary.event.title }}</h1>
+    <p class="text-muted text-sm mt-2">
+      {{ summary.venue.name }} · {{ formatDate(summary.event.startsAt) }}
+    </p>
+  </header>
+  @if (feedback(); as f) {
+    <app-action-feedback [title]="f.title" [message]="f.message" [tone]="f.tone" />
+  }
+  <section class="grid gap-5 lg:grid-cols-2 items-start">
+    <div class="grid gap-4 min-w-0">
+      @if (currentResult(); as result) {
+        <div #resultBox tabindex="-1" class="grid gap-3 scroll-mt-24 outline-none">
+          <app-scan-result-panel [result]="result" />
+          @if (canCheckIn()) {
+            <button
+              class="btn btn-success min-h-14 w-full"
+              [disabled]="checkingIn()"
+              (click)="checkIn()"
+            >
+              {{ checkingIn() ? 'Registrando…' : 'Confirmar ingreso' }}
+            </button>
+          }
+          @if (!persisted() && result.checkedInAt) {
+            <p role="alert" class="text-warning">
+              No se pudo guardar en el navegador. El registro solo está disponible en esta pestaña.
+            </p>
+          }
           <button
-            class="btn btn-success mt-4 w-full"
-            type="button"
+            class="btn min-h-12 w-full"
+            [class.btn-primary]="!canCheckIn()"
             [disabled]="checkingIn()"
-            (click)="checkIn()"
+            (click)="next()"
           >
-            {{ checkingIn() ? labels.scannerPage.checkingIn : labels.scannerPage.checkIn }}
+            {{ canCheckIn() ? 'Descartar y volver' : 'Siguiente entrada' }}
           </button>
+        </div>
+      } @else {
+        <article class="panel p-4 sm:p-5">
+          <h2 class="text-xl font-bold">Escanear entrada</h2>
+          @if (!validating()) {
+            <app-qr-reader (scanned)="onScan($event)" />
+          }
+          <form
+            class="border-t border-line mt-5 pt-4 grid gap-3"
+            (submit)="$event.preventDefault(); validate()"
+          >
+            <label class="font-semibold text-sm" for="code">Código de la entrada</label>
+            <input
+              #codeInput
+              id="code"
+              class="input w-full min-h-12 font-mono"
+              autocomplete="off"
+              spellcheck="false"
+              [placeholder]="labels.scannerPage.qrPlaceholder"
+              [disabled]="validating()"
+              [value]="qrCode()"
+              (input)="updateQrCode(codeInput.value)"
+              [attr.aria-invalid]="submitted() && !isValidInput()"
+            />
+            @if (submitted() && !isValidInput()) {
+              <p role="alert" class="text-warning">Escribe o pega el código de la entrada.</p>
+            }
+            <button class="btn btn-primary min-h-12 w-full" type="submit" [disabled]="validating()">
+              {{ validating() ? 'Validando…' : 'Validar código' }}
+            </button>
+          </form>
         </article>
       }
-
-      <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
+      <a
+        class="btn btn-outline min-h-12"
+        [routerLink]="['/scan/events', summary.event.id, 'attendees']"
+        >Buscar asistente</a
+      >
+      <p class="text-muted text-sm">{{ labels.scannerPage.offlineDescription }}</p>
+    </div>
+    <div class="min-w-0">
+      <article class="panel p-6">
         <h2 class="text-2xl font-black text-white">{{ labels.scannerPage.recentTitle }}</h2>
         @if (recentResults().length > 0) {
           <div class="mt-5 grid gap-3">
             @for (result of recentResults(); track $index) {
               <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                  <app-status-badge [status]="result.status" />
+                  @if (result.status === 'accepted' && result.checkedInAt) {
+                    <span class="text-success font-bold">Ingreso registrado</span>
+                  } @else {
+                    <app-status-badge [status]="result.status" />
+                  }
                   @if (result.holderName) {
                     <p class="font-bold text-white">{{ result.holderName }}</p>
                   }

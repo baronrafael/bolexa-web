@@ -1,52 +1,95 @@
-<article
-  class="group overflow-hidden rounded-[1.5rem] border border-white/10 bg-base-300/75 shadow-2xl transition-transform duration-150 will-change-transform hover:-translate-y-1 hover:border-primary/30 hover:shadow-primary/10"
->
-  <a class="block" [routerLink]="['/events', eventDetail().event.slug]">
-    <div class="relative aspect-[16/10] overflow-hidden bg-base-200">
-      @if (eventDetail().event.coverImageUrl; as coverImageUrl) {
+<article class="relative panel event-card h-full overflow-hidden">
+  <a
+    class="flex h-full flex-col"
+    [queryParams]="filters()"
+    [queryParamsHandling]="filters() ? 'replace' : 'preserve'"
+    [routerLink]="['/events', eventDetail().event.slug]"
+  >
+    <div class="relative aspect-video overflow-hidden bg-base-300">
+      @if (cover(); as cover) {
         <img
-          class="h-full w-full object-cover transition-transform duration-200 will-change-transform group-hover:scale-105"
-          [src]="coverImageUrl"
-          [alt]="eventDetail().event.title"
+          class="h-full w-full object-cover"
+          [attr.srcset]="sources()"
+          sizes="(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw"
+          [src]="cover"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          (error)="hideCover($event)"
         />
-      } @else {
-        <div
-          class="grid h-full place-items-center bg-gradient-to-br from-primary/30 via-secondary/20 to-accent/20 text-sm font-semibold text-slate-300"
-        >
-          {{ labels.noImage }}
-        </div>
       }
-
-      <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-base-100/95 to-transparent p-4">
-        <span class="badge border-white/10 bg-white/10 text-white">{{ categoryLabel() }}</span>
-      </div>
+      <time
+        class="date-stamp numeric"
+        [attr.datetime]="eventDetail().event.startsAt"
+        [attr.aria-label]="date().full"
+        ><span>{{ date().day }}</span
+        >{{ date().month }}</time
+      >
     </div>
-
-    <div class="p-5">
-      <p class="text-sm font-semibold text-primary">{{ eventDate() }}</p>
-      <h3 class="mt-2 text-2xl font-black leading-tight text-white">
+    <div class="flex flex-1 flex-col p-4 sm:p-5">
+      <div class="schedule">
+        <span>{{ categoryLabel() }}</span
+        ><span>{{ date().time }}</span>
+      </div>
+      <h3 class="mt-1.5 text-xl leading-tight font-bold text-white">
         {{ eventDetail().event.title }}
       </h3>
-      <p class="mt-2 text-sm text-slate-400">
+      <p class="mt-2 flex items-start gap-1.5 text-sm text-muted">
+        <svg
+          class="mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.8"
+          fill="none"
+        >
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.8" />
+        </svg>
         {{ eventDetail().venue.name }} · {{ eventDetail().venue.city }}
       </p>
-
-      <div class="mt-5 flex items-end justify-between gap-4">
-        <div>
+      <div class="mt-auto pt-5">
+        <div class="ticket-edge flex flex-wrap items-center justify-between gap-2 pt-4">
           @if (lowestTicketType(); as ticketType) {
-            <p class="text-xs uppercase tracking-[0.18em] text-slate-500">{{ labels.from }}</p>
-            <p class="text-xl font-black text-white">
-              {{ formatMoney(ticketType.price, ticketType.currency) }}
+            <p class="text-sm text-muted">
+              {{ labels.from }}
+              <strong class="numeric ml-1 text-lg font-bold text-white">{{
+                formatMoney(ticketType.price, ticketType.currency)
+              }}</strong>
             </p>
+            <span class="text-xs text-muted"
+              >{{ availableTickets() }}
+              {{ availableTickets() === 1 ? 'disponible' : labels.available }}</span
+            >
           } @else {
-            <p class="text-xl font-black text-error">{{ labels.soldOut }}</p>
+            <p class="font-semibold text-error">
+              {{
+                !eventDetail().ticketTypes.length
+                  ? 'Venta no disponible'
+                  : paused()
+                    ? 'Venta pausada'
+                    : labels.soldOut
+              }}
+            </p>
           }
+          <svg
+            class="hidden size-5 text-link md:block"
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12h16m-7-7 7 7-7 7" />
+          </svg>
         </div>
-        <div class="text-right text-xs text-slate-400">
-          <span class="block text-sm font-bold text-slate-200">{{ availableTickets() }}</span>
-          {{ labels.available }}
-        </div>
-      </div>
-    </div>
-  </a>
+      </div></div
+  ></a>
+  <app-favorite-button
+    (removed)="removed.emit()"
+    [eventId]="eventDetail().event.id"
+    [title]="eventDetail().event.title"
+  />
 </article>

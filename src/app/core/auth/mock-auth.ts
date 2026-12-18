@@ -35,6 +35,33 @@ export class MockAuth {
     return DEFAULT_ROUTE_BY_ROLE[role];
   }
 
+  saveBuyerProfile(
+    contact: Pick<User, 'name' | 'email' | 'phone'>,
+    preferences: NonNullable<User['purchasePreferences']>,
+  ): boolean {
+    const current = this.currentUser();
+    if (current.role !== 'consumer') throw new Error('Solo el comprador puede editar este perfil.');
+    this.database.update((state) => {
+      const buyer = state.users.find((u) => u.id === current.id && u.role === 'consumer');
+      if (!buyer) throw new Error('No encontramos la cuenta del comprador.');
+      buyer.name = contact.name.trim();
+      buyer.email = contact.email.trim();
+      buyer.phone = contact.phone?.trim() || undefined;
+      buyer.purchasePreferences = { ...preferences };
+      buyer.updatedAt = new Date().toISOString();
+    });
+    return this.database.lastSavePersisted();
+  }
+
+  isEmailTaken(email: string): boolean {
+    return this.database
+      .state()
+      .users.some(
+        (u) =>
+          u.id !== this.currentUser().id && u.email.toLowerCase() === email.trim().toLowerCase(),
+      );
+  }
+
   switchUser(userId: string): void {
     if (!this.database.state().users.some((user) => user.id === userId)) {
       return;

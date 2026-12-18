@@ -1,0 +1,119 @@
+@if (loading()) {
+  <app-loading-state [title]="labels.scannerEventSummary.loadingTitle" [rows]="5" />
+} @else if (errorMessage(); as message) {
+  <section class="rounded-[1.5rem] border border-error/30 bg-error/10 p-8 text-center shadow-2xl">
+    <p class="eyebrow text-error">
+      {{ labels.scannerEventSummary.eyebrow }}
+    </p>
+    <h2 class="mt-4 text-2xl font-black text-white">
+      {{ labels.scannerEventSummary.errorTitle }}
+    </h2>
+    <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-error/80">{{ message }}</p>
+    <button class="btn btn-error mt-6" type="button" (click)="retryLoad()">
+      {{ labels.scannerEventSummary.retry }}
+    </button>
+  </section>
+} @else if (notFound()) {
+  <app-empty-state
+    actionLink="/scan/events"
+    [actionLabel]="labels.scannerEventSummary.backToEvents"
+    [title]="labels.scannerEventSummary.notFoundTitle"
+    [description]="labels.scannerEventSummary.notFoundDescription"
+  />
+} @else if (summary(); as eventSummary) {
+  <a
+    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
+    routerLink="/scan/events"
+  >
+    {{ labels.scannerEventSummary.backToEvents }}
+  </a>
+
+  <section class="workspace-heading">
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="eyebrow text-primary">
+          {{ labels.scannerEventSummary.eyebrow }}
+        </p>
+        <app-status-badge [status]="eventSummary.event.status" />
+      </div>
+      <h1 class="mt-4 page-title text-white">
+        {{ eventSummary.event.title }}
+      </h1>
+      <p class="mt-4 max-w-2xl text-slate-300">
+        {{ labels.scannerEventSummary.description }}
+      </p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <a
+          class="btn btn-primary"
+          [routerLink]="['/scan/events', eventSummary.event.id, 'scanner']"
+        >
+          {{ labels.scannerEventSummary.openScanner }}
+        </a>
+        <a
+          class="btn btn-ghost text-slate-200"
+          [routerLink]="['/scan/events', eventSummary.event.id, 'attendees']"
+        >
+          {{ labels.scannerEventSummary.viewAttendees }}
+        </a>
+        <a
+          class="btn btn-ghost text-slate-200"
+          [routerLink]="['/scan/events', eventSummary.event.id, 'stats']"
+        >
+          {{ labels.scannerEventSummary.viewStats }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @for (metric of metricCards(); track metric.title) {
+      <app-metric-card [title]="metric.title" [value]="metric.value" [tone]="metric.tone" />
+    }
+  </section>
+
+  <section class="mt-8 grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
+    <article class="panel p-6">
+      <h2 class="text-2xl font-black text-white">
+        {{ labels.scannerEventSummary.sections.progress }}
+      </h2>
+      <p class="mt-3 text-sm text-slate-400">
+        {{ eventSummary.checkedInTickets }} {{ labels.scannerEventSummary.checkedIn }} ·
+        {{ pendingTickets() }} {{ labels.scannerEventSummary.pending }}
+      </p>
+      <div class="mt-5 h-4 overflow-hidden rounded-full bg-white/[0.06]">
+        <div class="h-full rounded-full bg-success" [style.width.%]="checkedInPercentage()"></div>
+      </div>
+      <p class="mt-3 text-sm font-semibold text-slate-300">
+        {{ checkedInPercentage() }}% {{ labels.scannerEventSummary.completed }}
+      </p>
+    </article>
+
+    <article class="panel p-6">
+      <h2 class="text-2xl font-black text-white">
+        {{ labels.scannerEventSummary.sections.context }}
+      </h2>
+      <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+          <dt class="text-sm font-semibold text-slate-400">
+            {{ labels.scannerEventSummary.date }}
+          </dt>
+          <dd class="mt-1 font-bold text-white">{{ formatDate(eventSummary.event.startsAt) }}</dd>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+          <dt class="text-sm font-semibold text-slate-400">
+            {{ labels.scannerEventSummary.venue }}
+          </dt>
+          <dd class="mt-1 font-bold text-white">
+            {{ eventSummary.venue.name }} · {{ eventSummary.venue.city }}
+          </dd>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:col-span-2">
+          <dt class="text-sm font-semibold text-slate-400">
+            {{ labels.scannerEventSummary.organizer }}
+          </dt>
+          <dd class="mt-1 font-bold text-white">{{ eventSummary.organizer.name }}</dd>
+        </div>
+      </dl>
+    </article>
+  </section>
+}

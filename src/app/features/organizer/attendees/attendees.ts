@@ -17,14 +17,19 @@ import { normalizeSearch } from '../../../shared/search/normalize-search';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, LoadingState, MetricCard, SearchInput, StatusBadge } from '../../../shared/ui';
 import { OrganizerAttendeeListItem } from '../components/organizer-attendee-list-item/organizer-attendee-list-item';
+import { CsvExport } from '../components/csv-export';
+import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 @Component({
   selector: 'app-attendees',
   imports: [
+    CsvExport,
     EmptyState,
+
     LoadingState,
     MetricCard,
     OrganizerAttendeeListItem,
+    OrganizerEventSubnav,
     RouterLink,
     SearchInput,
     StatusBadge,
@@ -48,14 +53,47 @@ export class Attendees {
   protected readonly searchQuery = signal('');
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
+  protected readonly status = signal('');
+  protected readonly typeId = signal('');
+  protected readonly types = computed(() =>
+    Array.from(new Map(this.attendees().map((t) => [t.ticketType.id, t.ticketType.name]))),
+  );
+  protected clearFilters(): void {
+    this.status.set('');
+    this.typeId.set('');
+    this.searchQuery.set('');
+  }
+  protected readonly csvRows = computed(() => [
+    [
+      'holder_name',
+      'holder_email',
+      'ticket_type',
+      'ticket_status',
+      'checked_in_at',
+      'order_id',
+      'ticket_id',
+    ],
+    ...this.filteredAttendees().map(({ ticket, ticketType, order }) => [
+      ticket.holderName,
+      ticket.holderEmail,
+      ticketType.name,
+      ticket.status,
+      ticket.checkedInAt ?? '',
+      order.id,
+      ticket.id,
+    ]),
+  ]);
   protected readonly filteredAttendees = computed(() => {
     const query = normalizeSearch(this.searchQuery());
 
-    if (!query) {
-      return this.attendees();
-    }
-
+    const status = this.status();
+    const type = this.typeId();
     return this.attendees().filter((attendee) => {
+      if (
+        (status && attendee.ticket.status !== status) ||
+        (type && attendee.ticketType.id !== type)
+      )
+        return false;
       const searchable = normalizeSearch(
         `${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.id} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
       );
@@ -111,44 +149,9 @@ export class Attendees {
     });
   }
 
-  protected exportCsv(): void {
-    const rows = [
-      [
-        'holder_name',
-        'holder_email',
-        'ticket_type',
-        'ticket_status',
-        'checked_in_at',
-        'order_id',
-        'ticket_id',
-        'qr_code',
-      ],
-      ...this.filteredAttendees().map((attendee) => [
-        attendee.ticket.holderName,
-        attendee.ticket.holderEmail,
-        attendee.ticketType.name,
-        attendee.ticket.status,
-        attendee.ticket.checkedInAt ?? '',
-        attendee.order.id,
-        attendee.ticket.id,
-        attendee.ticket.qrCode,
-      ]),
-    ];
-    const csv = rows
-      .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = `bolexa-attendees-${this.eventId() ?? 'event'}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
   private async loadAttendees(organizerId: string, eventId: string): Promise<void> {
     const requestId = this.pageState.start();
+    this.clearFilters();
 
     try {
       const [eventDetail, attendees] = await Promise.all([

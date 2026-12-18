@@ -15,128 +15,99 @@
       </button>
     </div>
   } @else if (order(); as currentOrder) {
-    <section
-      class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl"
+    <a
+      class="inline-flex min-h-11 items-center text-sm text-link mb-3"
+      routerLink="/my-tickets"
+      [queryParams]="{ vista: 'compras' }"
+      >← Mis compras</a
     >
-      <div class="bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/10 p-6 sm:p-8">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-            {{ eyebrow() }}
-          </p>
-          <app-status-badge [status]="currentOrder.status" />
-        </div>
-
-        <h1 class="mt-5 text-4xl font-black tracking-tight text-white sm:text-6xl">
-          {{ title() }}
-        </h1>
-        <p class="mt-4 max-w-2xl text-slate-300">{{ description() }}</p>
-
-        <div class="mt-8 grid gap-4 sm:grid-cols-3">
-          <article class="rounded-2xl border border-white/10 bg-base-100/50 p-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              {{ labels.confirmation.orderNumber }}
-            </p>
-            <p class="mt-2 break-all font-bold text-white">{{ currentOrder.id }}</p>
-          </article>
-          <article class="rounded-2xl border border-white/10 bg-base-100/50 p-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              {{ labels.confirmation.paymentMethod }}
-            </p>
-            <p class="mt-2 font-bold text-white">{{ paymentMethodLabel() }}</p>
-          </article>
-          <article class="rounded-2xl border border-white/10 bg-base-100/50 p-4">
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              {{ labels.confirmation.total }}
-            </p>
-            <p class="mt-2 font-bold text-white">
-              {{ formatMoney(currentOrder.total, currentOrder.currency) }}
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="mt-8 grid gap-6 lg:grid-cols-[1fr_0.9fr]">
-      <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-        <h2 class="text-2xl font-black text-white">{{ labels.confirmation.event }}</h2>
-        @if (eventDetail(); as detail) {
-          <div class="mt-5 flex gap-4">
-            <div class="size-24 shrink-0 overflow-hidden rounded-2xl bg-base-200">
-              @if (detail.event.coverImageUrl; as coverImageUrl) {
-                <img
-                  class="h-full w-full object-cover"
-                  [src]="coverImageUrl"
-                  [alt]="detail.event.title"
-                />
-              }
-            </div>
-            <div>
-              <h3 class="text-xl font-black text-white">{{ detail.event.title }}</h3>
-              <p class="mt-2 text-sm text-slate-300">
-                {{ detail.venue.name }} · {{ detail.venue.city }}
-              </p>
-              <p class="mt-1 text-sm text-slate-400">{{ detail.organizer.name }}</p>
-            </div>
-          </div>
-        }
-      </article>
-
-      <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-        <h2 class="text-2xl font-black text-white">{{ labels.confirmation.tickets }}</h2>
-        <div class="mt-5 grid gap-3">
-          @for (item of orderItems(); track item.id) {
-            <div
-              class="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm"
-            >
-              <div>
-                <p class="font-bold text-white">{{ ticketTypeName(item.ticketTypeId) }}</p>
-                <p class="text-slate-400">
-                  {{ item.quantity }} x {{ formatMoney(item.unitPrice, item.currency) }}
-                </p>
-              </div>
-              <p class="font-black text-white">
-                {{ formatMoney(item.quantity * item.unitPrice, item.currency) }}
-              </p>
-            </div>
+    <header class="mb-7">
+      <div
+        class="flex items-center gap-3 text-sm font-semibold"
+        [class.text-success]="isPaid()"
+        [class.text-warning]="!isPaid()"
+      >
+        <svg
+          aria-hidden="true"
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <circle cx="12" cy="12" r="10" />
+          @if (isPaid()) {
+            <path d="m7 12 3 3 7-7" />
+          } @else {
+            <path d="M12 6v7m0 3v2" />
           }
-        </div>
-
-        @if (tickets().length > 0) {
-          <div class="mt-5 grid gap-2">
+        </svg>
+        {{ isPaid() ? labels.confirmation.paidEyebrow : 'Estado de la orden' }} · Simulación
+      </div>
+      <h1 class="page-title mt-4">{{ title() }}</h1>
+      @if (isPaid() || currentOrder.status === 'manual_review') {
+        <p class="mt-3 max-w-xl text-muted">
+          {{
+            isPaid()
+              ? labels.confirmation.paidDescription
+              : labels.confirmation.manualReviewDescription
+          }}
+        </p>
+      }
+    </header>
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <section>
+        @if (eventDetail(); as detail) {
+          <app-checkout-event-summary [detail]="detail" [eventDate]="eventDate()" />
+        }
+        @if (isPaid()) {
+          <div class="mt-6 grid gap-3">
             @for (ticket of tickets(); track ticket.id) {
               <a
-                class="rounded-2xl border border-success/20 bg-success/10 p-4 text-sm text-slate-200 transition hover:border-success/50"
+                class="panel flex flex-wrap items-center justify-between gap-2 p-4 hover:border-primary"
                 [routerLink]="['/my-tickets', ticket.id]"
               >
-                <span class="block font-bold text-white">{{
-                  ticketTypeName(ticket.ticketTypeId)
-                }}</span>
-                <span class="text-slate-400">{{ ticket.qrCode }}</span>
+                <span class="font-semibold"
+                  >{{ ticketTypeName(ticket.ticketTypeId)
+                  }}{{ ticket.seat ? ' · Butaca ' + ticket.seat : '' }} · {{ $index + 1 }} de
+                  {{ tickets().length }}</span
+                >
+                <span class="text-link text-sm font-semibold">Ver entrada QR →</span>
               </a>
+            } @empty {
+              <p>{{ labels.confirmation.noTickets }}</p>
             }
           </div>
-        } @else {
-          <p
-            class="mt-5 rounded-2xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning"
-          >
-            {{ labels.confirmation.noTickets }}
-          </p>
         }
-      </article>
-    </section>
-
-    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-      @if (isPaid()) {
-        <a class="btn btn-primary" routerLink="/my-tickets">{{
-          labels.confirmation.viewTickets
-        }}</a>
-      }
-      <a
-        class="btn btn-outline border-slate-600 text-slate-100 hover:border-primary hover:bg-primary/10"
-        routerLink="/events"
-      >
-        {{ labels.confirmation.keepBrowsing }}
-      </a>
+        <div class="mt-6 flex flex-wrap gap-3">
+          @if (isPaid()) {
+            <a class="btn btn-primary" routerLink="/my-tickets">{{
+              labels.confirmation.viewTickets
+            }}</a>
+          }
+          <a class="btn btn-outline" routerLink="/events">{{ labels.confirmation.keepBrowsing }}</a>
+        </div>
+      </section>
+      <aside class="panel p-5">
+        <h2 class="text-xl font-bold">Resumen de la orden</h2>
+        <app-order-summary
+          [compact]="true"
+          [currency]="currentOrder.currency"
+          [items]="items()"
+          [fees]="currentOrder.fees"
+        />
+        <dl class="mt-4 grid gap-3 border-t border-line pt-4 text-sm">
+          <div>
+            <dt class="text-muted">{{ labels.confirmation.paymentMethod }}</dt>
+            <dd>{{ paymentMethodLabel() }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted">{{ labels.confirmation.orderNumber }}</dt>
+            <dd class="break-all select-all">{{ currentOrder.id }}</dd>
+          </div>
+        </dl>
+      </aside>
     </div>
   } @else if (notFound()) {
     <app-empty-state

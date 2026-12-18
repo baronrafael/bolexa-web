@@ -15,30 +15,26 @@
     {{ labels.organizerAttendees.backToEvents }}
   </a>
 
-  <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl">
-    <div
-      class="bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.22),transparent_32%),linear-gradient(135deg,rgba(124,58,237,0.16),rgba(14,165,233,0.08))] p-6 sm:p-8"
-    >
+  @if (eventId(); as currentEventId) {
+    <div class="mb-6">
+      <app-organizer-event-subnav [eventId]="currentEventId" />
+    </div>
+  }
+
+  <section class="workspace-heading">
+    <div>
       <div class="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
+          <p class="eyebrow text-primary">
             {{ labels.organizerAttendees.eyebrow }}
           </p>
-          <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
+          <h1 class="mt-4 page-title text-white">
             {{ labels.organizerAttendees.title }}
           </h1>
           <p class="mt-4 max-w-2xl text-slate-300">
             {{ eventTitle() }} · {{ labels.organizerAttendees.description }}
           </p>
         </div>
-        <button
-          class="btn btn-primary"
-          type="button"
-          [disabled]="filteredAttendees().length === 0"
-          (click)="exportCsv()"
-        >
-          {{ labels.organizerAttendees.exportCsv }}
-        </button>
       </div>
     </div>
   </section>
@@ -50,12 +46,48 @@
   </section>
 
   @if (attendees().length > 0) {
-    <section class="mt-8 rounded-[1.5rem] border border-white/10 bg-base-300/70 p-5 shadow-2xl">
-      <app-search-input
-        [placeholder]="labels.organizerAttendees.searchPlaceholder"
-        [value]="searchQuery()"
-        (queryChange)="searchQuery.set($event)"
-      />
+    <section class="mt-8 panel p-5">
+      <div class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_12rem_13rem]">
+        <app-search-input
+          label="Buscar asistentes"
+          [placeholder]="labels.organizerAttendees.searchPlaceholder"
+          [value]="searchQuery()"
+          (queryChange)="searchQuery.set($event)"
+        />
+        <select
+          class="select w-full"
+          aria-label="Estado de entrada"
+          #state
+          [value]="status()"
+          (change)="status.set(state.value)"
+        >
+          <option value="">Todos los estados</option>
+          <option value="valid">Sin ingresar</option>
+          <option value="used">Ingresaron</option>
+          <option value="cancelled">Canceladas</option>
+          <option value="refunded">Reembolsadas</option>
+        </select>
+        <select
+          class="select w-full"
+          aria-label="Tipo de entrada"
+          #tier
+          (change)="typeId.set(tier.value)"
+        >
+          <option value="" [selected]="!typeId()">Todos los tipos</option>
+          @for (type of types(); track type[0]) {
+            <option [value]="type[0]" [selected]="typeId() === type[0]">{{ type[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <span role="status" class="text-muted text-sm mr-auto"
+          >{{ filteredAttendees().length }} de {{ attendees().length }} entradas</span
+        >
+        @if (status() || typeId() || searchQuery()) {
+          <button class="btn btn-ghost" (click)="clearFilters()">Limpiar filtros</button>
+        }
+        <app-csv-export [rows]="csvRows()" [filename]="'asistentes-' + eventId()" />
+      </div>
     </section>
 
     @if (filteredAttendees().length > 0) {
@@ -69,9 +101,7 @@
         }
       </section>
 
-      <section
-        class="mt-6 hidden overflow-hidden rounded-[1.5rem] border border-white/10 bg-base-300/70 shadow-2xl lg:block"
-      >
+      <section class="mt-6 hidden overflow-x-auto panel lg:block">
         <table class="table">
           <thead>
             <tr class="border-white/10 text-slate-400">
@@ -93,7 +123,14 @@
                 <td class="font-bold text-white">{{ attendee.ticketType.name }}</td>
                 <td><app-status-badge [status]="attendee.ticket.status" /></td>
                 <td class="text-slate-300">{{ checkInLabel(attendee) }}</td>
-                <td class="break-all text-slate-300">{{ attendee.order.id }}</td>
+                <td class="break-all text-slate-300">
+                  <a
+                    class="text-link underline"
+                    [routerLink]="['/organizer/events', eventId(), 'orders']"
+                    [queryParams]="{ order: attendee.order.id }"
+                    >{{ attendee.order.id }}</a
+                  >
+                </td>
                 <td class="break-all font-mono text-xs text-slate-300">
                   {{ attendee.ticket.qrCode }}
                 </td>

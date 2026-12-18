@@ -1,0 +1,96 @@
+import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { MockDatabase } from '../../data-access/mock/mock-database';
+import { MockAuth } from '../../core/auth/mock-auth';
+import type { Seats } from './ticket-selection';
+
+const fallback = crypto.randomUUID();
+function tabKey() {
+  try {
+    const key = 'bolexa.seat-tab';
+    const id = sessionStorage.getItem(key) ?? fallback;
+    sessionStorage.setItem(key, id);
+    return id;
+  } catch {
+    return fallback;
+  }
+}
+
+@Injectable()
+export class SeatHoldService {
+  private readonly db = inject(MockDatabase);
+  private readonly auth = inject(MockAuth);
+  private readonly tab = tabKey();
+  private readonly eventId = signal('');
+  private readonly now = signal(Date.now());
+  private readonly expected = signal(false);
+  readonly notice = signal('');
+  readonly id = computed(() => [this.tab, this.auth.currentUser().id, this.eventId()].join(':'));
+  private readonly mine = computed(() =>
+    this.db.state().seatHolds?.find((h) => h.id === this.id()),
+  );
+  readonly remaining = computed(() =>
+    this.expected() ? Math.max(0, Math.ceil(((this.mine()?.expires ?? 0) - this.now()) / 1000)) : 0,
+  );
+  readonly expired = computed(() => this.expected() && !this.remaining());
+  readonly time = computed(() => {
+    const n = this.remaining();
+    return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+  });
+  readonly blocked = computed(() => {
+    const blocked: Seats = {};
+    for (const h of this.db.state().seatHolds ?? []) {
+      if (h.id === this.id() || h.eventId !== this.eventId() || h.expires <= this.now()) continue;
+      for (const [id, codes] of Object.entries(h.seats))
+        (blocked[id] ??= []).push(...(codes ?? []));
+    }
+    return blocked;
+  });
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 1000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+  open(eventId: string, seats: Seats) {
+    this.eventId.set(eventId);
+    this.expected.set(false);
+    this.notice.set('');
+    if (!Object.values(seats).some((list) => list?.length)) {
+      this.reserve({});
+      return {};
+    }
+    return this.reserve(seats, true) ? seats : {};
+  }
+  reserve(seats: Seats, restoring = false) {
+    this.db.refreshFromStorage();
+    const now = Date.now();
+    this.now.set(now);
+    this.notice.set('');
+    const active = Object.entries(seats).filter(([, list]) => list?.length);
+    const previous = this.mine();
+    const blocked = this.blocked();
+    for (const [id, codes] of active) {
+      const sold = this.db.state().ticketTypes.find((t) => t.id === id)?.soldSeats;
+      if (codes?.some((code) => blocked[id]?.includes(code) || sold?.includes(code))) {
+        this.notice.set('Una butaca ya no está disponible. Elige otra ubicación.');
+        return false;
+      }
+    }
+    const hold = {
+      id: this.id(),
+      eventId: this.eventId(),
+      userId: this.auth.currentUser().id,
+      seats,
+      expires: previous && (previous.expires > now || restoring) ? previous.expires : now + 600000,
+    };
+    this.expected.set(active.length > 0);
+    if (!previous && !active.length) return true;
+    this.db.update((state) => {
+      state.seatHolds = (state.seatHolds ?? []).filter((h) => h.id !== hold.id && h.expires > now);
+      if (active.length) state.seatHolds.push(hold);
+    });
+    return true;
+  }
+  canPay() {
+    this.now.set(Date.now());
+    return !this.expired();
+  }
+}

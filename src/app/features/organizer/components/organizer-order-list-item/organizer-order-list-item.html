@@ -1,7 +1,7 @@
-<article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-5 shadow-2xl">
+<article class="panel p-5">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+      <p class="eyebrow text-muted">
         {{ labels().columns.order }}
       </p>
       <h2 class="mt-2 break-all text-xl font-black text-white">{{ entry().order.id }}</h2>
@@ -11,23 +11,44 @@
 
   <div class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
     <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-      <p class="text-slate-500">{{ labels().columns.buyer }}</p>
+      <p class="text-muted">{{ labels().columns.buyer }}</p>
       <p class="mt-1 font-bold text-white">{{ entry().buyer.name }}</p>
       <p class="break-all text-slate-400">{{ entry().buyer.email }}</p>
     </div>
     <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-      <p class="text-slate-500">{{ labels().columns.payment }}</p>
+      <p class="text-muted">{{ labels().columns.payment }}</p>
       <p class="mt-1 font-bold text-white">{{ paymentMethodLabel() }}</p>
     </div>
     <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-      <p class="text-slate-500">{{ labels().columns.tickets }}</p>
-      <p class="mt-1 font-bold text-white">{{ ticketCount() }} {{ labels().ticketsIssued }}</p>
-      <p class="text-slate-400">{{ itemCount() }} {{ labels().items }}</p>
+      <p class="text-muted">{{ labels().columns.tickets }}</p>
+      <p class="mt-1 font-bold text-white">Emitidas: {{ ticketCount() }}</p>
+      <p class="text-slate-400">Solicitadas: {{ itemCount() }}</p>
     </div>
     <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-      <p class="text-slate-500">{{ labels().columns.total }}</p>
+      <p class="text-muted">{{ labels().columns.total }}</p>
       <p class="mt-1 font-bold text-white">{{ formattedTotal() }}</p>
       <p class="text-slate-400">{{ formattedDate() }}</p>
     </div>
   </div>
+
+  @if (entry().order.status === manualReviewStatus) {
+    <div class="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-5">
+      <button
+        class="btn btn-success btn-sm"
+        type="button"
+        [disabled]="reviewing()"
+        (click)="approve.emit(entry().order.id)"
+      >
+        {{ reviewing() ? labels().manualReview.processing : labels().manualReview.approve }}
+      </button>
+      <button
+        class="btn btn-error btn-sm"
+        type="button"
+        [disabled]="reviewing()"
+        (click)="reject.emit(entry().order.id)"
+      >
+        {{ labels().manualReview.reject }}
+      </button>
+    </div>
+  }
 </article>

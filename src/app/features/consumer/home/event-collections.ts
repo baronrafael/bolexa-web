@@ -1,0 +1,53 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { EventDetail } from '../../../data-access/models';
+import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
+import { eventCover } from '../../../shared/search/event-discovery';
+import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { buildCollections } from './collections';
+
+@Component({
+  selector: 'app-event-collections',
+  imports: [RouterLink],
+  templateUrl: './event-collections.html',
+  styleUrl: './event-collections.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EventCollections {
+  readonly events = input.required<EventDetail[]>();
+  private readonly favorites = inject(FavoritesRepository);
+  protected readonly groups = computed(() => buildCollections(this.events(), this.favorites.ids()));
+  protected readonly selected = linkedSignal<
+    ReturnType<typeof buildCollections>,
+    string | undefined
+  >({
+    source: this.groups,
+    computation: (groups, previous) =>
+      groups.some((group) => group.id === previous?.value) ? previous?.value : groups[0]?.id,
+  });
+  protected readonly picks = computed(() => {
+    const group = this.groups().find((item) => item.id === this.selected());
+    return (
+      group?.items.map((item) => {
+        const { event, venue } = item.detail;
+        return {
+          event,
+          city: venue.city,
+          cover: eventCover(event.coverImageUrl, 240),
+          date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
+          caption:
+            'reason' in item
+              ? item.reason
+              : 'Desde ' + formatMoneyEsVe(item.type.price, item.type.currency),
+        };
+      }) ?? []
+    );
+  });
+}

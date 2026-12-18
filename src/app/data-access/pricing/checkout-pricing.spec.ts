@@ -24,4 +24,12 @@ describe('calculateOrderTotals', () => {
       currency: 'USD',
     });
   });
+  it('does not sum different currencies', () => {
+    expect(() =>
+      calculateOrderTotals([
+        { currency: 'USD', quantity: 1, unitPrice: 20 },
+        { currency: 'VES', quantity: 1, unitPrice: 500 },
+      ]),
+    ).toThrow('moneda');
+  });
 });

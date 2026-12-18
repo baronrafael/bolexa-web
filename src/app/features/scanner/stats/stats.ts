@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -71,7 +72,12 @@ export class Stats {
   ]);
   protected readonly recentCheckIns = computed(() =>
     this.attendees()
-      .filter((attendee) => Boolean(attendee.ticket.checkedInAt))
+      .filter(
+        (attendee) =>
+          attendee.ticket.status === 'used' &&
+          attendee.order.status === 'paid' &&
+          Boolean(attendee.ticket.checkedInAt),
+      )
       .sort((first, second) =>
         (second.ticket.checkedInAt ?? '').localeCompare(first.ticket.checkedInAt ?? ''),
       )
@@ -81,9 +87,9 @@ export class Stats {
   constructor() {
     effect(() => {
       const eventId = this.eventId();
-
+      this.scannerRepository.changes();
       if (eventId) {
-        void this.loadStats(eventId);
+        untracked(() => void this.loadStats(eventId));
       }
     });
   }
@@ -108,7 +114,8 @@ export class Stats {
   }
 
   private async loadStats(eventId: string): Promise<void> {
-    const requestId = this.pageState.start();
+    const showLoading = this.eventSummary()?.event.id !== eventId;
+    const requestId = this.pageState.start(showLoading);
 
     try {
       const [eventSummary, attendees] = await Promise.all([
@@ -129,7 +136,7 @@ export class Stats {
         this.pageState.setError(requestId, this.labels.scannerStats.errorDescription);
       }
     } finally {
-      this.pageState.finish(requestId);
+      this.pageState.finish(requestId, showLoading);
     }
   }
 }

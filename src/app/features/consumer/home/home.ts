@@ -6,58 +6,119 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { EventCollections } from './event-collections';
+import { DiscoveryTools } from './discovery-tools';
+import { Router, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { normalizeSearch } from '../../../shared/search/normalize-search';
-import { EmptyState, EventCard, LoadingState, MetricCard, SearchInput } from '../../../shared/ui';
+import {
+  coverSources,
+  eventCover,
+  lowestAvailable,
+  matchesEvent,
+} from '../../../shared/search/event-discovery';
+import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { EventCategory } from '../../../data-access/models';
+import { EmptyState, ErrorState, EventCard, LoadingState } from '../../../shared/ui';
 
 @Component({
   selector: 'app-home',
-  imports: [EmptyState, EventCard, LoadingState, MetricCard, RouterLink, SearchInput],
+  imports: [
+    EmptyState,
+    ErrorState,
+    EventCard,
+    LoadingState,
+    RouterLink,
+    DiscoveryTools,
+    EventCollections,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
+  private readonly router = inject(Router);
+  protected browse() {
+    void this.router.navigate(['/events'], { queryParams: this.params() });
+  }
   private readonly eventsRepository = inject(EventsRepository);
   private readonly eventsResource = resource({
     loader: () => this.eventsRepository.listEvents(),
   });
 
-  protected readonly labels = appLabels;
-  protected readonly events = computed(() => this.eventsResource.value() ?? []);
-  protected readonly loading = this.eventsResource.isLoading;
-  protected readonly query = signal('');
-  protected readonly featuredEvent = computed(() => this.filteredEvents()[0] ?? this.events()[0]);
-  protected readonly previewEvents = computed(() => this.filteredEvents().slice(0, 3));
-  protected readonly hasSearchQuery = computed(() => normalizeSearch(this.query()).length > 0);
-  protected readonly searchHasNoResults = computed(
-    () => this.hasSearchQuery() && this.filteredEvents().length === 0,
+  protected readonly labels = appLabels.home;
+  protected readonly catalog = appLabels.eventsList;
+  protected readonly categories = appLabels.shared.eventCard.categories;
+  protected readonly events = computed(() =>
+    this.eventsResource.hasValue() ? this.eventsResource.value() : [],
   );
-  protected readonly searchQueryParams = computed(() => {
-    const query = this.query().trim();
-
-    return query ? { search: query } : undefined;
+  protected readonly loading = this.eventsResource.isLoading;
+  protected readonly error = this.eventsResource.error;
+  protected readonly query = signal('');
+  protected readonly city = signal('');
+  protected readonly cities = computed(() =>
+    [...new Set(this.events().map((d) => d.venue.city))].sort((a, b) => a.localeCompare(b, 'es')),
+  );
+  protected readonly selected = signal<EventCategory | 'all'>('all');
+  protected readonly options = computed(() => [
+    ...new Set(this.events().map((d) => d.event.category)),
+  ]);
+  protected readonly featured = computed(() => this.events().slice(0, 3));
+  protected readonly posters = computed(() =>
+    this.featured().map(({ event }) => ({
+      id: event.id,
+      title: event.title,
+      cover: eventCover(event.coverImageUrl, 240),
+      date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
+    })),
+  );
+  protected readonly index = signal(0);
+  protected readonly current = computed(() => {
+    const detail = this.featured()[this.index()] ?? this.featured()[0];
+    if (!detail) return null;
+    const { event, venue } = detail;
+    const type = lowestAvailable(detail.ticketTypes);
+    const cover = eventCover(event.coverImageUrl, 1600);
+    return {
+      event,
+      venue,
+      sources: coverSources(event.coverImageUrl, [480, 768, 1080, 1600, 2200]),
+      images: cover ? [cover] : [],
+      date: formatDateEsVe(event.startsAt, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+      time: formatDateEsVe(event.startsAt, { hour: 'numeric', minute: '2-digit' }),
+      price: type ? formatMoneyEsVe(type.price, type.currency) : null,
+    };
   });
-
-  protected setQuery(query: string): void {
-    this.query.set(query);
+  protected readonly params = computed(() => ({
+    search: this.query().trim() || null,
+    city: this.city() || null,
+    category: this.selected() === 'all' ? null : this.selected(),
+  }));
+  protected readonly results = computed(() =>
+    this.events().filter(
+      (d) =>
+        (this.selected() === 'all' || d.event.category === this.selected()) &&
+        (!this.city() || d.venue.city === this.city()) &&
+        matchesEvent(d, this.query()),
+    ),
+  );
+  protected readonly preview = computed(() => this.results().slice(0, 6));
+  protected move(step: number) {
+    const length = this.featured().length;
+    this.index.update((i) => (i + step + length) % length);
   }
-
-  private readonly filteredEvents = computed(() => {
-    const query = normalizeSearch(this.query());
-
-    if (!query) {
-      return this.events();
-    }
-
-    return this.events().filter((eventDetail) => {
-      const searchableText = normalizeSearch(
-        `${eventDetail.event.title} ${eventDetail.event.description} ${eventDetail.venue.name} ${eventDetail.venue.city}`,
-      );
-
-      return searchableText.includes(query);
-    });
-  });
+  protected reset() {
+    this.city.set('');
+    this.selected.set('all');
+    this.query.set('');
+  }
+  protected retryLoad() {
+    this.index.set(0);
+    this.eventsResource.reload();
+  }
 }

@@ -1,0 +1,36 @@
+<section aria-labelledby="zone-title">
+  <h2 id="zone-title" class="text-xl font-bold">
+    {{ preview() ? 'Vista del comprador' : 'Elige tu zona' }}
+  </h2>
+  <p class="mt-1 text-sm text-muted">
+    {{
+      preview()
+        ? 'Así se verán las zonas, los precios y los cupos disponibles.'
+        : numbered()
+          ? 'Elige una zona numerada para ver sus butacas. En las demás, cada toque suma una entrada.'
+          : 'Plano orientativo. Cada toque suma una entrada.'
+    }}
+  </p>
+  <div class="floor">
+    <div class="stage">Escenario</div>
+    @for (zone of zones(); track zone.id) {
+      <button
+        type="button"
+        [disabled]="preview() || zone.disabled"
+        [class.unavailable]="zone.disabled"
+        [class.selected]="zone.count > 0"
+        (click)="add.emit(zone.id)"
+      >
+        <span class="name">{{ zone.name }} · {{ zone.price }}</span>
+        <span class="stock">{{ zone.stock }}{{ zone.numbered ? ' · Ver butacas' : '' }}</span>
+        @if (zone.count) {
+          <span class="count"><span class="sr-only">Seleccionadas </span>×{{ zone.count }}</span>
+        }
+        @if (!preview() && !zone.disabled) {
+          <span class="sr-only">{{ zone.numbered ? 'Ver butacas' : 'Añadir una entrada' }}</span
+          ><span aria-hidden="true" class="plus">{{ zone.numbered ? '↓' : '+' }}</span>
+        }
+      </button>
+    }
+  </div>
+</section>

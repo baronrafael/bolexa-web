@@ -1,3 +1,5 @@
+import { eventErrors, inventoryError, TicketDraft } from '../event-rules';
+import { fulfillOrder, isOnSale } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
 import {
   Attendee,
@@ -16,14 +18,16 @@ import {
   Venue,
 } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay } from '../mock/mock-helpers';
+import { clone, mockDelay, nowIso } from '../mock/mock-helpers';
 
 export interface SaveOrganizerEventInput {
+  showZoneMap?: boolean;
   title: string;
   category: EventCategory;
   description: string;
   venueId: string;
   startsAt: string;
+  endsAt?: string;
   coverImageUrl?: string;
   status: Extract<EventStatus, 'draft' | 'published'>;
 }
@@ -50,26 +54,54 @@ export interface OrganizerOrder {
 export class OrganizerRepository {
   private readonly database = inject(MockDatabase);
 
+  readonly lastSavePersisted = this.database.lastSavePersisted;
+  navigationEvents(organizerId: string) {
+    return this.database
+      .state()
+      .events.filter((e) => e.organizerId === organizerId)
+      .sort(
+        (a, b) =>
+          Number(isOnSale(b)) - Number(isOnSale(a)) ||
+          Date.parse(a.startsAt) - Date.parse(b.startsAt),
+      )
+      .map(({ id, title }) => ({ id, title }));
+  }
+
   async getDashboard(organizerId: string): Promise<OrganizerDashboardSummary> {
     await mockDelay();
 
     const events = this.listEventDetailsForOrganizer(organizerId);
     const eventIds = new Set(events.map((detail) => detail.event.id));
     const state = this.database.snapshot();
-    const paidOrders = state.orders.filter(
-      (order) => eventIds.has(order.eventId) && order.status === 'paid',
-    );
+    const orders = state.orders.filter((order) => eventIds.has(order.eventId));
+    const paidOrders = orders.filter((order) => order.status === 'paid');
+    const reviewCounts = new Map<string, number>();
+    for (const order of orders)
+      if (order.status === 'manual_review')
+        reviewCounts.set(order.eventId, (reviewCounts.get(order.eventId) ?? 0) + 1);
     const checkIns = state.checkIns.filter(
       (checkIn) => eventIds.has(checkIn.eventId) && checkIn.status === 'accepted',
     );
 
     return clone({
-      totalRevenue: paidOrders.reduce((total, order) => total + order.total, 0),
-      ticketsSold: state.tickets.filter((ticket) => eventIds.has(ticket.eventId)).length,
+      revenueByCurrency: paidOrders.reduce<Partial<Record<Currency, number>>>((totals, order) => {
+        totals[order.currency] = (totals[order.currency] ?? 0) + order.subtotal;
+        return totals;
+      }, {}),
+      eventTitles: Object.fromEntries(events.map(({ event }) => [event.id, event.title])),
+      reviewQueue: Array.from(reviewCounts, ([eventId, count]) => ({ eventId, count })),
+      paidCount: paidOrders.length,
+      ticketsSold: events.reduce(
+        (total, event) =>
+          total + event.ticketTypes.reduce((sum, t) => sum + (t.paidQuantity ?? 0), 0),
+        0,
+      ),
       checkIns: checkIns.length,
-      upcomingEvents: events.slice(0, 4),
-      recentOrders: paidOrders
-        .sort((first, second) => second.createdAt.localeCompare(first.createdAt))
+      upcomingEvents: events
+        .filter((d) => isOnSale(d.event))
+        .sort((a, b) => Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt)),
+      recentOrders: orders
+        .sort((first, second) => Date.parse(second.createdAt) - Date.parse(first.createdAt))
         .slice(0, 5),
     });
   }
@@ -96,66 +128,92 @@ export class OrganizerRepository {
     return this.database.snapshot().venues.map((venue) => clone(venue));
   }
 
-  async createEvent(organizerId: string, input: SaveOrganizerEventInput): Promise<EventDetail> {
-    await mockDelay();
-
-    const now = new Date().toISOString();
-    const event: Event = {
-      id: `event-${crypto.randomUUID()}`,
-      organizerId,
-      venueId: input.venueId,
-      title: input.title,
-      slug: this.slugify(input.title),
-      description: input.description,
-      category: input.category,
-      coverImageUrl: input.coverImageUrl || undefined,
-      startsAt: input.startsAt,
-      status: input.status,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    this.database.update((state) => {
-      state.events.push(event);
-    });
-
-    const createdEvent = await this.getEvent(organizerId, event.id);
-
-    if (!createdEvent) {
-      throw new Error(`Mock event ${event.id} was not created.`);
-    }
-
-    return createdEvent;
-  }
-
-  async updateEvent(
+  async saveEvent(
     organizerId: string,
-    eventId: string,
+    eventId: string | null,
     input: SaveOrganizerEventInput,
-  ): Promise<EventDetail | null> {
+    tiers: TicketDraft[],
+  ): Promise<Event> {
     await mockDelay();
-
-    this.database.update((state) => {
-      const event = state.events.find(
-        (candidate) => candidate.id === eventId && candidate.organizerId === organizerId,
-      );
-
-      if (!event) {
-        return;
+    const now = nowIso();
+    const id = eventId ?? 'event-' + crypto.randomUUID();
+    const result = this.database.update((state) => {
+      const previous = state.events.find((e) => e.id === id && e.organizerId === organizerId);
+      if (!state.organizers.some((o) => o.id === organizerId) || (eventId && !previous))
+        throw new Error('No se encontró el evento para esta cuenta.');
+      if (previous && previous.status !== 'draft' && previous.status !== 'published')
+        throw new Error('Este evento ya no se puede editar.');
+      const venue = state.venues.find((v) => v.id === input.venueId);
+      if (!venue) throw new Error('Selecciona un lugar disponible.');
+      const existing = state.ticketTypes.filter((t) => t.eventId === id);
+      const ids = tiers.filter((t) => t.id).map((t) => t.id);
+      if (existing.length !== ids.length || existing.some((t) => !ids.includes(t.id)))
+        throw new Error('El inventario cambió. Recarga el evento antes de guardar.');
+      const updated = tiers.map((tier): TicketType => {
+        const old = existing.find((t) => t.id === tier.id);
+        if (old && old.currency !== tier.currency)
+          throw new Error('Conserva la moneda de las entradas existentes.');
+        const sold = old?.quantitySold ?? 0;
+        if (sold && old?.seatsPerRow !== tier.seatsPerRow)
+          throw new Error('Conserva la distribución de las zonas con ventas.');
+        if (
+          sold &&
+          old?.seatsPerRow &&
+          (previous?.venueId !== input.venueId || old.quantityTotal !== tier.quantityTotal)
+        )
+          throw new Error(
+            'No puedes cambiar el lugar ni el cupo de una zona con butacas vendidas.',
+          );
+        return {
+          ...old,
+          id: old?.id ?? 'ticket-type-' + crypto.randomUUID(),
+          eventId: id,
+          name: tier.name.trim(),
+          description: tier.description?.trim() || undefined,
+          price: tier.price,
+          currency: tier.currency,
+          quantityTotal: tier.quantityTotal,
+          quantitySold: sold,
+          seatsPerRow: tier.seatsPerRow,
+          status: this.normalizeTicketTypeStatus(tier.status, tier.quantityTotal, sold),
+          createdAt: old?.createdAt ?? now,
+          updatedAt: now,
+        };
+      });
+      const errors = eventErrors(input, updated, venue.capacity, previous?.status === 'published');
+      const error = Object.values(errors).find(Boolean);
+      if (error) throw new Error(error);
+      const base = this.slugify(input.title) || 'evento';
+      let slug = previous?.slug ?? base;
+      if (!previous)
+        for (let i = 2; state.events.some((e) => e.slug === slug); i++) slug = base + '-' + i;
+      const { showZoneMap, ...fields } = input;
+      const event: Event = {
+        ...previous,
+        ...fields,
+        zoneOrder: showZoneMap
+          ? updated.map((t) => t.id)
+          : showZoneMap === false || previous?.venueId !== input.venueId
+            ? []
+            : previous?.zoneOrder,
+        id,
+        organizerId,
+        slug,
+        title: input.title.trim(),
+        description: input.description.trim(),
+        coverImageUrl: input.coverImageUrl?.trim() || undefined,
+        createdAt: previous?.createdAt ?? now,
+        updatedAt: now,
+      };
+      if (previous) Object.assign(previous, event);
+      else state.events.push(event);
+      for (const tier of updated) {
+        const current = existing.find((t) => t.id === tier.id);
+        if (current) Object.assign(current, tier);
+        else state.ticketTypes.push(tier);
       }
-
-      event.title = input.title;
-      event.slug = this.slugify(input.title);
-      event.description = input.description;
-      event.category = input.category;
-      event.venueId = input.venueId;
-      event.startsAt = input.startsAt;
-      event.coverImageUrl = input.coverImageUrl || undefined;
-      event.status = input.status;
-      event.updatedAt = new Date().toISOString();
     });
-
-    return this.getEvent(organizerId, eventId);
+    return result.events.find((e) => e.id === id)!;
   }
 
   async createTicketType(
@@ -185,7 +243,16 @@ export class OrganizerRepository {
     };
 
     this.database.update((state) => {
+      if (state.ticketTypes.some((t) => t.eventId === eventId && t.currency !== input.currency))
+        throw new Error('Usa la misma moneda para todas las entradas del evento.');
+      const event = state.events.find((e) => e.id === eventId);
+      const error = inventoryError(
+        [...state.ticketTypes.filter((t) => t.eventId === eventId), ticketType],
+        state.venues.find((v) => v.id === event?.venueId)?.capacity,
+      );
+      if (error) throw new Error(error);
       state.ticketTypes.push(ticketType);
+      if (event?.zoneOrder?.length) event.zoneOrder.push(ticketType.id);
     });
 
     return this.getEvent(organizerId, eventId);
@@ -212,16 +279,30 @@ export class OrganizerRepository {
         return;
       }
 
+      if (state.ticketTypes.some((t) => t.eventId === eventId && t.currency !== input.currency))
+        throw new Error('Usa la misma moneda para todas las entradas del evento.');
+      if (
+        ticketType.seatsPerRow &&
+        ticketType.quantitySold &&
+        ticketType.quantityTotal !== input.quantityTotal
+      )
+        throw new Error('Conserva el cupo de la zona con butacas vendidas.');
       ticketType.name = input.name;
       ticketType.description = input.description || undefined;
       ticketType.price = input.price;
       ticketType.currency = input.currency;
-      ticketType.quantityTotal = Math.max(input.quantityTotal, ticketType.quantitySold);
+      ticketType.quantityTotal = input.quantityTotal;
       ticketType.status = this.normalizeTicketTypeStatus(
         input.status,
         ticketType.quantityTotal,
         ticketType.quantitySold,
       );
+      const event = state.events.find((e) => e.id === eventId);
+      const error = inventoryError(
+        state.ticketTypes.filter((t) => t.eventId === eventId),
+        state.venues.find((v) => v.id === event?.venueId)?.capacity,
+      );
+      if (error) throw new Error(error);
       ticketType.updatedAt = new Date().toISOString();
     });
 
@@ -249,11 +330,68 @@ export class OrganizerRepository {
 
         return clone({
           order,
-          buyer,
+          buyer: {
+            ...buyer,
+            name: order.buyerName ?? buyer.name,
+            email: order.buyerEmail ?? buyer.email,
+          },
           items: state.orderItems.filter((item) => item.orderId === order.id),
           tickets: state.tickets.filter((ticket) => ticket.orderId === order.id),
         });
       });
+  }
+
+  async approveManualReviewOrder(
+    organizerId: string,
+    eventId: string,
+    orderId: string,
+  ): Promise<OrganizerOrder | null> {
+    await mockDelay();
+
+    if (!this.eventBelongsToOrganizer(organizerId, eventId)) {
+      return null;
+    }
+
+    this.database.update((state) => {
+      const order = state.orders.find(
+        (candidate) => candidate.id === orderId && candidate.eventId === eventId,
+      );
+
+      if (!order || (order.status !== 'manual_review' && order.status !== 'paid')) {
+        return;
+      }
+
+      fulfillOrder(state, order);
+    });
+
+    return this.getOrganizerOrder(organizerId, eventId, orderId);
+  }
+
+  async rejectManualReviewOrder(
+    organizerId: string,
+    eventId: string,
+    orderId: string,
+  ): Promise<OrganizerOrder | null> {
+    await mockDelay();
+
+    if (!this.eventBelongsToOrganizer(organizerId, eventId)) {
+      return null;
+    }
+
+    this.database.update((state) => {
+      const order = state.orders.find(
+        (candidate) => candidate.id === orderId && candidate.eventId === eventId,
+      );
+
+      if (!order || order.status !== 'manual_review') {
+        return;
+      }
+
+      order.status = 'cancelled';
+      order.updatedAt = nowIso();
+    });
+
+    return this.getOrganizerOrder(organizerId, eventId, orderId);
   }
 
   async listEventAttendees(organizerId: string, eventId: string): Promise<Attendee[]> {
@@ -286,6 +424,16 @@ export class OrganizerRepository {
       });
   }
 
+  private async getOrganizerOrder(
+    organizerId: string,
+    eventId: string,
+    orderId: string,
+  ): Promise<OrganizerOrder | null> {
+    const orders = await this.listEventOrders(organizerId, eventId);
+
+    return orders.find((entry) => entry.order.id === orderId) ?? null;
+  }
+
   private listEventDetailsForOrganizer(organizerId: string): EventDetail[] {
     const state = this.database.snapshot();
     const organizer = state.organizers.find((candidate) => candidate.id === organizerId);
@@ -294,6 +442,20 @@ export class OrganizerRepository {
       return [];
     }
 
+    const paidIds = new Set(
+      state.orders.filter((order) => order.status === 'paid').map((order) => order.id),
+    );
+    const quantities = new Map<string, number>();
+    const revenues = new Map<string, number>();
+    for (const line of state.orderItems) {
+      if (paidIds.has(line.orderId)) {
+        quantities.set(line.ticketTypeId, (quantities.get(line.ticketTypeId) ?? 0) + line.quantity);
+        revenues.set(
+          line.ticketTypeId,
+          (revenues.get(line.ticketTypeId) ?? 0) + line.unitPrice * line.quantity,
+        );
+      }
+    }
     return state.events
       .filter((event) => event.organizerId === organizerId)
       .map((event) => {
@@ -307,7 +469,13 @@ export class OrganizerRepository {
           event,
           organizer,
           venue,
-          ticketTypes: state.ticketTypes.filter((ticketType) => ticketType.eventId === event.id),
+          ticketTypes: state.ticketTypes
+            .filter((ticketType) => ticketType.eventId === event.id)
+            .map((t) => ({
+              ...t,
+              paidQuantity: quantities.get(t.id) ?? 0,
+              paidRevenue: revenues.get(t.id) ?? 0,
+            })),
         });
       });
   }

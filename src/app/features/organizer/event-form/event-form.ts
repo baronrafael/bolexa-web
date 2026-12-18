@@ -1,3 +1,5 @@
+import { SeatGrid } from '../../../shared/ui/seat-grid/seat-grid';
+import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,326 +7,287 @@ import {
   effect,
   inject,
   signal,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { Currency, EventCategory, EventStatus, Venue } from '../../../data-access/models';
+import {
+  Currency,
+  Event,
+  EventCategory,
+  Venue,
+  TicketTypeStatus,
+} from '../../../data-access/models';
 import {
   OrganizerRepository,
   SaveOrganizerEventInput,
-  SaveTicketTypeInput,
 } from '../../../data-access/repositories/organizer-repository';
-import {
-  NumberField,
-  SelectField,
-  SelectFieldOption,
-  TextareaField,
-  TextField,
-} from '../../../shared/form-fields';
+import { eventErrors, TicketDraft, validCover, validPrice } from '../../../data-access/event-rules';
+import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui';
+import { EmptyState, LoadingState, ErrorState } from '../../../shared/ui';
+import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
-interface EventFormState {
-  title: string;
-  category: EventCategory;
-  description: string;
-  venueId: string;
-  startsAt: string;
-  coverImageUrl: string;
-  status: Extract<EventStatus, 'draft' | 'published'>;
-  initialTicketName: string;
-  initialTicketPrice: number;
-  initialTicketCurrency: Currency;
-  initialTicketQuantityTotal: number;
+function localTime(iso: string) {
+  const millis = Date.parse(iso);
+  return Number.isFinite(millis) ? new Date(millis - 4 * 3600000).toISOString().slice(0, 16) : '';
 }
-
+function isoTime(local: string) {
+  const time = Date.parse(local + '-04:00');
+  return Number.isFinite(time) ? new Date(time).toISOString() : '';
+}
+function newTier(currency: Currency): TicketDraft {
+  return {
+    name: 'General',
+    price: 0,
+    currency,
+    quantityTotal: 100,
+    quantitySold: 0,
+    status: 'active',
+  };
+}
+function values(event?: Event) {
+  return {
+    title: event?.title ?? '',
+    category: event?.category ?? 'concert',
+    description: event?.description ?? '',
+    venueId: event?.venueId ?? '',
+    startsAt: localTime(event?.startsAt ?? new Date(Date.now() + 86400000).toISOString()),
+    endsAt: localTime(event?.endsAt ?? ''),
+    coverImageUrl: event?.coverImageUrl ?? '',
+  };
+}
 @Component({
   selector: 'app-event-form',
   imports: [
+    SeatGrid,
+    ZoneMap,
     EmptyState,
     LoadingState,
-    NumberField,
+    ErrorState,
+    OrganizerEventSubnav,
     RouterLink,
-    SelectField,
-    TextareaField,
-    TextField,
   ],
   templateUrl: './event-form.html',
   styleUrl: './event-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
 })
 export class EventForm {
   private readonly auth = inject(MockAuth);
-  private readonly organizerRepository = inject(OrganizerRepository);
+  private readonly repo = inject(OrganizerRepository);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly routeParams = toSignal(this.route.paramMap);
-  private readonly pageState = createAsyncPageState();
-
-  protected readonly labels = appLabels;
-  protected readonly categories: EventCategory[] = [
-    'concert',
-    'sports',
-    'running',
-    'theater',
-    'conference',
-    'party',
-    'festival',
-    'other',
-  ];
-  protected readonly statuses: Array<Extract<EventStatus, 'draft' | 'published'>> = [
-    'draft',
-    'published',
-  ];
-  protected readonly currencies: Currency[] = ['USD', 'VES'];
-  protected readonly venues = signal<Venue[]>([]);
-  protected readonly categoryOptions = computed<SelectFieldOption[]>(() =>
-    this.categories.map((category) => ({
-      label: this.labels.shared.eventCard.categories[category],
-      value: category,
-    })),
-  );
-  protected readonly statusOptions = computed<SelectFieldOption[]>(() =>
-    this.statuses.map((status) => ({
-      label: this.labels.organizerEventForm.statuses[status],
-      value: status,
-    })),
-  );
-  protected readonly currencyOptions = computed<SelectFieldOption[]>(() =>
-    this.currencies.map((currency) => ({ label: currency, value: currency })),
-  );
-  protected readonly venueOptions = computed<SelectFieldOption[]>(() =>
-    this.venues().map((venue) => ({
-      label: `${venue.name} · ${venue.city}`,
-      value: venue.id,
-    })),
-  );
-  protected readonly loading = this.pageState.loading;
+  private readonly params = toSignal(this.route.paramMap);
+  private readonly page = createAsyncPageState();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  protected readonly eventId = computed(() => this.params()?.get('eventId') ?? null);
+  protected readonly loading = this.page.loading;
+  protected readonly error = this.page.errorMessage;
+  protected readonly missing = this.page.notFound;
+  protected readonly current = signal<Event | undefined>(undefined);
+  protected readonly published = computed(() => this.current()?.status === 'published');
+  protected readonly persisted = signal(true);
+  protected readonly saved = signal<Event | null>(null);
   protected readonly saving = signal(false);
+  protected readonly failure = signal('');
   protected readonly submitted = signal(false);
-  protected readonly notFound = this.pageState.notFound;
-  protected readonly form = signal<EventFormState>(this.emptyForm());
-  protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
-  protected readonly isEdit = computed(() => Boolean(this.eventId()));
-  protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
-  protected readonly eyebrow = computed(() =>
-    this.isEdit()
-      ? this.labels.organizerEventForm.editEyebrow
-      : this.labels.organizerEventForm.createEyebrow,
+  protected readonly target = signal<'draft' | 'published'>('draft');
+  protected readonly form = signal(values());
+  protected readonly types = signal<TicketDraft[]>([]);
+  protected readonly showZoneMap = signal(false);
+  protected readonly previewZones = computed(() =>
+    this.types().map((t, i) => ({ ...t, id: t.id ?? 'draft-' + i, name: t.name.trim() })),
   );
-  protected readonly title = computed(() =>
-    this.isEdit()
-      ? this.labels.organizerEventForm.editTitle
-      : this.labels.organizerEventForm.createTitle,
+  protected readonly currency = signal<Currency>('USD');
+  protected readonly locked = computed(() => this.types().some((t) => !!t.id));
+  protected readonly venues = signal<Venue[]>([]);
+  protected readonly venue = computed(() =>
+    this.venues().find((v) => v.id === this.form().venueId),
   );
-  protected readonly isValid = computed(() => {
-    const form = this.form();
-    const eventFieldsAreValid = Boolean(
-      form.title.trim() && form.description.trim() && form.venueId && form.startsAt,
-    );
-
-    return (
-      eventFieldsAreValid &&
-      (this.isEdit() || !this.initialTicketRequired() || this.initialTicketIsValid())
-    );
+  protected readonly labels = appLabels;
+  protected readonly categories = Object.keys(
+    appLabels.shared.eventCard.categories,
+  ) as EventCategory[];
+  protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
+  protected readonly money = formatMoneyEsVe;
+  protected readonly priceValid = validPrice;
+  protected readonly countValid = Number.isSafeInteger;
+  protected readonly failedImage = signal('');
+  protected readonly cover = computed(() => {
+    const url = this.form().coverImageUrl.trim();
+    return url && validCover(url) && url !== this.failedImage() ? url : '';
   });
-  protected readonly initialTicketRequired = computed(
-    () => !this.isEdit() && this.form().status === 'published',
-  );
-  protected readonly initialTicketIsValid = computed(() => {
-    const form = this.form();
-
-    return Boolean(
-      form.initialTicketName.trim() &&
-      Number.isFinite(form.initialTicketPrice) &&
-      form.initialTicketPrice >= 0 &&
-      Number.isInteger(form.initialTicketQuantityTotal) &&
-      form.initialTicketQuantityTotal >= 0,
-    );
+  protected readonly date = computed(() => {
+    const start = isoTime(this.form().startsAt);
+    return start ? formatDateEsVe(start) : 'Fecha por definir';
   });
-
+  protected readonly total = computed(() =>
+    this.types().reduce(
+      (sum, t) => sum + (Number.isSafeInteger(t.quantityTotal) ? t.quantityTotal : 0),
+      0,
+    ),
+  );
+  protected readonly input = computed<SaveOrganizerEventInput>(() => ({
+    ...this.form(),
+    showZoneMap: this.showZoneMap(),
+    startsAt: isoTime(this.form().startsAt),
+    endsAt: this.form().endsAt ? isoTime(this.form().endsAt) : undefined,
+    status: this.target(),
+  }));
+  protected readonly errors = computed(() =>
+    eventErrors(this.input(), this.types(), this.venue()?.capacity, this.published()),
+  );
+  private readonly baseline = signal('');
+  private readonly snapshot = computed(() =>
+    JSON.stringify([this.form(), this.types(), this.currency(), this.showZoneMap()]),
+  );
+  protected readonly dirty = computed(
+    () => !!this.baseline() && !this.saved() && this.snapshot() !== this.baseline(),
+  );
   constructor() {
     effect(() => {
-      const organizerId = this.organizerId();
-      const eventId = this.eventId();
-
-      if (organizerId) {
-        void this.loadForm(organizerId, eventId);
-      }
+      const org = this.auth.currentOrganizerId(),
+        id = this.eventId();
+      if (org) untracked(() => void this.load(org, id));
     });
   }
-
-  protected updateField<K extends keyof EventFormState>(field: K, value: EventFormState[K]): void {
-    this.form.update((form) => ({ ...form, [field]: value }));
+  canLeave() {
+    if (this.saving()) return false;
+    return !this.dirty() || window.confirm('Tienes cambios sin guardar. ¿Salir y descartarlos?');
   }
-
-  protected hasFieldError(
-    field: keyof Pick<EventFormState, 'title' | 'description' | 'venueId' | 'startsAt'>,
-  ): boolean {
-    return this.submitted() && !String(this.form()[field]).trim();
+  protected beforeUnload(e: BeforeUnloadEvent) {
+    if (this.dirty() || this.saving()) e.preventDefault();
   }
-
-  protected hasInitialTicketFieldError(
-    field: keyof Pick<
-      EventFormState,
-      'initialTicketName' | 'initialTicketPrice' | 'initialTicketQuantityTotal'
-    >,
-  ): boolean {
-    if (!this.submitted() || !this.initialTicketRequired()) {
-      return false;
+  protected retry() {
+    const id = this.auth.currentOrganizerId();
+    if (id) void this.load(id, this.eventId());
+  }
+  private async load(org: string, id: string | null) {
+    const request = this.page.start();
+    this.baseline.set('');
+    this.failure.set('');
+    this.submitted.set(false);
+    this.saved.set(null);
+    try {
+      const [venues, detail] = await Promise.all([
+        this.repo.listVenues(),
+        id ? this.repo.getEvent(org, id) : null,
+      ]);
+      if (!this.page.isCurrent(request)) return;
+      if (id && !detail) {
+        this.page.setNotFound(request);
+        return;
+      }
+      this.venues.set(venues);
+      this.current.set(detail?.event);
+      this.form.set(values(detail?.event));
+      const zones = mappedTiers(detail);
+      this.showZoneMap.set(zones.length > 0);
+      this.types.set(
+        detail
+          ? (zones.length ? zones : detail.ticketTypes).map((t) => ({ ...t }))
+          : [newTier('USD')],
+      );
+      this.currency.set(detail?.ticketTypes[0]?.currency ?? 'USD');
+      this.baseline.set(this.snapshot());
+      if (this.route.snapshot.fragment === 'zones') this.focus('#zones');
+    } catch {
+      this.page.setError(request, 'No pudimos cargar los datos del evento.');
+    } finally {
+      this.page.finish(request);
     }
-
-    const form = this.form();
-
-    if (field === 'initialTicketName') {
-      return !form.initialTicketName.trim();
-    }
-
-    if (field === 'initialTicketPrice') {
-      return !Number.isFinite(form.initialTicketPrice) || form.initialTicketPrice < 0;
-    }
-
-    return (
-      !Number.isInteger(form.initialTicketQuantityTotal) || form.initialTicketQuantityTotal < 0
+  }
+  protected patch(change: Partial<ReturnType<typeof values>>) {
+    this.failure.set('');
+    if (
+      change.venueId !== undefined &&
+      change.venueId !== this.form().venueId &&
+      this.form().venueId
+    )
+      this.showZoneMap.set(false);
+    this.form.update((v) => ({ ...v, ...change }));
+  }
+  protected setCategory(value: string) {
+    const category = this.categories.find((c) => c === value);
+    if (category) this.patch({ category });
+  }
+  protected setCurrency(value: string) {
+    if (this.locked() || (value !== 'USD' && value !== 'VES')) return;
+    this.currency.set(value);
+    this.types.update((types) => types.map((t) => ({ ...t, currency: value })));
+  }
+  protected tier(index: number, change: Partial<TicketDraft>) {
+    this.failure.set('');
+    this.types.update((types) => types.map((t, i) => (i === index ? { ...t, ...change } : t)));
+  }
+  protected setStatus(index: number, value: string) {
+    const status = this.statuses.find((s) => s === value);
+    if (status) this.tier(index, { status });
+  }
+  protected moveZone(index: number, step: number) {
+    const next = index + step;
+    const tiers = [...this.types()];
+    if (!tiers[index] || !tiers[next]) return;
+    [tiers[index], tiers[next]] = [tiers[next], tiers[index]];
+    this.types.set(tiers);
+    this.failure.set('');
+    this.focus('#zone-position-' + next);
+  }
+  protected addTier() {
+    this.types.update((types) => [
+      ...types,
+      { ...newTier(this.currency()), name: types.length ? '' : 'General' },
+    ]);
+    this.focus('#tier-' + (this.types().length - 1));
+  }
+  protected removeTier(index: number) {
+    if (!this.types()[index]?.id) this.types.update((types) => types.filter((_, i) => i !== index));
+  }
+  private focus(selector: string) {
+    afterNextRender(
+      () => {
+        const el = this.host.nativeElement.querySelector<HTMLElement>(selector);
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView?.({ block: 'center' });
+      },
+      { injector: this.injector },
     );
   }
-
-  protected async save(): Promise<void> {
+  protected review(dialog: HTMLDialogElement) {
+    if (this.validate('published')) dialog.showModal();
+  }
+  private validate(status: 'draft' | 'published') {
     this.submitted.set(true);
-
-    if (!this.isValid() || this.saving()) {
-      return;
+    this.failure.set('');
+    this.target.set(status);
+    if (Object.values(this.errors()).some(Boolean)) {
+      this.focus('[aria-invalid="true"], #inventory-error');
+      return false;
     }
-
-    const organizerId = this.organizerId();
-
-    if (!organizerId) {
-      return;
-    }
-
+    return true;
+  }
+  protected async save(status: 'draft' | 'published') {
+    const org = this.auth.currentOrganizerId();
+    if (!org || this.saving() || this.saved() || !this.validate(status)) return;
     this.saving.set(true);
-
     try {
-      const input = this.toSaveInput();
-      const eventId = this.eventId();
-
-      if (eventId) {
-        await this.organizerRepository.updateEvent(organizerId, eventId, input);
-        await this.router.navigateByUrl('/organizer/events');
-      } else {
-        const createdEvent = await this.organizerRepository.createEvent(organizerId, input);
-
-        if (this.initialTicketIsValid()) {
-          await this.organizerRepository.createTicketType(
-            organizerId,
-            createdEvent.event.id,
-            this.toInitialTicketInput(),
-          );
-        }
-
-        await this.router.navigate(['/organizer/events', createdEvent.event.id, 'ticket-types']);
-      }
+      const result = await this.repo.saveEvent(org, this.eventId(), this.input(), this.types());
+      this.persisted.set(this.repo.lastSavePersisted());
+      this.saved.set(result);
+      this.focus('#result');
+    } catch (error) {
+      this.failure.set(
+        error instanceof Error ? error.message : 'No se pudo guardar. Vuelve a intentarlo.',
+      );
+      this.focus('#save-error');
     } finally {
       this.saving.set(false);
     }
-  }
-
-  private async loadForm(organizerId: string, eventId: string | null): Promise<void> {
-    const requestId = this.pageState.start();
-    this.submitted.set(false);
-
-    try {
-      const venues = await this.organizerRepository.listVenues();
-
-      if (!this.pageState.isCurrent(requestId)) {
-        return;
-      }
-
-      this.venues.set(venues);
-
-      if (!eventId) {
-        this.form.set({ ...this.emptyForm(), venueId: venues[0]?.id ?? '' });
-        return;
-      }
-
-      const eventDetail = await this.organizerRepository.getEvent(organizerId, eventId);
-
-      if (!this.pageState.isCurrent(requestId)) {
-        return;
-      }
-
-      if (!eventDetail) {
-        this.pageState.setNotFound(requestId);
-        this.form.set({ ...this.emptyForm(), venueId: venues[0]?.id ?? '' });
-        return;
-      }
-
-      this.form.set({
-        title: eventDetail.event.title,
-        category: eventDetail.event.category,
-        description: eventDetail.event.description,
-        venueId: eventDetail.event.venueId,
-        startsAt: this.toDateTimeLocal(eventDetail.event.startsAt),
-        coverImageUrl: eventDetail.event.coverImageUrl ?? '',
-        status: eventDetail.event.status === 'published' ? 'published' : 'draft',
-        initialTicketName: '',
-        initialTicketPrice: 0,
-        initialTicketCurrency: 'USD',
-        initialTicketQuantityTotal: 0,
-      });
-    } finally {
-      this.pageState.finish(requestId);
-    }
-  }
-
-  private toSaveInput(): SaveOrganizerEventInput {
-    const form = this.form();
-
-    return {
-      title: form.title.trim(),
-      category: form.category,
-      description: form.description.trim(),
-      venueId: form.venueId,
-      startsAt: new Date(form.startsAt).toISOString(),
-      coverImageUrl: form.coverImageUrl.trim(),
-      status: form.status,
-    };
-  }
-
-  private toInitialTicketInput(): SaveTicketTypeInput {
-    const form = this.form();
-
-    return {
-      name: form.initialTicketName.trim(),
-      price: form.initialTicketPrice,
-      currency: form.initialTicketCurrency,
-      quantityTotal: form.initialTicketQuantityTotal,
-      status: 'active',
-    };
-  }
-
-  private emptyForm(): EventFormState {
-    return {
-      title: '',
-      category: 'concert',
-      description: '',
-      venueId: '',
-      startsAt: this.toDateTimeLocal(new Date().toISOString()),
-      coverImageUrl: '',
-      status: 'draft',
-      initialTicketName: 'General',
-      initialTicketPrice: 0,
-      initialTicketCurrency: 'USD',
-      initialTicketQuantityTotal: 100,
-    };
-  }
-
-  private toDateTimeLocal(value: string): string {
-    const date = new Date(value);
-    const timezoneOffset = date.getTimezoneOffset() * 60_000;
-
-    return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 16);
   }
 }

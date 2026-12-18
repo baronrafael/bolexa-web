@@ -1,79 +1,151 @@
-<main class="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8 lg:pt-14">
-  <section class="rounded-[2rem] border border-white/10 bg-base-300/50 p-6 shadow-2xl sm:p-8">
-    <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-      {{ labels.eventsList.eyebrow }}
-    </p>
-    <div class="mt-4 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-      <div>
-        <h1 class="text-4xl font-black tracking-tight text-white sm:text-6xl">
-          {{ labels.eventsList.title }}
-        </h1>
-        <p class="mt-4 max-w-2xl text-slate-300">{{ labels.eventsList.description }}</p>
-      </div>
-
-      <app-search-input
-        id="events-search"
-        [placeholder]="labels.eventsList.searchPlaceholder"
-        [value]="query()"
-        (queryChange)="setQuery($event)"
-      />
-    </div>
+<main class="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8 lg:pt-10">
+  <section class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+    <h1 class="page-title">{{ labels.eventsList.title }}</h1>
+    <app-search-input
+      class="min-w-0 lg:w-2/5"
+      id="events-search"
+      [placeholder]="labels.eventsList.searchPlaceholder"
+      [value]="query()"
+      (queryChange)="setQuery($event)"
+    />
   </section>
-
-  <section
-    class="mt-8 grid gap-4 rounded-[1.5rem] border border-white/10 bg-base-300/40 p-4 shadow-2xl lg:grid-cols-[1fr_auto] lg:items-center"
-  >
-    <div class="grid gap-3 md:grid-cols-3">
+  <section class="mt-4 border-b border-white/10 pb-4 md:mt-6 md:pb-5">
+    <button
+      type="button"
+      class="btn btn-outline w-full justify-between md:hidden"
+      [attr.aria-expanded]="filtersOpen()"
+      aria-controls="event-filters"
+      (click)="toggleFilters()"
+    >
+      <span class="inline-flex items-center gap-2"
+        ><svg
+          class="size-5"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="1.8"
+        >
+          <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+          <circle cx="9.5" cy="7" r="2.5" />
+          <circle cx="14.5" cy="17" r="2.5" />
+        </svg>
+        Filtros
+        @if (filterCount()) {
+          ({{ filterCount() }})
+        }
+      </span>
+      <svg
+        class="size-4"
+        [class.rotate-180]="filtersOpen()"
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+      >
+        <path d="m3 6 5 5 5-5" />
+      </svg>
+    </button>
+    <div
+      id="event-filters"
+      class="mt-4 gap-3 md:mt-0 md:grid md:grid-cols-3"
+      [class.hidden]="!filtersOpen()"
+      [class.grid]="filtersOpen()"
+    >
       <label class="form-control">
-        <span class="label-text mb-2 text-slate-300">{{ labels.eventsList.filters.category }}</span>
+        <span class="label-text text-slate-300">{{ labels.eventsList.filters.category }}</span>
         <select
-          class="select select-bordered w-full border-white/10 bg-base-100 text-white"
+          class="select select-bordered text-white"
+          aria-label="Categoría"
           [value]="selectedCategory()"
           (change)="setCategory($event)"
         >
           <option value="all">{{ labels.eventsList.filters.allCategories }}</option>
           @for (category of categoryOptions; track category.value) {
-            <option [value]="category.value">{{ category.label }}</option>
+            <option [selected]="selectedCategory() === category.value" [value]="category.value">
+              {{ category.label }}
+            </option>
           }
         </select>
       </label>
 
       <label class="form-control">
-        <span class="label-text mb-2 text-slate-300">{{ labels.eventsList.filters.city }}</span>
+        <span class="label-text text-slate-300">{{ labels.eventsList.filters.city }}</span>
         <select
-          class="select select-bordered w-full border-white/10 bg-base-100 text-white"
+          class="select select-bordered text-white"
           [value]="selectedCity()"
           (change)="setCity($event)"
         >
           <option value="all">{{ labels.eventsList.filters.allCities }}</option>
           @for (city of cityOptions(); track city) {
-            <option [value]="city">{{ city }}</option>
+            <option [selected]="selectedCity() === city" [value]="city">{{ city }}</option>
           }
         </select>
       </label>
 
       <label class="form-control">
-        <span class="label-text mb-2 text-slate-300">{{ labels.eventsList.filters.date }}</span>
+        <span class="label-text text-slate-300">{{ labels.eventsList.filters.date }}</span>
         <select
-          class="select select-bordered w-full border-white/10 bg-base-100 text-white"
+          class="select select-bordered text-white"
           [value]="selectedDate()"
           (change)="setDate($event)"
         >
           @for (dateOption of dateOptions; track dateOption.value) {
-            <option [value]="dateOption.value">{{ dateOption.label }}</option>
+            <option [selected]="selectedDate() === dateOption.value" [value]="dateOption.value">
+              {{ dateOption.label }}
+            </option>
           }
         </select>
       </label>
+      <label
+        class="flex cursor-pointer items-center gap-2 py-2 text-sm text-slate-200 md:col-span-3"
+        ><input
+          class="checkbox checkbox-primary checkbox-sm"
+          type="checkbox"
+          [checked]="availableOnly()"
+          (change)="toggleAvailability()"
+        />Solo con entradas disponibles</label
+      >
     </div>
-
-    <p class="text-sm font-semibold text-slate-300 lg:text-right">{{ resultCountLabel() }}</p>
   </section>
-
-  <section class="mt-8">
+  <section>
+    <div class="my-4 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+      <p role="status" class="text-sm font-medium text-muted">
+        @if (!loading() && !error()) {
+          {{ resultCountLabel() }}
+        }
+      </p>
+      @if (hasFilters()) {
+        <button type="button" class="btn btn-ghost btn-sm text-link" (click)="resetFilters()">
+          Limpiar filtros
+        </button>
+      }
+      <label class="ml-auto flex items-center gap-2 text-sm text-muted">
+        Ordenar por
+        <select
+          class="cursor-pointer rounded-lg bg-base-200 px-2 py-2 font-semibold text-white"
+          #order
+          [value]="sort()"
+          (change)="setSort(order.value)"
+        >
+          <option value="date">Fecha</option>
+          <option value="name">Nombre</option>
+        </select>
+      </label>
+    </div>
     @if (loading()) {
-      <app-loading-state [rows]="4" />
+      <app-loading-state [cards]="true" [rows]="3" />
+    } @else if (error()) {
+      <app-error-state
+        [title]="labels.eventsList.errorTitle"
+        [description]="labels.eventsList.errorDescription"
+        [retryLabel]="labels.eventsList.retry"
+        (retry)="retryLoad()"
+      />
     } @else if (filteredEvents().length > 0) {
-      <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         @for (eventDetail of filteredEvents(); track eventDetail.event.id) {
           <app-event-card [eventDetail]="eventDetail" />
         }

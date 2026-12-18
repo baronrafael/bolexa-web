@@ -9,15 +9,17 @@ import {
 import { RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { EventDetail, Order, OrganizerDashboardSummary } from '../../../data-access/models';
+import { eventSales } from '../event-sales';
+import { eventCover } from '../../../shared/search/event-discovery';
+import { OrganizerDashboardSummary } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, MetricCard, StatusBadge } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shared/ui';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
+  imports: [EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,40 +31,24 @@ export class Dashboard {
 
   protected readonly labels = appLabels;
   protected readonly loading = this.pageState.loading;
+  protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly summary = signal<OrganizerDashboardSummary | null>(null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
-  protected readonly metricCards = computed(() => {
-    const summary = this.summary();
-    const labels = this.labels.organizerDashboard.metrics;
-
-    return [
-      {
-        description: labels.revenueDescription,
-        title: labels.revenue,
-        tone: 'primary' as const,
-        value: this.formatMoney(summary?.totalRevenue ?? 0),
-      },
-      {
-        description: labels.ticketsDescription,
-        title: labels.ticketsSold,
-        tone: 'success' as const,
-        value: summary?.ticketsSold ?? 0,
-      },
-      {
-        description: labels.checkInsDescription,
-        title: labels.checkIns,
-        tone: 'warning' as const,
-        value: summary?.checkIns ?? 0,
-      },
-      {
-        description: labels.upcomingDescription,
-        title: labels.upcomingEvents,
-        tone: 'neutral' as const,
-        value: summary?.upcomingEvents.length ?? 0,
-      },
-    ];
+  protected readonly sales = eventSales;
+  protected readonly cover = eventCover;
+  protected readonly revenue = computed(() =>
+    Object.entries(this.summary()?.revenueByCurrency ?? {}).map(([currency, amount]) =>
+      formatMoneyEsVe(amount, currency),
+    ),
+  );
+  protected readonly pending = computed(
+    () => this.summary()?.reviewQueue.reduce((sum, item) => sum + item.count, 0) ?? 0,
+  );
+  protected readonly expanded = signal(false);
+  protected readonly upcoming = computed(() => {
+    const events = this.summary()?.upcomingEvents ?? [];
+    return this.expanded() ? events : events.slice(0, 4);
   });
-
   constructor() {
     effect(() => {
       const organizerId = this.organizerId();
@@ -71,27 +57,6 @@ export class Dashboard {
         void this.loadDashboard(organizerId);
       }
     });
-  }
-
-  protected eventTicketsSold(event: EventDetail): number {
-    return event.ticketTypes.reduce((total, ticketType) => total + ticketType.quantitySold, 0);
-  }
-
-  protected eventRevenue(event: EventDetail): string {
-    const total = event.ticketTypes.reduce(
-      (sum, ticketType) => sum + ticketType.quantitySold * ticketType.price,
-      0,
-    );
-    const currency = event.ticketTypes[0]?.currency ?? 'USD';
-
-    return this.formatMoney(total, currency);
-  }
-
-  protected orderEventTitle(order: Order): string {
-    return (
-      this.summary()?.upcomingEvents.find((detail) => detail.event.id === order.eventId)?.event
-        .title ?? order.eventId
-    );
   }
 
   protected formatDate(value: string): string {
@@ -105,6 +70,14 @@ export class Dashboard {
     return formatMoneyEsVe(value, currency);
   }
 
+  protected retryLoad(): void {
+    const organizerId = this.organizerId();
+
+    if (organizerId) {
+      void this.loadDashboard(organizerId);
+    }
+  }
+
   private async loadDashboard(organizerId: string): Promise<void> {
     const requestId = this.pageState.start();
 
@@ -116,6 +89,11 @@ export class Dashboard {
       }
 
       this.summary.set(summary);
+    } catch {
+      if (this.pageState.isCurrent(requestId)) {
+        this.summary.set(null);
+        this.pageState.setError(requestId, this.labels.organizerDashboard.errorDescription);
+      }
     } finally {
       this.pageState.finish(requestId);
     }

@@ -1,3 +1,4 @@
+import { fulfillOrder, validateSelection } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
 import { CreateOrderInput, EventDetail, Order, OrderItem, PayOrderInput, Ticket } from '../models';
 import { MockDatabase } from '../mock/mock-database';
@@ -21,22 +22,13 @@ export class CheckoutRepository {
     await mockDelay();
 
     const state = this.database.snapshot();
-    const ticketTypes = input.items.map((item) => {
-      const ticketType = state.ticketTypes.find(
-        (candidate) => candidate.id === item.ticketTypeId && candidate.eventId === input.eventId,
-      );
-
-      if (!ticketType || ticketType.status !== 'active') {
-        throw new Error('Ticket type is not available.');
-      }
-
-      if (ticketType.quantityTotal - ticketType.quantitySold < item.quantity) {
-        throw new Error('Not enough tickets available.');
-      }
-
-      return { item, ticketType };
-    });
-
+    const ticketTypes = validateSelection(
+      state,
+      input.eventId,
+      input.items,
+      input.holdId,
+      input.userId,
+    );
     const totals = calculateOrderTotals(
       ticketTypes.map(({ item, ticketType }) => ({
         currency: ticketType.currency,
@@ -48,6 +40,7 @@ export class CheckoutRepository {
     const orderId = createMockId('order');
     const order: Order = {
       id: orderId,
+      holdId: input.holdId,
       userId: input.userId,
       eventId: input.eventId,
       buyerName: input.buyerName?.trim() || undefined,
@@ -70,6 +63,7 @@ export class CheckoutRepository {
           orderId,
           ticketTypeId: ticketType.id,
           quantity: item.quantity,
+          seats: item.seats?.slice(),
           unitPrice: ticketType.price,
           currency: ticketType.currency,
           createdAt: now,
@@ -93,50 +87,20 @@ export class CheckoutRepository {
         throw new Error('Order not found.');
       }
 
-      const now = nowIso();
-      order.paymentMethod = input.paymentMethod;
-      order.paymentReference = input.paymentReference;
-      order.status = input.result === 'approved' ? 'paid' : input.result;
-      order.updatedAt = now;
-
-      if (input.result === 'approved') {
-        const user = state.users.find((candidate) => candidate.id === order.userId);
-        const orderItems = state.orderItems.filter((item) => item.orderId === order.id);
-
-        for (const item of orderItems) {
-          const ticketType = state.ticketTypes.find(
-            (candidate) => candidate.id === item.ticketTypeId,
-          );
-
-          if (!ticketType) {
-            continue;
-          }
-
-          ticketType.quantitySold += item.quantity;
-          ticketType.updatedAt = now;
-
-          for (let index = 0; index < item.quantity; index += 1) {
-            const ticketId = createMockId('ticket');
-            const ticket: Ticket = {
-              id: ticketId,
-              orderId: order.id,
-              eventId: order.eventId,
-              ticketTypeId: item.ticketTypeId,
-              userId: order.userId,
-              holderName: order.buyerName ?? user?.name ?? 'Invitado Bolexa',
-              holderEmail: order.buyerEmail ?? user?.email ?? 'invitado@bolexa.example.com',
-              qrCode: `BLX-${ticketId.toUpperCase()}`,
-              status: 'valid',
-              createdAt: now,
-              updatedAt: now,
-            };
-
-            state.tickets.push(ticket);
-            issuedTickets.push(ticket);
-          }
+      if (order.status === 'paid') {
+        issuedTickets = fulfillOrder(state, order);
+      } else {
+        if (order.status !== 'pending') throw new Error('Esta orden ya fue procesada.');
+        order.paymentMethod = input.paymentMethod;
+        order.paymentReference = input.paymentReference;
+        if (input.result === 'approved') issuedTickets = fulfillOrder(state, order);
+        else {
+          order.status = input.result;
+          order.updatedAt = nowIso();
         }
       }
-
+      if (order.holdId && input.result !== 'failed')
+        state.seatHolds = state.seatHolds?.filter((h) => h.id !== order.holdId);
       paidOrder = order;
     });
 

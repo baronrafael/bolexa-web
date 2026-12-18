@@ -1,4 +1,4 @@
-<main class="mx-auto w-full max-w-7xl px-5 pb-28 pt-6 sm:px-8 lg:pb-16 lg:pt-10">
+<main class="mx-auto w-full max-w-7xl px-4 pb-36 pt-4 sm:px-8 lg:pb-16 lg:pt-6">
   @if (loading()) {
     <app-loading-state [title]="labels.eventDetail.loadingTitle" [rows]="5" />
   } @else if (errorMessage(); as message) {
@@ -15,161 +15,216 @@
       </button>
     </div>
   } @else if (eventDetail(); as detail) {
-    <a class="btn btn-ghost btn-sm mb-6" routerLink="/events">{{
-      labels.eventDetail.backToEvents
-    }}</a>
-
-    <section
-      class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/60 shadow-2xl"
+    <a
+      class="back"
+      [routerLink]="fromFavorites() ? '/favorites' : '/events'"
+      [queryParams]="fromFavorites() ? null : filters()"
     >
-      <div class="relative min-h-[24rem] bg-base-200">
-        @if (detail.event.coverImageUrl; as coverImageUrl) {
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7" /></svg
+      >{{ fromFavorites() ? 'Volver a favoritos' : labels.eventDetail.backToEvents }}</a
+    >
+    <div class="layout">
+      <header class="poster">
+        <app-favorite-button [eventId]="detail.event.id" [title]="detail.event.title" />
+        @if (cover(); as src) {
           <img
-            class="absolute inset-0 h-full w-full object-cover"
-            [src]="coverImageUrl"
-            [alt]="detail.event.title"
+            [src]="src"
+            alt=""
+            fetchpriority="high"
+            #image
+            (error)="image.hidden = true"
+            (load)="image.hidden = false"
           />
         }
-        <div
-          class="absolute inset-0 bg-gradient-to-t from-base-100 via-base-100/55 to-base-100/10"
-        ></div>
-
-        <div class="relative flex min-h-[24rem] flex-col justify-end p-6 sm:p-8 lg:p-10">
-          <div class="flex flex-wrap items-center gap-3">
-            <span class="badge border-primary/30 bg-primary/15 text-primary">{{
-              categoryLabel()
-            }}</span>
-            <app-status-badge [status]="detail.event.status" />
-          </div>
-          <h1
-            class="mt-5 max-w-4xl text-4xl font-black leading-none tracking-tight text-white sm:text-6xl lg:text-7xl"
+        <div class="poster-content">
+          <p class="eyebrow flex items-center gap-3">
+            <span class="h-0.5 w-7 bg-primary"></span>{{ categoryLabel() }}
+          </p>
+          <h1>{{ detail.event.title }}</h1>
+          <time [attr.datetime]="detail.event.startsAt">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M7 3v4m10-4v4M3 10h18" />
+            </svg>
+            {{ eventDate() }}</time
           >
-            {{ detail.event.title }}
-          </h1>
-          <p class="mt-5 max-w-3xl text-lg leading-8 text-slate-200">
-            {{ detail.event.description }}
+          <p class="location">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+              <circle cx="12" cy="10" r="2.8" /></svg
+            >{{ detail.venue.name }} · {{ detail.venue.city }}
           </p>
         </div>
-      </div>
-    </section>
+      </header>
 
-    <section class="mt-8 grid gap-8 lg:grid-cols-[1fr_24rem] lg:items-start">
-      <div class="grid gap-8">
-        <div class="grid gap-4 sm:grid-cols-3">
-          <article class="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              {{ labels.eventDetail.date }}
-            </p>
-            <p class="mt-2 font-bold text-white">{{ eventDate() }}</p>
-          </article>
-          <article class="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              {{ labels.eventDetail.venue }}
-            </p>
-            <p class="mt-2 font-bold text-white">{{ detail.venue.name }}</p>
-            <p class="text-sm text-slate-400">{{ detail.venue.city }}</p>
-          </article>
-          <article class="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-              {{ labels.eventDetail.organizer }}
-            </p>
-            <p class="mt-2 font-bold text-white">{{ detail.organizer.name }}</p>
-          </article>
-        </div>
-
-        <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-          <h2 class="text-2xl font-black text-white">{{ labels.eventDetail.description }}</h2>
-          <p class="mt-4 leading-8 text-slate-300">{{ detail.event.description }}</p>
-        </article>
-
-        <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-          <h2 class="text-2xl font-black text-white">{{ labels.eventDetail.trustTitle }}</h2>
-          <div class="mt-5 grid gap-3">
-            @for (trustItem of labels.eventDetail.trustItems; track trustItem) {
-              <div
-                class="flex gap-3 rounded-2xl border border-success/20 bg-success/10 p-4 text-sm text-slate-200"
-              >
-                <span class="mt-1 size-2 rounded-full bg-success"></span>
-                <span>{{ trustItem }}</span>
-              </div>
-            }
-          </div>
-        </article>
-
-        <section class="grid gap-4">
-          <h2 class="text-2xl font-black text-white">
+      @if (canPurchase() && zones().length) {
+        <app-zone-map [tiers]="zones()" [quantities]="quantities()" (add)="chooseZone($event)" />
+      }
+      <section class="purchase panel" aria-labelledby="tickets-heading">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 #ticketsHeading tabindex="-1" id="tickets-heading" class="text-2xl font-bold">
             {{ canPurchase() ? labels.eventDetail.tickets : labels.eventDetail.ticketsReadOnly }}
           </h2>
-          @if (detail.ticketTypes.length > 0) {
-            @for (ticketType of detail.ticketTypes; track ticketType.id) {
-              @if (canPurchase()) {
-                <app-ticket-type-selector
-                  [ticketType]="ticketType"
-                  [quantity]="quantityFor(ticketType.id)"
-                  (quantityChange)="updateQuantity(ticketType.id, $event)"
-                />
-              } @else {
-                <article
-                  class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-5 shadow-2xl"
-                >
-                  <div class="flex items-start justify-between gap-4">
-                    <div>
-                      <div class="flex flex-wrap items-center gap-2">
-                        <h3 class="text-xl font-black text-white">{{ ticketType.name }}</h3>
-                        <app-status-badge [status]="ticketType.status" />
-                      </div>
-                      @if (ticketType.description; as description) {
-                        <p class="mt-2 text-sm leading-6 text-slate-400">{{ description }}</p>
-                      }
-                    </div>
-                    <div class="text-right">
-                      <p class="text-2xl font-black text-white">
-                        {{ formatMoney(ticketType.price, ticketType.currency) }}
-                      </p>
-                    </div>
-                  </div>
-                </article>
-              }
-            }
-          } @else {
-            <app-empty-state [title]="labels.eventDetail.unavailable" />
-          }
-        </section>
-      </div>
-
-      <aside class="lg:sticky lg:top-6">
-        @if (canPurchase()) {
-          <app-order-summary [items]="selectedItems()" [fees]="fees()" />
-
-          @if (selectedCount() === 0) {
-            <p
-              class="mt-4 rounded-2xl border border-warning/20 bg-warning/10 p-4 text-sm text-warning"
+          @if (selectedCount()) {
+            <span class="text-sm font-semibold text-link"
+              >{{ selectedCount() }} {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}</span
             >
+          }
+        </div>
+        @if (canPurchase() && firstAvailable()) {
+          <p class="mb-3 text-sm text-muted">
+            Al precio de las entradas se suma un {{ feePercent }} % de servicio.
+          </p>
+        }
+        <div class="grid gap-3">
+          @for (type of detail.ticketTypes; track type.id) {
+            @if (type.seatsPerRow && canPurchase()) {
+              <app-seat-grid
+                [held]="hold.blocked()[type.id] ?? []"
+                tabindex="-1"
+                [attr.id]="'seats-' + type.id"
+                [type]="type"
+                [selected]="seats()[type.id] ?? []"
+                (changeSeats)="selectSeats(type.id, $event)"
+              />
+            } @else {
+              <app-ticket-type-selector
+                [ticketType]="type"
+                [quantity]="quantityFor(type.id)"
+                [readOnly]="!canPurchase()"
+                (quantityChange)="updateQuantity(type.id, $event)"
+              />
+            }
+          }
+        </div>
+        @if (!canPurchase()) {
+          <div class="mt-5 text-sm leading-6 text-muted">
+            <h3 class="font-bold text-white">{{ labels.eventDetail.purchaseRestrictedTitle }}</h3>
+            {{ labels.eventDetail.purchaseRestrictedDescription }}
+          </div>
+        } @else if (firstAvailable(); as first) {
+          <div class="summary" [class.expanded]="showingBreakdown()">
+            <app-hold-status [seats]="seats()" />
+            @if (selectedCount()) {
+              <div class="breakdown" id="selection-summary">
+                <div class="flex items-center justify-between gap-2 mt-2">
+                  <h3 class="font-bold">Tu selección</h3>
+                  <button
+                    type="button"
+                    class="text-link text-sm min-h-11 font-semibold"
+                    (click)="clearSelection(ticketsHeading)"
+                  >
+                    Vaciar selección
+                  </button>
+                </div>
+                <app-order-summary
+                  [compact]="true"
+                  [items]="selectedItems()"
+                  [currency]="currency()"
+                  [fees]="fees()"
+                />
+              </div>
+            }
+            <div class="actions">
+              @if (selectedCount()) {
+                <button
+                  type="button"
+                  class="mobile-total"
+                  (click)="toggleBreakdown()"
+                  (keydown.escape)="showingBreakdown.set(false)"
+                  [attr.aria-expanded]="showingBreakdown()"
+                  aria-controls="selection-summary"
+                >
+                  <span class="flex items-center gap-1 text-xs text-muted"
+                    >Total · {{ selectedCount() }}
+                    {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}
+                    <svg
+                      aria-hidden="true"
+                      [class.rotate-180]="showingBreakdown()"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="m6 15 6-6 6 6" /></svg
+                  ></span>
+                  <strong class="numeric">{{ formatMoney(total(), currency()) }}</strong>
+                  <span class="text-xs text-link">{{
+                    showingBreakdown() ? 'Ocultar desglose' : 'Ver desglose'
+                  }}</span>
+                </button>
+                <a
+                  class="btn btn-primary"
+                  [routerLink]="hold.expired() ? null : checkoutLink()"
+                  [attr.aria-disabled]="hold.expired()"
+                  [class.btn-disabled]="hold.expired()"
+                  [queryParams]="checkoutQueryParams()"
+                >
+                  {{ labels.eventDetail.continueToCheckout
+                  }}<svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" />
+                  </svg>
+                </a>
+              } @else {
+                <p class="empty-price">
+                  <span class="text-sm text-muted">Desde </span
+                  ><strong class="numeric">{{ formatMoney(first.price, first.currency) }}</strong>
+                </p>
+                <button type="button" class="btn btn-primary" disabled>
+                  {{ labels.eventDetail.continueToCheckout }}
+                </button>
+              }
+            </div>
+            <p class="sr-only" role="status">
+              {{ selectedCount() }} {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}. Total
+              {{ formatMoney(total(), currency()) }}
+            </p>
+          </div>
+          @if (!selectedCount()) {
+            <p class="mt-4 text-center text-sm text-muted">
               {{ labels.eventDetail.noTicketsSelected }}
             </p>
           }
-
-          <a
-            class="btn btn-primary mt-4 w-full shadow-[0_0_36px_rgba(10,132,255,0.28)]"
-            [class.btn-disabled]="selectedCount() === 0"
-            [routerLink]="checkoutLink()"
-            [queryParams]="checkoutQueryParams()"
-            [attr.aria-disabled]="selectedCount() === 0"
-          >
-            {{ labels.eventDetail.continueToCheckout }}
-          </a>
         } @else {
-          <div class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
-            <h2 class="text-xl font-black text-white">
-              {{ labels.eventDetail.purchaseRestrictedTitle }}
-            </h2>
-            <p class="mt-3 text-sm leading-7 text-slate-300">
-              {{ labels.eventDetail.purchaseRestrictedDescription }}
-            </p>
-          </div>
+          <p class="mt-4 text-sm text-muted">{{ labels.eventDetail.unavailable }}</p>
         }
-      </aside>
-    </section>
+      </section>
+
+      <div class="information">
+        <section>
+          <h2>{{ labels.eventDetail.description }}</h2>
+          <p class="mt-3 whitespace-pre-line leading-7 text-slate-300">
+            {{ detail.event.description }}
+          </p>
+          <p class="mt-4 text-sm text-muted">
+            Organiza
+            <strong class="font-semibold text-slate-100">{{ detail.organizer.name }}</strong>
+          </p>
+        </section>
+        <section class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2>{{ detail.venue.name }}</h2>
+            <p class="mt-2 text-slate-300">{{ detail.venue.address }} · {{ detail.venue.city }}</p>
+          </div>
+          <a
+            class="btn btn-outline border-slate-600"
+            [href]="mapLink()"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver mapa<span class="sr-only"> en una pestaña nueva</span
+            ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></svg
+          ></a>
+        </section>
+        <section class="flex items-start gap-3 text-sm leading-6 text-muted">
+          <svg class="mt-0.5 text-link" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 3v2m0 3v3" />
+          </svg>
+          <p>
+            <strong class="block text-base text-white">Entrada digital</strong>Al aprobarse el pago
+            de prueba, encontrarás un código QR por entrada en Mis entradas. Los horarios se
+            muestran en hora de Venezuela.
+          </p>
+        </section>
+      </div>
+    </div>
   } @else if (notFound()) {
     <app-empty-state
       actionLink="/events"

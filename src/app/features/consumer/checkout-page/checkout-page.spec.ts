@@ -53,15 +53,63 @@ describe('CheckoutPage validation', () => {
     await fixture.whenStable();
 
     expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Ingresa un correo valido.');
+    expect(fixture.nativeElement.textContent).toContain('Ingresa un correo válido.');
   });
 
-  it.each(['Pago manual', 'Tarjeta (placeholder)'])(
+  it('focuses the first invalid input and clears errors after correction', async () => {
+    const { fixture, checkoutRepository } = await setupCheckout();
+    const phone = fixture.nativeElement.querySelector('input[type=tel]') as HTMLInputElement;
+    phone.value = 'abc';
+    phone.dispatchEvent(new Event('input'));
+    clickButton(fixture, 'Simular pago aprobado');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(phone);
+    expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
+    phone.value = '';
+    phone.dispatchEvent(new Event('input'));
+    clickButton(fixture, 'Usar referencia');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('[aria-invalid=true], [role=alert]')).toBeNull();
+  });
+  it('resets references between methods and prevents duplicate requests', async () => {
+    const { fixture, checkoutRepository } = await setupCheckout();
+    clickButton(fixture, 'Usar referencia');
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('input[value=zelle]').click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('input[name=reference]').value).toBe('');
+    clickButton(fixture, 'Usar referencia');
+    await fixture.whenStable();
+    clickButton(fixture, 'Enviar a revisión');
+    clickButton(fixture, 'Enviar a revisión');
+    await fixture.whenStable();
+    expect(checkoutRepository.createOrder).toHaveBeenCalledTimes(1);
+    expect(checkoutRepository.payOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        paymentMethod: 'zelle',
+        paymentReference: 'DEMO-123456',
+        result: 'manual_review',
+      }),
+    );
+  });
+  it('allows retry after a failed event load', async () => {
+    const repo = TestBed.inject(EventsRepository);
+    vi.mocked(repo.getEventById).mockRejectedValueOnce(new Error('offline'));
+    const { fixture } = await setupCheckout();
+    clickButton(fixture, 'Reintentar');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('form')).toBeTruthy();
+  });
+  it.each(['Pago manual', 'Tarjeta'])(
     'does not require payment reference for %s',
     async (paymentLabel) => {
       const { fixture, checkoutRepository, router } = await setupCheckout();
 
-      clickButton(fixture, paymentLabel);
+      const option = Array.from(
+        fixture.nativeElement.querySelectorAll('label') as NodeListOf<HTMLLabelElement>,
+      ).find((label) => label.textContent.trim() === paymentLabel);
+      option!.click();
+      await fixture.whenStable();
       clickButton(fixture, 'Simular pago aprobado');
       await fixture.whenStable();
 
@@ -131,7 +179,7 @@ function eventDetail(): EventDetail {
       slug: 'test-event',
       description: 'Demo event',
       category: 'concert',
-      startsAt: new Date('2027-01-01T20:00:00.000Z').toISOString(),
+      startsAt: new Date(Date.now() + 86400000).toISOString(),
       status: 'published',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

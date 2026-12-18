@@ -1,117 +1,130 @@
-<main class="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 sm:px-8 lg:pt-14">
+<main class="mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:pt-12">
+  <h1 class="page-title">{{ labels.myTickets.title }}</h1>
   @if (loading()) {
-    <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="5" />
+    <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="3" />
+  } @else if (errorMessage()) {
+    <app-error-state
+      [title]="labels.myTickets.errorTitle"
+      [description]="labels.myTickets.errorDescription"
+      [retryLabel]="labels.myTickets.retry"
+      (retry)="retryLoad()"
+    />
   } @else {
-    <section
-      class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl"
-    >
-      <div
-        class="bg-[radial-gradient(circle_at_top_left,rgba(124,58,237,0.25),transparent_32%),linear-gradient(135deg,rgba(14,165,233,0.14),rgba(16,185,129,0.08))] p-6 sm:p-8"
-      >
-        <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-          {{ labels.myTickets.eyebrow }}
-        </p>
-        <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
-          {{ labels.myTickets.title }}
-        </h1>
-        <p class="mt-4 max-w-2xl text-slate-300">{{ labels.myTickets.description }}</p>
-      </div>
-    </section>
-
-    @if (items().length === 0) {
-      <div class="mt-8">
-        <app-empty-state
-          actionLink="/events"
-          [actionLabel]="labels.myTickets.emptyAction"
-          [title]="labels.myTickets.emptyTitle"
-          [description]="labels.myTickets.emptyDescription"
-        />
+    <nav aria-label="Secciones de mis entradas">
+      @for (link of tabs(); track link.id) {
+        <a
+          routerLink="/my-tickets"
+          [queryParams]="{ vista: link.id === 'activas' ? null : link.id }"
+          [attr.aria-current]="tab() === link.id ? 'page' : null"
+          >{{ link.name }} <span class="numeric">{{ link.count }}</span></a
+        >
+      }
+    </nav>
+    @if (tab() === 'compras') {
+      <div class="panel divide-y divide-line">
+        @for (purchase of purchases(); track purchase.order.id) {
+          <a
+            class="purchase"
+            [routerLink]="['/checkout', purchase.order.eventId, 'confirmation', purchase.order.id]"
+          >
+            <div>
+              <p class="font-bold text-lg">
+                {{ purchase.title ?? labels.myTickets.eventFallback }}
+              </p>
+              <p class="mt-1 text-sm text-muted">
+                {{ formatDate(purchase.order.createdAt) }} · {{ purchase.count }}
+                {{ purchase.count === 1 ? 'entrada' : 'entradas' }}
+              </p>
+            </div>
+            <app-status-badge [status]="purchase.order.status" />
+            <div class="sm:text-right">
+              <p class="font-bold numeric">
+                {{ money(purchase.order.total, purchase.order.currency) }}
+              </p>
+              <span class="text-sm text-link">Ver orden →</span>
+            </div>
+          </a>
+        } @empty {
+          <app-empty-state
+            title="Todavía no tienes compras"
+            description="Aquí verás tus órdenes, incluidas las que estén en revisión."
+            actionLink="/events"
+            actionLabel="Explorar eventos"
+          />
+        }
       </div>
     } @else {
-      <section class="mt-8">
-        <h2 class="text-2xl font-black text-white">{{ labels.myTickets.upcomingTitle }}</h2>
-
-        @if (upcomingTickets().length > 0) {
-          <div class="mt-5 grid gap-4 lg:grid-cols-2">
-            @for (item of upcomingTickets(); track item.ticket.id) {
-              <a
-                class="group rounded-[1.5rem] border border-success/20 bg-success/10 p-5 shadow-xl transition hover:-translate-y-0.5 hover:border-success/50 hover:bg-success/15"
-                [routerLink]="['/my-tickets', item.ticket.id]"
-              >
-                <div class="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-success">
-                      {{ item.ticketTypeName ?? labels.myTickets.ticketTypeFallback }}
-                    </p>
-                    <h3 class="mt-2 text-2xl font-black text-white">
-                      {{ item.eventDetail?.event?.title ?? labels.myTickets.eventFallback }}
-                    </h3>
-                  </div>
-                  <app-status-badge [status]="item.ticket.status" />
-                </div>
-
-                <div class="mt-5 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
-                  <p>{{ formatDate(item.eventDetail?.event?.startsAt) }}</p>
-                  <p>{{ eventVenue(item) }}</p>
-                </div>
-
-                <div
-                  class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"
-                >
-                  <p class="break-all text-xs text-slate-500">
-                    {{ labels.myTickets.ticketCode }}: {{ item.ticket.qrCode }}
+      <div class="grid gap-6">
+        @for (group of groups(); track group.id) {
+          <article class="panel overflow-hidden">
+            <header>
+              @if (cover(group.detail?.event?.coverImageUrl, 640); as url) {
+                <img [src]="url" alt="" loading="lazy" />
+              }
+              <div class="min-w-0">
+                <p class="text-link font-semibold text-sm">
+                  {{ formatDate(group.detail?.event?.startsAt) }}
+                </p>
+                <h2 class="my-2 text-xl sm:text-3xl font-bold leading-tight">
+                  {{ group.detail?.event?.title ?? labels.myTickets.eventFallback }}
+                </h2>
+                @if (group.detail; as detail) {
+                  <p class="text-sm text-muted">
+                    {{ detail.venue.name }} · {{ detail.venue.city }}
                   </p>
-                  <span class="font-bold text-success transition group-hover:text-white">{{
-                    labels.myTickets.viewTicket
-                  }}</span>
+                }
+              </div>
+            </header>
+            @for (row of group.rows; track row.ticket.id) {
+              <a
+                class="entry"
+                [routerLink]="['/my-tickets', row.ticket.id]"
+                [queryParams]="{ vista: tab() === 'historial' ? 'historial' : null }"
+              >
+                <span class="ordinal numeric">{{ $index + 1 }}</span>
+                <div class="min-w-0">
+                  <p class="font-bold">{{ row.ticketTypeName ?? 'Entrada' }}</p>
+                  <p class="text-muted text-sm">{{ row.ticket.holderName }}</p>
                 </div>
+                <app-status-badge [status]="row.state" [label]="states[row.state]" />
+                <span class="action">
+                  @if (row.state === 'valid') {
+                    <svg
+                      aria-hidden="true"
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-4M14 19v3m7-9v2"
+                      /></svg
+                    >Ver QR
+                  } @else {
+                    Ver detalle →
+                  }
+                </span>
               </a>
             }
-          </div>
-        } @else {
-          <div class="mt-5">
+          </article>
+        } @empty {
+          @if (tab() === 'activas') {
             <app-empty-state
-              [title]="labels.myTickets.noUpcomingTitle"
-              [description]="labels.myTickets.noUpcomingDescription"
+              title="No tienes entradas activas"
+              description="Las entradas aparecerán aquí cuando se apruebe tu pago."
+              actionLink="/events"
+              actionLabel="Explorar eventos"
             />
-          </div>
-        }
-      </section>
-
-      <section class="mt-10">
-        <h2 class="text-2xl font-black text-white">{{ labels.myTickets.historyTitle }}</h2>
-
-        @if (historicalTickets().length > 0) {
-          <div class="mt-5 grid gap-3">
-            @for (item of historicalTickets(); track item.ticket.id) {
-              <a
-                class="flex flex-col gap-4 rounded-[1.25rem] border border-white/10 bg-base-300/70 p-5 transition hover:border-primary/40 sm:flex-row sm:items-center sm:justify-between"
-                [routerLink]="['/my-tickets', item.ticket.id]"
-              >
-                <div>
-                  <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                    {{ item.ticketTypeName ?? labels.myTickets.ticketTypeFallback }}
-                  </p>
-                  <h3 class="mt-2 text-xl font-black text-white">
-                    {{ item.eventDetail?.event?.title ?? labels.myTickets.eventFallback }}
-                  </h3>
-                  <p class="mt-2 text-sm text-slate-400">
-                    {{ formatDate(item.eventDetail?.event?.startsAt) }} · {{ eventVenue(item) }}
-                  </p>
-                </div>
-                <app-status-badge [status]="item.ticket.status" />
-              </a>
-            }
-          </div>
-        } @else {
-          <div class="mt-5">
+          } @else {
             <app-empty-state
-              [title]="labels.myTickets.noHistoryTitle"
-              [description]="labels.myTickets.noHistoryDescription"
+              title="Sin historial por ahora"
+              description="Aquí verás entradas usadas, canceladas, reembolsadas y de eventos finalizados."
             />
-          </div>
+          }
         }
-      </section>
+      </div>
     }
   }
 </main>

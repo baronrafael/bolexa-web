@@ -1,7 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import { EventDetail, Ticket } from '../models';
+import { EventDetail, Order, Ticket } from '../models';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, mockDelay } from '../mock/mock-helpers';
+
+export interface PurchaseItem {
+  order: Order;
+  title?: string;
+  count: number;
+}
 
 export interface TicketListItemReadModel {
   ticket: Ticket;
@@ -42,10 +48,29 @@ export class TicketsRepository {
         return clone({
           ticket,
           eventDetail,
-          ticketTypeName: ticketTypeName ?? null,
+          ticketTypeName: ticket.seat
+            ? (ticketTypeName ?? 'Entrada') + ' · Butaca ' + ticket.seat
+            : (ticketTypeName ?? null),
         });
       })
       .sort((first, second) => this.sortByEventDate(first, second));
+  }
+
+  async listPurchases(userId: string): Promise<PurchaseItem[]> {
+    await mockDelay();
+    const state = this.database.snapshot();
+    const titles = new Map(state.events.map((event) => [event.id, event.title]));
+    const counts = new Map<string, number>();
+    for (const item of state.orderItems)
+      counts.set(item.orderId, (counts.get(item.orderId) ?? 0) + item.quantity);
+    return state.orders
+      .filter((order) => order.userId === userId)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((order) => ({
+        order,
+        title: titles.get(order.eventId),
+        count: counts.get(order.id) ?? 0,
+      }));
   }
 
   async getTicketById(ticketId: string, userId?: string): Promise<Ticket | null> {

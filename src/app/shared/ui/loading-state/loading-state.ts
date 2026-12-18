@@ -16,6 +16,7 @@ import { appLabels } from '../../../core/content/app-labels';
 })
 export class LoadingState {
   readonly title = input<string>(appLabels.shared.loadingState.title);
+  readonly cards = input(false);
   readonly rows = input(3, { transform: numberAttribute });
 
   protected readonly skeletonRows = computed(() =>

@@ -42,13 +42,13 @@ describe('buildOrganizerReportReadModel', () => {
     expect(report.hasReportData).toBe(true);
     expect(report.metricCards).toEqual([
       { title: 'Revenue total', value: 'USD 120.00', tone: 'primary' },
-      { title: 'Tickets vendidos', value: 3, tone: 'success' },
+      { title: 'Tickets vendidos', value: 6, tone: 'success' },
       { title: 'Check-ins', value: 2, tone: 'warning' },
       { title: 'Ordenes pagadas', value: 1, tone: 'neutral' },
     ]);
     expect(report.revenueByTicketType).toEqual([
-      { label: 'General', value: 100, displayValue: 'USD 100.00', percentage: 100 },
-      { label: 'VIP', value: 50, displayValue: 'USD 50.00', percentage: 50 },
+      { label: 'General', value: 80, displayValue: 'USD 80.00', percentage: 100 },
+      { label: 'VIP', value: 40, displayValue: 'USD 40.00', percentage: 50 },
     ]);
     expect(report.ticketsByType).toEqual([
       { label: 'General', value: 5, displayValue: '5 vendidos', percentage: 100 },
@@ -106,7 +106,7 @@ function eventDetail(): EventDetail {
     organizer: { id: 'organizer-1' },
     venue: { id: 'venue-1' },
     ticketTypes: [
-      { id: 'general', name: 'General', price: 20, quantitySold: 5, currency: 'USD' },
+      { id: 'general', name: 'General', price: 20, quantitySold: 120, currency: 'USD' },
       { id: 'vip', name: 'VIP', price: 50, quantitySold: 1, currency: 'USD' },
     ],
   } as EventDetail;
@@ -118,10 +118,15 @@ function order(
   paymentMethod?: PaymentMethod,
 ): OrganizerOrder {
   return {
+    items: [
+      { ticketTypeId: 'general', unitPrice: 16, quantity: 5 },
+      { ticketTypeId: 'vip', unitPrice: 40, quantity: 1 },
+    ],
     order: {
       id: crypto.randomUUID(),
       status,
       total,
+      subtotal: total,
       paymentMethod,
     },
   } as OrganizerOrder;

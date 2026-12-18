@@ -10,15 +10,17 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { Attendee, Currency, EventDetail } from '../../../data-access/models';
+import { eventSales } from '../event-sales';
+import { Attendee, EventDetail } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, LoadingState, MetricCard, StatusBadge } from '../../../shared/ui';
+import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 @Component({
   selector: 'app-organizer-event-detail',
-  imports: [EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
+  imports: [EmptyState, LoadingState, MetricCard, OrganizerEventSubnav, RouterLink, StatusBadge],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,31 +40,13 @@ export class OrganizerEventDetail {
   protected readonly attendees = signal<Attendee[]>([]);
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
-  protected readonly ticketsSold = computed(
-    () =>
-      this.eventDetail()?.ticketTypes.reduce(
-        (total, ticketType) => total + ticketType.quantitySold,
-        0,
-      ) ?? 0,
-  );
-  protected readonly totalCapacity = computed(
-    () =>
-      this.eventDetail()?.ticketTypes.reduce(
-        (total, ticketType) => total + ticketType.quantityTotal,
-        0,
-      ) ?? 0,
-  );
-  protected readonly revenue = computed(() => {
+  private readonly sales = computed(() => {
     const detail = this.eventDetail();
-    const total =
-      detail?.ticketTypes.reduce(
-        (sum, ticketType) => sum + ticketType.quantitySold * ticketType.price,
-        0,
-      ) ?? 0;
-    const currency = detail?.ticketTypes[0]?.currency ?? 'USD';
-
-    return this.formatMoney(total, currency);
+    return detail ? eventSales(detail) : null;
   });
+  protected readonly ticketsSold = computed(() => this.sales()?.paid ?? 0);
+  protected readonly totalCapacity = computed(() => this.sales()?.capacity ?? 0);
+  protected readonly revenue = computed(() => this.sales()?.revenue ?? '—');
   protected readonly checkedInTickets = computed(
     () => this.attendees().filter((attendee) => attendee.ticket.status === 'used').length,
   );
@@ -122,10 +106,6 @@ export class OrganizerEventDetail {
       dateStyle: 'full',
       timeStyle: 'short',
     });
-  }
-
-  protected formatMoney(value: number, currency: Currency): string {
-    return formatMoneyEsVe(value, currency);
   }
 
   protected retry(): void {

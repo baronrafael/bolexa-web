@@ -6,40 +6,81 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { normalizeSearch } from '../../../shared/search/normalize-search';
-import { EmptyState, EventCard, LoadingState, SearchInput } from '../../../shared/ui';
+import { matchesEvent } from '../../../shared/search/event-discovery';
+import { EmptyState, ErrorState, EventCard, LoadingState, SearchInput } from '../../../shared/ui';
 
 type CategoryFilter = EventCategory | 'all';
 type DateFilter = 'all' | 'next_90_days' | 'later';
 
 @Component({
   selector: 'app-events-list',
-  imports: [EmptyState, EventCard, LoadingState, SearchInput],
+  imports: [EmptyState, ErrorState, EventCard, LoadingState, SearchInput],
   templateUrl: './events-list.html',
   styleUrl: './events-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventsList {
+  private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly eventsResource = resource({
     loader: () => this.eventsRepository.listEvents(),
   });
-  private readonly initialQueryParams = this.route.snapshot.queryParamMap;
 
   protected readonly labels = appLabels;
-  protected readonly events = computed(() => this.eventsResource.value() ?? []);
-  protected readonly loading = this.eventsResource.isLoading;
-  protected readonly query = signal(this.initialQueryParams.get('search') ?? '');
-  protected readonly selectedCategory = signal<CategoryFilter>(
-    this.parseCategory(this.initialQueryParams.get('category')),
+  protected readonly events = computed(() =>
+    this.eventsResource.hasValue() ? this.eventsResource.value() : [],
   );
+  protected readonly loading = this.eventsResource.isLoading;
+  protected readonly error = this.eventsResource.error;
+  protected readonly query = signal('');
+  protected readonly selectedCategory = signal<CategoryFilter>('all');
   protected readonly selectedCity = signal('all');
   protected readonly selectedDate = signal<DateFilter>('all');
+  protected readonly availableOnly = signal(false);
+  protected readonly sort = signal('date');
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.query.set(params.get('search') ?? '');
+      this.selectedCategory.set(this.parseCategory(params.get('category')));
+      this.selectedCity.set(params.get('city') || 'all');
+      this.selectedDate.set(this.parseDate(params.get('date')));
+      this.availableOnly.set(params.get('available') === '1');
+      this.sort.set(params.get('sort') === 'name' ? 'name' : 'date');
+    });
+  }
+  private parseDate(value: string | null): DateFilter {
+    return value === 'next_90_days' || value === 'later' ? value : 'all';
+  }
+  private syncUrl() {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParams: {
+        search: this.query() || null,
+        category: this.selectedCategory() === 'all' ? null : this.selectedCategory(),
+        date: this.selectedDate() === 'all' ? null : this.selectedDate(),
+        city: this.selectedCity() === 'all' ? null : this.selectedCity(),
+        available: this.availableOnly() ? '1' : null,
+        sort: this.sort() === 'name' ? 'name' : null,
+      },
+    });
+  }
+  protected toggleAvailability() {
+    this.availableOnly.update((v) => !v);
+    this.syncUrl();
+  }
+  protected setSort(value: string) {
+    this.sort.set(value);
+    this.syncUrl();
+  }
+
   protected readonly categoryOptions = (
     Object.entries(appLabels.shared.eventCard.categories) as Array<[EventCategory, string]>
   ).map(([value, label]) => ({
@@ -57,23 +98,26 @@ export class EventsList {
     return [...cities].sort((first, second) => first.localeCompare(second));
   });
   protected readonly filteredEvents = computed(() => {
-    const query = normalizeSearch(this.query());
+    const query = this.query();
     const selectedCategory = this.selectedCategory();
     const selectedCity = this.selectedCity();
     const selectedDate = this.selectedDate();
 
-    return this.events().filter((eventDetail) => {
-      const searchableText = normalizeSearch(
-        `${eventDetail.event.title} ${eventDetail.event.description} ${eventDetail.venue.name} ${eventDetail.venue.city}`,
-      );
-
+    const matches = this.events().filter((eventDetail) => {
       return (
-        (!query || searchableText.includes(query)) &&
+        matchesEvent(eventDetail, query) &&
+        (!this.availableOnly() ||
+          eventDetail.ticketTypes.some(
+            (t) => t.status === 'active' && t.quantitySold < t.quantityTotal,
+          )) &&
         (selectedCategory === 'all' || eventDetail.event.category === selectedCategory) &&
         (selectedCity === 'all' || eventDetail.venue.city === selectedCity) &&
         this.matchesDateFilter(eventDetail, selectedDate)
       );
     });
+    return this.sort() === 'name'
+      ? matches.sort((a, b) => a.event.title.localeCompare(b.event.title, 'es'))
+      : matches;
   });
   protected readonly resultCountLabel = computed(() => {
     const count = this.filteredEvents().length;
@@ -83,20 +127,56 @@ export class EventsList {
     return `${count} ${suffix}`;
   });
 
+  protected readonly filtersOpen = signal(false);
+  protected readonly filterCount = computed(
+    () =>
+      [this.selectedCategory(), this.selectedCity(), this.selectedDate()].filter((v) => v !== 'all')
+        .length + Number(this.availableOnly()),
+  );
+  protected toggleFilters() {
+    this.filtersOpen.update((open) => !open);
+  }
+  protected readonly hasFilters = computed(() =>
+    Boolean(
+      this.query() ||
+      this.availableOnly() ||
+      this.sort() !== 'date' ||
+      this.selectedCategory() !== 'all' ||
+      this.selectedCity() !== 'all' ||
+      this.selectedDate() !== 'all',
+    ),
+  );
+  protected resetFilters() {
+    this.query.set('');
+    this.selectedCategory.set('all');
+    this.selectedCity.set('all');
+    this.selectedDate.set('all');
+    this.availableOnly.set(false);
+    this.sort.set('date');
+    this.syncUrl();
+  }
   protected setQuery(query: string): void {
     this.query.set(query);
+    this.syncUrl();
   }
 
   protected setCategory(event: Event): void {
     this.selectedCategory.set((event.target as HTMLSelectElement).value as CategoryFilter);
+    this.syncUrl();
   }
 
   protected setCity(event: Event): void {
     this.selectedCity.set((event.target as HTMLSelectElement).value);
+    this.syncUrl();
   }
 
   protected setDate(event: Event): void {
     this.selectedDate.set((event.target as HTMLSelectElement).value as DateFilter);
+    this.syncUrl();
+  }
+
+  protected retryLoad(): void {
+    this.eventsResource.reload();
   }
 
   private matchesDateFilter(eventDetail: EventDetail, filter: DateFilter): boolean {

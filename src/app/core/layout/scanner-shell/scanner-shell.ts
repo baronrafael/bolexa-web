@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+} from '@angular/router';
 import { DemoRoleSwitcher } from '../../auth/demo-role-switcher/demo-role-switcher';
 import { appLabels } from '../../content/app-labels';
 import { DemoControls } from '../../demo/demo-controls/demo-controls';
@@ -13,19 +22,28 @@ import { DemoControls } from '../../demo/demo-controls/demo-controls';
 })
 export class ScannerShell {
   protected readonly labels = appLabels;
-  protected readonly navLinks = [
-    { label: appLabels.navigation.scannerLinks.events, path: '/scan/events' },
-    {
-      label: appLabels.navigation.scannerLinks.scanner,
-      path: '/scan/events/event-caracas-music-fest/scanner',
-    },
-    {
-      label: appLabels.navigation.scannerLinks.attendees,
-      path: '/scan/events/event-caracas-music-fest/attendees',
-    },
-    {
-      label: appLabels.navigation.scannerLinks.stats,
-      path: '/scan/events/event-caracas-music-fest/stats',
-    },
-  ];
+  private readonly route = inject(ActivatedRoute);
+  private readonly eventId = toSignal(
+    inject(Router).events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.route.snapshot.firstChild?.paramMap.get('eventId')),
+    ),
+  );
+  protected readonly navLinks = computed(() => {
+    const labels = appLabels.navigation.scannerLinks;
+    const id = this.eventId();
+    const links: { label: string; path: string }[] = [
+      { label: labels.events, path: '/scan/events' },
+    ];
+    if (id) {
+      const base = '/scan/events/' + encodeURIComponent(id);
+      links.push(
+        { label: labels.scanner, path: base + '/scanner' },
+        { label: labels.attendees, path: base + '/attendees' },
+        { label: labels.stats, path: base + '/stats' },
+      );
+    }
+    return links;
+  });
 }

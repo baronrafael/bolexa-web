@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Attendee, ScanResult, ScannerEventSummary } from '../models';
+import { ticketState } from '../ticket-state';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, mockDelay, nowIso, createMockId } from '../mock/mock-helpers';
 
@@ -9,6 +10,8 @@ import { clone, mockDelay, nowIso, createMockId } from '../mock/mock-helpers';
 export class ScannerRepository {
   private readonly database = inject(MockDatabase);
 
+  readonly changes = this.database.state;
+  readonly persisted = this.database.lastSavePersisted;
   async listEvents(): Promise<ScannerEventSummary[]> {
     await mockDelay();
 
@@ -61,6 +64,22 @@ export class ScannerRepository {
   async checkIn(eventId: string, qrCode: string, scannerUserId: string): Promise<ScanResult> {
     await mockDelay(120);
 
+    const commit = () => {
+      this.database.refreshFromStorage();
+      return this.commitCheckIn(eventId, qrCode, scannerUserId);
+    };
+    return typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('bolexa-demo-check-in', commit)
+      : commit();
+  }
+  private commitCheckIn(eventId: string, qrCode: string, scannerUserId: string): ScanResult {
+    if (
+      !this.database
+        .state()
+        .users.some((user) => user.id === scannerUserId && user.role === 'scanner')
+    ) {
+      return { status: 'invalid_ticket', message: 'Se necesita un perfil de control de acceso.' };
+    }
     const validation = this.validateTicketSync(eventId, qrCode);
 
     if (validation.status !== 'accepted' || !validation.ticket) {
@@ -92,7 +111,8 @@ export class ScannerRepository {
     return {
       ...validation,
       status: 'accepted',
-      message: 'Ticket validado y marcado como usado.',
+      ticket: { ...validation.ticket, status: 'used', checkedInAt: now, updatedAt: now },
+      message: 'Puede pasar. La entrada quedó marcada como usada.',
       checkedInAt: now,
     };
   }
@@ -104,10 +124,10 @@ export class ScannerRepository {
       (candidate) => candidate.qrCode.toUpperCase() === normalizedQrCode,
     );
 
-    if (!ticket) {
+    if (!normalizedQrCode || !ticket) {
       return {
         status: 'invalid_ticket',
-        message: 'No encontramos un ticket con ese codigo QR.',
+        message: 'No encontramos un ticket con ese código QR.',
       };
     }
 
@@ -116,10 +136,7 @@ export class ScannerRepository {
     if (ticket.eventId !== eventId) {
       return {
         status: 'wrong_event',
-        message: 'Este ticket pertenece a otro evento.',
-        ticket: clone(ticket),
-        ticketType: ticketType ? clone(ticketType) : undefined,
-        holderName: ticket.holderName,
+        message: 'Esta entrada pertenece a otro evento.',
       };
     }
 
@@ -147,9 +164,32 @@ export class ScannerRepository {
       };
     }
 
+    const event = state.events.find((e) => e.id === eventId);
+    const eligibility = ticketState(ticket, event, Date.now());
+    if (eligibility !== 'valid' || event?.status !== 'published') {
+      return {
+        status: eligibility === 'cancelled' ? 'cancelled' : 'invalid_ticket',
+        message:
+          eligibility === 'expired'
+            ? 'El evento ya finalizó.'
+            : 'El evento no está disponible para el ingreso.',
+      };
+    }
+    if (
+      ticketType?.eventId !== eventId ||
+      !state.orders.some(
+        (order) =>
+          order.id === ticket.orderId && order.eventId === eventId && order.status === 'paid',
+      )
+    ) {
+      return {
+        status: 'invalid_ticket',
+        message: 'No se pudo verificar la compra de esta entrada.',
+      };
+    }
     return {
       status: 'accepted',
-      message: 'Ticket valido para este evento.',
+      message: 'Confirma el ingreso antes de permitir el paso.',
       ticket: clone(ticket),
       ticketType: ticketType ? clone(ticketType) : undefined,
       holderName: ticket.holderName,
@@ -173,7 +213,17 @@ export class ScannerRepository {
       throw new Error(`Mock scanner event ${event.id} has invalid relationships.`);
     }
 
-    const tickets = state.tickets.filter((ticket) => ticket.eventId === event.id);
+    const paid = new Set(
+      state.orders
+        .filter((order) => order.eventId === eventId && order.status === 'paid')
+        .map((order) => order.id),
+    );
+    const tickets = state.tickets.filter(
+      (ticket) =>
+        ticket.eventId === eventId &&
+        paid.has(ticket.orderId) &&
+        (ticket.status === 'valid' || ticket.status === 'used'),
+    );
 
     return clone({
       event,

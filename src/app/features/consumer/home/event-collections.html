@@ -1,0 +1,45 @@
+@if (picks().length) {
+  <section aria-label="Colecciones de eventos">
+    <div class="choices" role="group" aria-label="Elegir colección">
+      @for (group of groups(); track group.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="selected() === group.id"
+          (click)="selected.set(group.id)"
+        >
+          {{ group.label }}
+        </button>
+      }
+    </div>
+    <ol aria-live="polite" aria-atomic="true">
+      @for (pick of picks(); track pick.event.id) {
+        <li>
+          <a [routerLink]="['/events', pick.event.slug]">
+            @if (selected() === 'popular') {
+              <span class="rank numeric">0{{ $index + 1 }}</span>
+            }
+            @if (pick.cover) {
+              <img
+                alt=""
+                width="72"
+                height="72"
+                [src]="pick.cover"
+                loading="lazy"
+                #thumb
+                (error)="thumb.hidden = true"
+              />
+            }
+            <span class="copy">
+              <strong>{{ pick.event.title }}</strong>
+              <span
+                ><time [attr.datetime]="pick.event.startsAt">{{ pick.date }}</time> ·
+                {{ pick.city }}</span
+              >
+              <span class="caption">{{ pick.caption }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ol>
+  </section>
+}

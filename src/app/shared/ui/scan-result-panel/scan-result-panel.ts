@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { formatDateEsVe } from '../../formatting/formatters';
 import { appLabels } from '../../../core/content/app-labels';
 import { ScanResult, ScanResultStatus } from '../../../data-access/models';
 
@@ -12,6 +13,7 @@ import { ScanResult, ScanResultStatus } from '../../../data-access/models';
 export class ScanResultPanel {
   readonly result = input<ScanResult | null>(null);
 
+  protected readonly formatDate = formatDateEsVe;
   protected readonly labels = appLabels.shared.scanResultPanel;
   private readonly statusLabels = appLabels.shared.statusBadge.scan;
   private readonly statusClasses: Record<ScanResultStatus | 'idle', string> = {
@@ -32,6 +34,8 @@ export class ScanResultPanel {
   protected readonly title = computed(() => {
     const status = this.result()?.status;
 
+    if (status === 'accepted')
+      return this.result()?.checkedInAt ? 'Ingreso registrado' : 'Entrada válida';
     return status ? this.statusLabels[status] : this.labels.idleTitle;
   });
   protected readonly message = computed(() => {

@@ -1,3 +1,4 @@
+import { ticketAvailability } from './availability';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,11 +10,10 @@ import {
 import { appLabels } from '../../../core/content/app-labels';
 import { TicketType } from '../../../data-access/models';
 import { formatMoneyEsVe } from '../../formatting/formatters';
-import { StatusBadge } from '../status-badge/status-badge';
 
 @Component({
   selector: 'app-ticket-type-selector',
-  imports: [StatusBadge],
+
   templateUrl: './ticket-type-selector.html',
   styleUrl: './ticket-type-selector.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,20 +21,16 @@ import { StatusBadge } from '../status-badge/status-badge';
 export class TicketTypeSelector {
   readonly ticketType = input.required<TicketType>();
   readonly quantity = input(0, { transform: sanitizeQuantity });
+  readonly readOnly = input(false);
   readonly quantityChange = output<number>();
 
   protected readonly labels = appLabels.shared.ticketTypeSelector;
-  protected readonly availableTickets = computed(() =>
-    Math.max(this.ticketType().quantityTotal - this.ticketType().quantitySold, 0),
-  );
-  protected readonly unavailable = computed(
-    () => this.ticketType().status !== 'active' || this.availableTickets() === 0,
-  );
-
+  private readonly stock = computed(() => ticketAvailability(this.ticketType()));
+  protected readonly availableTickets = computed(() => this.stock().limit);
+  protected readonly unavailable = computed(() => !this.availableTickets());
+  protected readonly availability = computed(() => this.stock().label);
   protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency, {
-      maximumFractionDigits: 0,
-    });
+    return formatMoneyEsVe(value, currency);
   }
 
   protected decrement(): void {
@@ -53,5 +49,5 @@ export class TicketTypeSelector {
 function sanitizeQuantity(value: unknown): number {
   const quantity = numberAttribute(value);
 
-  return Number.isFinite(quantity) ? Math.max(quantity, 0) : 0;
+  return Number.isSafeInteger(quantity) ? Math.max(quantity, 0) : 0;
 }

@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+article {
+  container-type: inline-size;
+}
+.numeric {
+  font-size: clamp(1.25rem, 14cqi, 1.875rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}

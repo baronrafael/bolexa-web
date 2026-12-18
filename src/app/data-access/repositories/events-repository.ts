@@ -1,3 +1,4 @@
+import { isOnSale } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
 import { Event, EventDetail, EventFilters, TicketType } from '../models';
 import { MockDatabase } from '../mock/mock-database';
@@ -17,7 +18,7 @@ export class EventsRepository {
     const query = filters.query ? normalizeSearch(filters.query) : undefined;
 
     const events = state.events
-      .filter((event) => event.status === 'published')
+      .filter(isOnSale)
       .filter((event) => !filters.category || event.category === filters.category)
       .filter((event) => {
         const venue = state.venues.find((candidate) => candidate.id === event.venueId);
@@ -41,7 +42,9 @@ export class EventsRepository {
   async getEventBySlug(slug: string): Promise<EventDetail | null> {
     await mockDelay();
 
-    const event = this.database.snapshot().events.find((candidate) => candidate.slug === slug);
+    const event = this.database
+      .snapshot()
+      .events.find((candidate) => candidate.slug === slug && isOnSale(candidate));
 
     return event ? this.toEventDetail(event) : null;
   }

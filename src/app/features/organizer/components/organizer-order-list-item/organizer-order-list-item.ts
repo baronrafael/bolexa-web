@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { appLabels } from '../../../../core/content/app-labels';
 import { OrganizerOrder } from '../../../../data-access/repositories/organizer-repository';
 import { StatusBadge } from '../../../../shared/ui';
@@ -19,4 +19,9 @@ export class OrganizerOrderListItem {
   readonly itemCount = input.required<number>();
   readonly formattedTotal = input.required<string>();
   readonly formattedDate = input.required<string>();
+  readonly reviewing = input(false);
+  readonly approve = output<string>();
+  readonly reject = output<string>();
+
+  protected readonly manualReviewStatus = 'manual_review';
 }

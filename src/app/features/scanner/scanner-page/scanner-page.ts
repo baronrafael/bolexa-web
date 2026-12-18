@@ -1,3 +1,4 @@
+import { QrReader } from './qr-reader';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +6,10 @@ import {
   effect,
   inject,
   signal,
+  ElementRef,
+  viewChild,
+  afterNextRender,
+  Injector,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -14,16 +19,42 @@ import { ScanResult, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, ScanResultPanel, StatusBadge } from '../../../shared/ui';
+import {
+  ActionFeedback,
+  ActionFeedbackTone,
+  EmptyState,
+  LoadingState,
+  ScanResultPanel,
+  StatusBadge,
+} from '../../../shared/ui';
+
+interface FeedbackMessage {
+  message: string;
+  title: string;
+  tone: ActionFeedbackTone;
+}
 
 @Component({
   selector: 'app-scanner-page',
-  imports: [EmptyState, LoadingState, RouterLink, ScanResultPanel, StatusBadge],
+  imports: [
+    QrReader,
+    ActionFeedback,
+    EmptyState,
+    LoadingState,
+    RouterLink,
+    ScanResultPanel,
+    StatusBadge,
+  ],
   templateUrl: './scanner-page.html',
   styleUrl: './scanner-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScannerPage {
+  private readonly injector = inject(Injector);
+  private readonly resultBox = viewChild<ElementRef<HTMLElement>>('resultBox');
+  private readonly codeInput = viewChild<ElementRef<HTMLInputElement>>('codeInput');
+  protected readonly persisted = inject(ScannerRepository).persisted;
+  private generation = 0;
   private readonly auth = inject(MockAuth);
   private readonly route = inject(ActivatedRoute);
   private readonly scannerRepository = inject(ScannerRepository);
@@ -36,7 +67,7 @@ export class ScannerPage {
   protected readonly validating = signal(false);
   protected readonly checkingIn = signal(false);
   protected readonly errorMessage = this.pageState.errorMessage;
-  protected readonly operationError = signal<string | null>(null);
+  protected readonly feedback = signal<FeedbackMessage | null>(null);
   protected readonly submitted = signal(false);
   protected readonly eventSummary = signal<ScannerEventSummary | null>(null);
   protected readonly qrCode = signal('');
@@ -45,7 +76,10 @@ export class ScannerPage {
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
   protected readonly isValidInput = computed(() => this.qrCode().trim().length > 0);
   protected readonly canCheckIn = computed(
-    () => this.currentResult()?.status === 'accepted' && Boolean(this.currentResult()?.ticket),
+    () =>
+      this.currentResult()?.status === 'accepted' &&
+      !this.currentResult()?.checkedInAt &&
+      Boolean(this.currentResult()?.ticket),
   );
 
   constructor() {
@@ -53,9 +87,11 @@ export class ScannerPage {
       const eventId = this.eventId();
       const qrCode = this.routeQueryParams()?.get('qr')?.trim();
 
-      if (qrCode && qrCode !== this.qrCode()) {
-        this.qrCode.set(qrCode);
-      }
+      this.generation++;
+      this.validating.set(false);
+      this.checkingIn.set(false);
+      this.recentResults.set([]);
+      this.updateQrCode(qrCode ?? '');
 
       if (eventId) {
         void this.loadEvent(eventId);
@@ -63,10 +99,19 @@ export class ScannerPage {
     });
   }
 
+  protected next() {
+    this.updateQrCode('');
+    afterNextRender(() => this.codeInput()?.nativeElement.focus(), { injector: this.injector });
+  }
+  protected onScan(value: string) {
+    if (this.validating() || this.checkingIn()) return;
+    this.updateQrCode(value);
+    void this.validate();
+  }
   protected async validate(): Promise<void> {
     this.submitted.set(true);
 
-    if (!this.isValidInput() || this.validating()) {
+    if (!this.isValidInput() || this.validating() || this.checkingIn()) {
       return;
     }
 
@@ -76,17 +121,24 @@ export class ScannerPage {
       return;
     }
 
+    const generation = this.generation;
     this.validating.set(true);
-    this.operationError.set(null);
+    this.feedback.set(null);
 
     try {
       const result = await this.scannerRepository.validateTicket(eventId, this.qrCode());
 
+      if (generation !== this.generation) return;
       this.recordResult(result);
     } catch {
-      this.operationError.set(this.labels.scannerPage.operationError);
+      if (generation !== this.generation) return;
+      this.feedback.set({
+        message: this.labels.scannerPage.operationError,
+        title: this.labels.actionFeedback.operationFailed.title,
+        tone: 'error',
+      });
     } finally {
-      this.validating.set(false);
+      if (generation === this.generation) this.validating.set(false);
     }
   }
 
@@ -102,8 +154,9 @@ export class ScannerPage {
       return;
     }
 
+    const generation = this.generation;
     this.checkingIn.set(true);
-    this.operationError.set(null);
+    this.feedback.set(null);
 
     try {
       const result = await this.scannerRepository.checkIn(
@@ -112,16 +165,25 @@ export class ScannerPage {
         scannerUserId,
       );
 
+      if (generation !== this.generation) return;
       this.recordResult(result);
       await this.loadEvent(eventId, false);
     } catch {
-      this.operationError.set(this.labels.scannerPage.operationError);
+      if (generation !== this.generation) return;
+      this.feedback.set({
+        message: this.labels.scannerPage.operationError,
+        title: this.labels.actionFeedback.operationFailed.title,
+        tone: 'error',
+      });
     } finally {
-      this.checkingIn.set(false);
+      if (generation === this.generation) this.checkingIn.set(false);
     }
   }
 
   protected updateQrCode(value: string): void {
+    this.feedback.set(null);
+    this.currentResult.set(null);
+    this.submitted.set(false);
     this.qrCode.set(value);
   }
 
@@ -146,7 +208,15 @@ export class ScannerPage {
 
   private recordResult(result: ScanResult): void {
     this.currentResult.set(result);
-    this.recentResults.update((results) => [result, ...results].slice(0, 5));
+    this.recentResults.update((results) => {
+      const replace =
+        results[0]?.status === 'accepted' &&
+        !results[0].checkedInAt &&
+        result.ticket &&
+        results[0].ticket?.id === result.ticket.id;
+      return [result, ...results.slice(replace ? 1 : 0)].slice(0, 5);
+    });
+    afterNextRender(() => this.resultBox()?.nativeElement.focus(), { injector: this.injector });
   }
 
   private async loadEvent(eventId: string, showLoading = true): Promise<void> {

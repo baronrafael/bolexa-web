@@ -22,20 +22,10 @@ export class CheckoutPaymentMethodSelector {
   readonly paymentMethodChange = output<PaymentOption>();
   readonly paymentReferenceChange = output<string>();
 
-  protected readonly selectedPaymentClass =
-    'rounded-2xl border border-primary/50 bg-primary/10 p-4 text-left transition hover:border-primary/60';
-  protected readonly unselectedPaymentClass =
-    'rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-primary/40';
+  readonly requiresReference = input.required<boolean>();
   protected readonly selectedPaymentDescription = computed(
     () => this.labels().methodDescriptions[this.paymentMethod()],
   );
-
-  protected paymentOptionClass(method: PaymentOption): string {
-    return this.paymentMethod() === method
-      ? this.selectedPaymentClass
-      : this.unselectedPaymentClass;
-  }
-
   protected updatePaymentReference(event: Event): void {
     this.paymentReferenceChange.emit((event.target as HTMLInputElement).value);
   }

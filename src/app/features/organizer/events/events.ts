@@ -6,19 +6,20 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { matchesEvent } from '../../../shared/search/event-discovery';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { Currency, EventDetail } from '../../../data-access/models';
+import { EventDetail } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, StatusBadge } from '../../../shared/ui';
+import { EmptyState, LoadingState, ErrorState, SearchInput } from '../../../shared/ui';
 import { OrganizerEventListItem } from '../components/organizer-event-list-item/organizer-event-list-item';
 
 @Component({
   selector: 'app-events',
-  imports: [EmptyState, LoadingState, OrganizerEventListItem, RouterLink, StatusBadge],
+  imports: [EmptyState, LoadingState, OrganizerEventListItem, RouterLink, ErrorState, SearchInput],
   templateUrl: './events.html',
   styleUrl: './events.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +34,29 @@ export class Events {
   protected readonly events = signal<EventDetail[]>([]);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap);
+  protected readonly error = this.pageState.errorMessage;
+  protected readonly search = computed(() => this.params()?.get('q') ?? '');
+  protected readonly statuses = ['published', 'draft', 'completed', 'cancelled'] as const;
+  protected readonly status = computed(
+    () => this.statuses.find((status) => status === this.params()?.get('estado')) ?? '',
+  );
+  protected readonly filtered = computed(() =>
+    this.events().filter(
+      (detail) =>
+        (!this.status() || detail.event.status === this.status()) &&
+        matchesEvent(detail, this.search()),
+    ),
+  );
+  protected filter(q: string, estado: string) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      queryParams: { q: q || null, estado: estado || null },
+    });
+  }
   constructor() {
     effect(() => {
       const organizerId = this.organizerId();
@@ -43,31 +67,10 @@ export class Events {
     });
   }
 
-  protected ticketsSold(event: EventDetail): number {
-    return event.ticketTypes.reduce((total, ticketType) => total + ticketType.quantitySold, 0);
+  protected retry() {
+    const id = this.organizerId();
+    if (id) void this.loadEvents(id);
   }
-
-  protected revenue(event: EventDetail): string {
-    const total = event.ticketTypes.reduce(
-      (sum, ticketType) => sum + ticketType.quantitySold * ticketType.price,
-      0,
-    );
-    const currency = event.ticketTypes[0]?.currency ?? 'USD';
-
-    return this.formatMoney(total, currency);
-  }
-
-  protected formatDate(value: string): string {
-    return formatDateEsVe(value, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-  }
-
-  private formatMoney(value: number, currency: Currency): string {
-    return formatMoneyEsVe(value, currency);
-  }
-
   private async loadEvents(organizerId: string): Promise<void> {
     const requestId = this.pageState.start();
 
@@ -79,8 +82,13 @@ export class Events {
       }
 
       this.events.set(
-        events.sort((first, second) => first.event.startsAt.localeCompare(second.event.startsAt)),
+        events.sort(
+          (first, second) => Date.parse(first.event.startsAt) - Date.parse(second.event.startsAt),
+        ),
       );
+    } catch {
+      if (this.pageState.isCurrent(requestId))
+        this.pageState.setError(requestId, 'Vuelve a intentarlo para consultar tu cartelera.');
     } finally {
       this.pageState.finish(requestId);
     }

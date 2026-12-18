@@ -11,18 +11,21 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventDetail, Order, OrderItem, PaymentMethod, Ticket } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
-import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { MockAuth } from '../../../core/auth/mock-auth';
+import { CheckoutEventSummary } from '../checkout-page/components/checkout-event-summary/checkout-event-summary';
+import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, StatusBadge } from '../../../shared/ui';
+import { EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
 
 @Component({
   selector: 'app-confirmation',
-  imports: [EmptyState, LoadingState, RouterLink, StatusBadge],
+  imports: [EmptyState, LoadingState, RouterLink, OrderSummary, CheckoutEventSummary],
   templateUrl: './confirmation.html',
   styleUrl: './confirmation.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Confirmation {
+  private readonly auth = inject(MockAuth);
   private readonly route = inject(ActivatedRoute);
   private readonly checkoutRepository = inject(CheckoutRepository);
   private readonly routeParams = toSignal(this.route.paramMap);
@@ -37,19 +40,31 @@ export class Confirmation {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
   protected readonly isPaid = computed(() => this.order()?.status === 'paid');
-  protected readonly eyebrow = computed(() =>
-    this.isPaid()
-      ? this.labels.confirmation.paidEyebrow
-      : this.labels.confirmation.manualReviewEyebrow,
+  protected readonly eventDate = computed(() => {
+    const event = this.eventDetail()?.event;
+    return event ? formatDateEsVe(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  });
+  protected readonly items = computed(() =>
+    this.orderItems().map((item) => ({
+      label: this.ticketTypeName(item.ticketTypeId),
+      currency: item.currency,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    })),
   );
-  protected readonly title = computed(() =>
-    this.isPaid() ? this.labels.confirmation.paidTitle : this.labels.confirmation.manualReviewTitle,
-  );
-  protected readonly description = computed(() =>
-    this.isPaid()
-      ? this.labels.confirmation.paidDescription
-      : this.labels.confirmation.manualReviewDescription,
-  );
+  protected readonly title = computed(() => {
+    const status = this.order()?.status;
+    if (!status) return '';
+    return {
+      paid: this.labels.confirmation.paidTitle,
+      manual_review: this.labels.confirmation.manualReviewTitle,
+      pending: 'Pago pendiente',
+      failed: 'El pago falló',
+      cancelled: 'Orden cancelada',
+      expired: 'La orden venció',
+      refunded: 'Pago reembolsado',
+    }[status];
+  });
   protected readonly paymentMethodLabel = computed(() => {
     const paymentMethod = this.order()?.paymentMethod;
 
@@ -61,8 +76,8 @@ export class Confirmation {
   constructor() {
     effect(() => {
       const orderId = this.routeParams()?.get('orderId');
-
-      if (orderId) {
+      const userId = this.auth.currentUser().id;
+      if (orderId && userId) {
         void this.loadConfirmation(orderId);
       }
     });
@@ -73,10 +88,6 @@ export class Confirmation {
       this.eventDetail()?.ticketTypes.find((ticketType) => ticketType.id === ticketTypeId)?.name ??
       ticketTypeId
     );
-  }
-
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency);
   }
 
   protected retryLoad(): void {
@@ -97,7 +108,11 @@ export class Confirmation {
         return;
       }
 
-      if (!confirmation) {
+      if (
+        !confirmation ||
+        confirmation.order.eventId !== this.routeParams()?.get('eventId') ||
+        confirmation.order.userId !== this.auth.currentUser().id
+      ) {
         this.order.set(null);
         this.orderItems.set([]);
         this.tickets.set([]);

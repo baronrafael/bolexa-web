@@ -1,3 +1,4 @@
+import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,13 +29,18 @@ export class OrderSummary {
   readonly fees = input(0, { transform: numberAttribute });
   readonly currency = input<Currency>('USD');
 
+  readonly compact = input(false);
+  protected readonly rate = PLATFORM_FEE_RATE * 100;
   protected readonly labels = appLabels.shared.orderSummary;
   protected readonly subtotal = computed(() =>
     this.items().reduce((total, item) => total + item.quantity * item.unitPrice, 0),
   );
   protected readonly total = computed(() => this.subtotal() + this.fees());
 
-  protected formatMoney(value: number, currency = this.currency()): string {
+  protected formatMoney(
+    value: number,
+    currency = this.items()[0]?.currency ?? this.currency(),
+  ): string {
     return formatMoneyEsVe(value, currency);
   }
 }

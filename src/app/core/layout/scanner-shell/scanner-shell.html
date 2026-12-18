@@ -1,9 +1,9 @@
-<div class="min-h-screen bg-[#030711] text-base-content">
-  <header class="border-b border-white/10 bg-base-200/60 px-5 py-4">
+<div class="min-h-screen bg-base-100 text-base-content">
+  <header class="border-b border-white/10 bg-base-200/60 px-4 py-3">
     <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
       <div>
-        <a class="text-lg font-black text-white" routerLink="/">{{ labels.brand.scannerName }}</a>
-        <p class="text-xs font-semibold uppercase tracking-[0.22em] text-success">
+        <a class="brand-link" routerLink="/">{{ labels.brand.scannerName }}</a>
+        <p class="eyebrow hidden text-success sm:block">
           {{ labels.shells.scanner.mode }}
         </p>
       </div>
@@ -15,21 +15,29 @@
     </div>
   </header>
 
-  <nav
-    class="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-5 py-4"
-    [attr.aria-label]="labels.navigation.scannerAriaLabel"
-  >
-    @for (link of navLinks; track link.path) {
-      <a
-        class="btn btn-ghost btn-sm shrink-0"
-        ariaCurrentWhenActive="page"
-        routerLinkActive="btn-success"
-        [routerLink]="link.path"
-      >
-        {{ link.label }}
-      </a>
-    }
-  </nav>
+  @if (navLinks().length > 1) {
+    <nav
+      class="nav-strip mx-auto mb-5 max-w-5xl border-b border-white/10 px-4 [--nav-color:var(--color-success)]"
+      [attr.aria-label]="labels.navigation.scannerAriaLabel"
+    >
+      @for (link of navLinks(); track link.path) {
+        <a
+          class="transition"
+          ariaCurrentWhenActive="page"
+          routerLinkActive="text-white"
+          [routerLinkActiveOptions]="{
+            paths: 'exact',
+            queryParams: 'ignored',
+            fragment: 'ignored',
+            matrixParams: 'ignored',
+          }"
+          [routerLink]="link.path"
+        >
+          {{ link.label }}
+        </a>
+      }
+    </nav>
+  }
 
   <main class="mx-auto max-w-5xl px-5 pb-10">
     <router-outlet />

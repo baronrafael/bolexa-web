@@ -1,0 +1,148 @@
+import {
+  Component,
+  ChangeDetectionStrategy,
+  ElementRef,
+  viewChild,
+  signal,
+  output,
+  OnDestroy,
+} from '@angular/core';
+
+@Component({
+  host: { '(document:visibilitychange)': 'onVisibility()' },
+  selector: 'app-qr-reader',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <video
+      #video
+      muted
+      playsinline
+      [hidden]="!active()"
+      class="mt-4 aspect-square max-h-80 w-full rounded-2xl bg-black object-contain"
+    ></video>
+    <button type="button" class="btn btn-primary mt-4 w-full" (click)="active() ? stop() : start()">
+      {{ active() ? 'Cerrar cámara' : 'Abrir cámara' }}
+    </button>
+    <label class="btn btn-outline mt-3 w-full relative focus-within:ring-2"
+      >Leer QR desde una imagen
+      <input
+        type="file"
+        accept="image/*"
+        class="absolute inset-0 w-full cursor-pointer opacity-0"
+        (change)="readFile($event)"
+    /></label>
+    @if (error()) {
+      <p class="mt-3 text-sm text-warning" role="alert">{{ error() }}</p>
+    }
+  `,
+})
+export class QrReader implements OnDestroy {
+  readonly scanned = output<string>();
+  protected readonly active = signal(false);
+  protected readonly error = signal('');
+  private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private stream?: MediaStream;
+  private timer?: ReturnType<typeof setTimeout>;
+  private generation = 0;
+  private readonly canvas = document.createElement('canvas');
+
+  private async decode(source: CanvasImageSource, width: number, height: number) {
+    const scale = Math.min(1, 1024 / Math.max(width, height));
+    const canvas = this.canvas;
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const { default: jsQR } = await import('jsqr');
+    return jsQR(pixels.data, pixels.width, pixels.height)?.data;
+  }
+
+  protected async readFile(event: Event) {
+    this.stop();
+    const id = this.generation;
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.error.set('');
+    try {
+      const image = await createImageBitmap(file);
+      try {
+        const code = await this.decode(image, image.width, image.height);
+        if (id !== this.generation) return;
+        if (code) this.scanned.emit(code);
+        else this.error.set('No se detectó un QR. Prueba con una imagen más nítida.');
+      } finally {
+        image.close();
+      }
+    } catch {
+      if (id === this.generation)
+        this.error.set('No se pudo leer la imagen. Ingresa el código manualmente.');
+    }
+  }
+
+  protected async start() {
+    this.stop();
+    const id = this.generation;
+    this.error.set('');
+    this.active.set(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+      if (id !== this.generation) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      this.stream = stream;
+      const video = this.video()!.nativeElement;
+      video.srcObject = stream;
+      await video.play();
+      const scan = async () => {
+        if (id !== this.generation) return;
+        try {
+          const code =
+            video.readyState >= 2
+              ? await this.decode(video, video.videoWidth, video.videoHeight)
+              : null;
+          if (id !== this.generation) return;
+          if (code) {
+            this.stop();
+            this.scanned.emit(code);
+            return;
+          }
+          this.timer = setTimeout(scan, 220);
+        } catch {
+          this.fail(id);
+        }
+      };
+      await scan();
+    } catch {
+      this.fail(id);
+    }
+  }
+  private fail(id: number) {
+    if (id !== this.generation) return;
+    this.stop();
+    this.error.set(
+      'No se pudo usar la cámara. Revisa los permisos o ingresa el código manualmente.',
+    );
+  }
+  protected onVisibility() {
+    if (document.hidden) this.stop();
+  }
+  protected stop() {
+    this.generation++;
+    clearTimeout(this.timer);
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.stream = undefined;
+    const video = this.video()?.nativeElement;
+    if (video) video.srcObject = null;
+    this.active.set(false);
+  }
+  ngOnDestroy() {
+    this.stop();
+  }
+}

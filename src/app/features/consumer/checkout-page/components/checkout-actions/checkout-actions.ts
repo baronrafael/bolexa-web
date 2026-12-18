@@ -13,11 +13,14 @@ type CheckoutLabels = typeof appLabels.checkout;
 export class CheckoutActions {
   readonly labels = input.required<CheckoutLabels>();
   readonly selectedCount = input.required<number>();
+  readonly expired = input(false);
   readonly processing = input.required<boolean>();
   readonly showNoTicketsWarning = input(false);
 
-  readonly approve = output<void>();
+  readonly amount = input.required<string>();
   readonly requestManualReview = output<void>();
 
-  protected readonly isDisabled = computed(() => this.selectedCount() === 0 || this.processing());
+  protected readonly isDisabled = computed(
+    () => this.expired() || this.selectedCount() === 0 || this.processing(),
+  );
 }

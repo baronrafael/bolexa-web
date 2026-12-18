@@ -5,8 +5,10 @@ import {
   HostListener,
   inject,
   signal,
+  afterNextRender,
+  Injector,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { DemoNavigation } from '../demo-navigation';
 import { MockAuth } from '../mock-auth';
 import { UserRole } from '../../../data-access/models';
 import { appLabels } from '../../content/app-labels';
@@ -20,7 +22,7 @@ import { appLabels } from '../../content/app-labels';
 })
 export class DemoRoleSwitcher {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly router = inject(Router);
+  private readonly navigation = inject(DemoNavigation);
 
   protected readonly labels = appLabels;
   protected readonly auth = inject(MockAuth);
@@ -37,6 +39,7 @@ export class DemoRoleSwitcher {
 
   @HostListener('document:keydown.escape')
   protected closeOnEscape(): void {
+    if (this.isOpen()) this.elementRef.nativeElement.querySelector('button')?.focus();
     this.closeMenu();
   }
 
@@ -44,8 +47,46 @@ export class DemoRoleSwitcher {
     return this.labels.auth.roleLabels[role];
   }
 
-  protected toggleMenu(): void {
+  private readonly injector = inject(Injector);
+  protected onBlur(event: FocusEvent) {
+    if (
+      event.relatedTarget instanceof Node &&
+      !this.elementRef.nativeElement.contains(event.relatedTarget)
+    )
+      this.closeMenu();
+  }
+  protected move(event: KeyboardEvent): void {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    if (!this.isOpen()) {
+      this.toggleMenu(event.key === 'ArrowUp' || event.key === 'End');
+      return;
+    }
+    const items = Array.from(
+      this.elementRef.nativeElement.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]'),
+    );
+    const i = items.indexOf(event.target as HTMLButtonElement);
+    const index =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? items.length - 1
+          : (i + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+    items[index]?.focus();
+  }
+  protected toggleMenu(last = false): void {
     this.isOpen.update((isOpen) => !isOpen);
+    if (this.isOpen())
+      afterNextRender(
+        () => {
+          const items =
+            this.elementRef.nativeElement.querySelectorAll<HTMLButtonElement>(
+              '[role=menuitemradio]',
+            );
+          items[last ? items.length - 1 : 0]?.focus();
+        },
+        { injector: this.injector },
+      );
   }
 
   protected closeMenu(): void {
@@ -59,8 +100,7 @@ export class DemoRoleSwitcher {
       return;
     }
 
-    this.auth.switchUser(userId);
     this.closeMenu();
-    void this.router.navigateByUrl(this.auth.defaultRouteForRole(user.role));
+    void this.navigation.go(userId, this.auth.defaultRouteForRole(user.role));
   }
 }

@@ -6,20 +6,25 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { timer, map } from 'rxjs';
+import { ticketState, ticketLabels } from '../../../shared/ui/qr-ticket-card/ticket-state';
+import { eventCover } from '../../../shared/search/event-discovery';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import {
+  PurchaseItem,
   TicketsRepository,
   TicketListItemReadModel,
 } from '../../../data-access/repositories/tickets-repository';
-import { formatDateEsVe } from '../../../shared/formatting/formatters';
+import { formatMoneyEsVe, formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, StatusBadge } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shared/ui';
 
 @Component({
   selector: 'app-my-tickets',
-  imports: [EmptyState, LoadingState, RouterLink, StatusBadge],
+  imports: [EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
   templateUrl: './my-tickets.html',
   styleUrl: './my-tickets.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,14 +36,47 @@ export class MyTickets {
 
   protected readonly labels = appLabels;
   protected readonly loading = this.pageState.loading;
+  protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly items = signal<TicketListItemReadModel[]>([]);
-  protected readonly upcomingTickets = computed(() =>
-    this.items().filter((item) => this.isUpcomingValid(item)),
+  private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
+  private readonly now = toSignal(timer(0, 30000).pipe(map(() => Date.now())), {
+    initialValue: Date.now(),
+  });
+  protected readonly purchases = signal<PurchaseItem[]>([]);
+  protected readonly tab = computed(() => {
+    const view = this.params()?.get('vista');
+    return view === 'historial' || view === 'compras' ? view : 'activas';
+  });
+  protected readonly states = ticketLabels;
+  protected readonly money = formatMoneyEsVe;
+  protected readonly cover = eventCover;
+  protected readonly entries = computed(() =>
+    this.items().map((item) => ({
+      ...item,
+      state: ticketState(item.ticket, item.eventDetail?.event, this.now()),
+    })),
   );
-  protected readonly historicalTickets = computed(() =>
-    this.items().filter((item) => !this.isUpcomingValid(item)),
+  protected readonly activeCount = computed(
+    () => this.entries().filter((e) => e.state === 'valid').length,
   );
-
+  protected readonly tabs = computed(() => [
+    { id: 'activas', name: 'Activas', count: this.activeCount() },
+    { id: 'historial', name: 'Historial', count: this.entries().length - this.activeCount() },
+    { id: 'compras', name: 'Compras', count: this.purchases().length },
+  ]);
+  protected readonly groups = computed(() => {
+    const active = this.tab() === 'activas';
+    const entries = this.entries().filter((e) => (e.state === 'valid') === active);
+    const groups = new Map<string, typeof entries>();
+    for (const entry of entries) {
+      const id = entry.ticket.eventId;
+      const group = groups.get(id);
+      if (group) group.push(entry);
+      else groups.set(id, [entry]);
+    }
+    const result = Array.from(groups, ([id, rows]) => ({ id, rows, detail: rows[0].eventDetail }));
+    return active ? result : result.reverse();
+  });
   constructor() {
     effect(() => {
       const userId = this.auth.currentUser().id;
@@ -48,47 +86,38 @@ export class MyTickets {
   }
 
   protected formatDate(value?: string): string {
-    if (!value) {
-      return this.labels.myTickets.venueFallback;
-    }
-
-    return formatDateEsVe(value, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
+    return value && Number.isFinite(Date.parse(value))
+      ? formatDateEsVe(value)
+      : 'Fecha por confirmar';
   }
 
-  protected eventVenue(item: TicketListItemReadModel): string {
-    const detail = item.eventDetail;
-
-    if (!detail) {
-      return this.labels.myTickets.venueFallback;
-    }
-
-    return `${detail.venue.name} · ${detail.venue.city}`;
+  protected retryLoad(): void {
+    void this.loadTickets(this.auth.currentUser().id);
   }
 
   private async loadTickets(userId: string): Promise<void> {
     const requestId = this.pageState.start();
 
     try {
-      const items = await this.ticketsRepository.listMyTicketItems(userId);
+      const [items, purchases] = await Promise.all([
+        this.ticketsRepository.listMyTicketItems(userId),
+        this.ticketsRepository.listPurchases(userId),
+      ]);
 
       if (!this.pageState.isCurrent(requestId)) {
         return;
       }
 
       this.items.set(items);
+      this.purchases.set(purchases);
+    } catch {
+      if (this.pageState.isCurrent(requestId)) {
+        this.items.set([]);
+        this.purchases.set([]);
+        this.pageState.setError(requestId, this.labels.myTickets.errorDescription);
+      }
     } finally {
       this.pageState.finish(requestId);
     }
-  }
-
-  private isUpcomingValid(item: TicketListItemReadModel): boolean {
-    const startsAt = item.eventDetail?.event.startsAt;
-
-    return (
-      item.ticket.status === 'valid' && (!startsAt || new Date(startsAt).getTime() >= Date.now())
-    );
   }
 }

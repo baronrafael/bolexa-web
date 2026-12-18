@@ -1,58 +1,43 @@
-<article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-5 shadow-2xl">
-  <div class="flex items-start justify-between gap-4">
-    <div>
-      <div class="flex flex-wrap items-center gap-2">
-        <h3 class="text-xl font-black text-white">{{ ticketType().name }}</h3>
-        <app-status-badge [status]="ticketType().status" />
-      </div>
-      @if (ticketType().description; as description) {
-        <p class="mt-2 text-sm leading-6 text-slate-400">{{ description }}</p>
-      }
-    </div>
-
-    <div class="text-right">
-      <p class="text-2xl font-black text-white">
-        {{ formatMoney(ticketType().price, ticketType().currency) }}
-      </p>
-      <p class="text-xs text-slate-400">{{ labels.each }}</p>
-    </div>
+<article class="tier" [class.chosen]="quantity() > 0" [class.unavailable]="unavailable()">
+  <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <h3 class="text-lg font-bold">{{ ticketType().name }}</h3>
+    <span class="numeric text-lg font-bold">{{
+      formatMoney(ticketType().price, ticketType().currency)
+    }}</span>
   </div>
-
-  <div class="mt-5 flex items-center justify-between gap-4">
-    <p class="text-sm text-slate-400">
-      @if (unavailable()) {
-        {{ labels.unavailable }}
-      } @else {
-        {{ availableTickets() }} {{ labels.available }}
-      }
+  @if (ticketType().description; as description) {
+    <p class="mt-1 text-sm leading-5 text-muted">{{ description }}</p>
+  }
+  <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+    <p class="stock" [class.low]="!unavailable() && availableTickets() <= 10">
+      {{ availability() }}
     </p>
-
-    <div class="join" role="group" [attr.aria-label]="labels.quantity">
-      <button
-        class="btn join-item btn-sm"
-        type="button"
-        [attr.aria-label]="labels.decrement"
-        [disabled]="quantity() === 0"
-        (click)="decrement()"
+    @if (!readOnly() && !unavailable()) {
+      <div
+        class="counter"
+        role="group"
+        [attr.aria-label]="labels.quantity + ' · ' + ticketType().name"
       >
-        -
-      </button>
-      <span
-        class="join-item grid min-w-12 place-items-center border border-white/10 bg-white/[0.04] px-4 text-sm font-bold text-white"
-        role="status"
-        aria-live="polite"
-        [attr.aria-label]="labels.quantity"
-        >{{ quantity() }}</span
-      >
-      <button
-        class="btn join-item btn-sm"
-        type="button"
-        [attr.aria-label]="labels.increment"
-        [disabled]="unavailable() || quantity() >= availableTickets()"
-        (click)="increment()"
-      >
-        +
-      </button>
-    </div>
+        <button
+          type="button"
+          [attr.aria-label]="labels.decrement + ' ' + ticketType().name"
+          [disabled]="quantity() === 0"
+          (click)="decrement()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12" /></svg>
+        </button>
+        <output class="numeric" [attr.aria-label]="labels.quantity + ' ' + ticketType().name">{{
+          quantity()
+        }}</output>
+        <button
+          type="button"
+          [attr.aria-label]="labels.increment + ' ' + ticketType().name"
+          [disabled]="quantity() >= availableTickets()"
+          (click)="increment()"
+        >
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12M10 4v12" /></svg>
+        </button>
+      </div>
+    }
   </div>
 </article>

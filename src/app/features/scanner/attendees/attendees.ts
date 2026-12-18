@@ -5,6 +5,10 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
+  afterNextRender,
+  Injector,
+  ElementRef,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,6 +19,8 @@ import { ScannerRepository } from '../../../data-access/repositories/scanner-rep
 import { normalizeSearch } from '../../../shared/search/normalize-search';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
+  ActionFeedback,
+  ActionFeedbackTone,
   EmptyState,
   LoadingState,
   ScanResultPanel,
@@ -22,9 +28,23 @@ import {
   StatusBadge,
 } from '../../../shared/ui';
 
+interface FeedbackMessage {
+  message: string;
+  title: string;
+  tone: ActionFeedbackTone;
+}
+
 @Component({
   selector: 'app-attendees',
-  imports: [EmptyState, LoadingState, RouterLink, ScanResultPanel, SearchInput, StatusBadge],
+  imports: [
+    ActionFeedback,
+    EmptyState,
+    LoadingState,
+    RouterLink,
+    ScanResultPanel,
+    SearchInput,
+    StatusBadge,
+  ],
   templateUrl: './attendees.html',
   styleUrl: './attendees.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,23 +61,44 @@ export class Attendees {
   protected readonly validating = signal(false);
   protected readonly checkingIn = signal(false);
   protected readonly errorMessage = this.pageState.errorMessage;
-  protected readonly operationError = signal<string | null>(null);
+  protected readonly feedback = signal<FeedbackMessage | null>(null);
   protected readonly eventSummary = signal<ScannerEventSummary | null>(null);
   protected readonly attendees = signal<Attendee[]>([]);
   protected readonly searchQuery = signal('');
   protected readonly selectedTicketId = signal<string | null>(null);
   protected readonly currentResult = signal<ScanResult | null>(null);
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
+  private readonly injector = inject(Injector);
+  private focusSelection(): void {
+    afterNextRender(
+      () => {
+        const panel = this.selection()?.nativeElement;
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
+  }
+  private readonly selection = viewChild<ElementRef<HTMLElement>>('selection');
+  private generation = 0;
+  protected readonly pendingOnly = signal(false);
+  protected clearSelection() {
+    this.generation++;
+    this.selectedTicketId.set(null);
+    this.currentResult.set(null);
+    this.feedback.set(null);
+    this.validating.set(false);
+    this.checkingIn.set(false);
+  }
   protected readonly filteredAttendees = computed(() => {
     const query = normalizeSearch(this.searchQuery());
 
-    if (!query) {
-      return this.attendees();
-    }
-
+    const pending = this.pendingOnly();
     return this.attendees().filter((attendee) => {
+      if (pending && (attendee.ticket.status !== 'valid' || attendee.order.status !== 'paid'))
+        return false;
       const searchable = normalizeSearch(
-        `${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
+        `${attendee.ticket.id} ${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
       );
 
       return searchable.includes(query);
@@ -71,7 +112,10 @@ export class Attendees {
       : null;
   });
   protected readonly canCheckIn = computed(
-    () => this.currentResult()?.status === 'accepted' && Boolean(this.currentResult()?.ticket),
+    () =>
+      this.currentResult()?.status === 'accepted' &&
+      !this.currentResult()?.checkedInAt &&
+      this.currentResult()?.ticket?.id === this.selectedTicketId(),
   );
 
   constructor() {
@@ -79,35 +123,48 @@ export class Attendees {
       const eventId = this.eventId();
 
       if (eventId) {
+        this.clearSelection();
+        this.pendingOnly.set(false);
+        this.searchQuery.set('');
         void this.loadData(eventId);
       }
     });
   }
 
   protected select(attendee: Attendee): void {
+    if (this.checkingIn()) return;
+    this.clearSelection();
     this.selectedTicketId.set(attendee.ticket.id);
-    this.currentResult.set(null);
+    this.focusSelection();
   }
 
   protected async validateSelected(): Promise<void> {
     const eventId = this.eventId();
     const attendee = this.selectedAttendee();
 
-    if (!eventId || !attendee || this.validating()) {
+    if (!eventId || !attendee || this.validating() || this.checkingIn()) {
       return;
     }
 
+    const generation = this.generation;
     this.validating.set(true);
-    this.operationError.set(null);
+    this.feedback.set(null);
 
     try {
-      this.currentResult.set(
-        await this.scannerRepository.validateTicket(eventId, attendee.ticket.qrCode),
-      );
+      const result = await this.scannerRepository.validateTicket(eventId, attendee.ticket.qrCode);
+      if (generation === this.generation) {
+        this.currentResult.set(result);
+        this.focusSelection();
+      }
     } catch {
-      this.operationError.set(this.labels.scannerAttendees.operationError);
+      if (generation !== this.generation) return;
+      this.feedback.set({
+        message: this.labels.scannerAttendees.operationError,
+        title: this.labels.actionFeedback.operationFailed.title,
+        tone: 'error',
+      });
     } finally {
-      this.validating.set(false);
+      if (generation === this.generation) this.validating.set(false);
     }
   }
 
@@ -120,18 +177,35 @@ export class Attendees {
       return;
     }
 
+    const generation = this.generation;
     this.checkingIn.set(true);
-    this.operationError.set(null);
+    this.feedback.set(null);
 
     try {
-      this.currentResult.set(
-        await this.scannerRepository.checkIn(eventId, attendee.ticket.qrCode, scannerUserId),
+      const result = await this.scannerRepository.checkIn(
+        eventId,
+        attendee.ticket.qrCode,
+        scannerUserId,
       );
+      if (generation !== this.generation) return;
+      this.currentResult.set(result);
+      if (result.status === 'accepted' && !this.scannerRepository.persisted())
+        this.feedback.set({
+          title: 'Guardado solo en esta pestaña',
+          message: 'No se pudo guardar el ingreso en el navegador.',
+          tone: 'error',
+        });
       await this.loadData(eventId, false);
+      if (generation === this.generation) this.focusSelection();
     } catch {
-      this.operationError.set(this.labels.scannerAttendees.operationError);
+      if (generation !== this.generation) return;
+      this.feedback.set({
+        message: this.labels.scannerAttendees.operationError,
+        title: this.labels.actionFeedback.operationFailed.title,
+        tone: 'error',
+      });
     } finally {
-      this.checkingIn.set(false);
+      if (generation === this.generation) this.checkingIn.set(false);
     }
   }
 
@@ -145,6 +219,9 @@ export class Attendees {
 
   private async loadData(eventId: string, showLoading = true): Promise<void> {
     const requestId = this.pageState.start(showLoading);
+    if (showLoading) {
+      this.feedback.set(null);
+    }
 
     try {
       const [eventSummary, attendees] = await Promise.all([

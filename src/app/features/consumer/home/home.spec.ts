@@ -1,0 +1,194 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { EventsRepository } from '../../../data-access/repositories/events-repository';
+import { createInitialMockDatabase } from '../../../data-access/mock/mock-data';
+import { buildCollections } from './collections';
+import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
+import { Home } from './home';
+import { EventsList } from '../events-list/events-list';
+import { matchesEvent, lowestAvailable, eventCover } from '../../../shared/search/event-discovery';
+
+const state = createInitialMockDatabase();
+const details = state.events.map((event) => ({
+  event,
+  venue: state.venues.find((v) => v.id === event.venueId)!,
+  organizer: state.organizers.find((o) => o.id === event.organizerId)!,
+  ticketTypes: state.ticketTypes.filter((t) => t.eventId === event.id),
+}));
+describe('Event discovery', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: '', component: Home },
+          { path: 'events', component: EventsList },
+        ]),
+        { provide: EventsRepository, useValue: { listEvents: vi.fn().mockResolvedValue(details) } },
+      ],
+    });
+  });
+  it('ranks available events by combined sales and skips empty collections', () => {
+    const one = details[0],
+      two = details[1];
+    const soldOut = {
+      ...two,
+      ticketTypes: two.ticketTypes.map((t) => ({ ...t, quantitySold: t.quantityTotal })),
+    };
+    expect(buildCollections([soldOut], new Set())).toEqual([]);
+    const smaller = { ...two, ticketTypes: [{ ...two.ticketTypes[0], quantitySold: 100 }] };
+    const groups = buildCollections([smaller, one, soldOut], new Set());
+    expect(groups[0].items.map((i) => i.detail)).toEqual([one, smaller]);
+    expect(groups.map((g) => g.id)).toEqual(['popular', 'music', 'sport']);
+  });
+  it('uses the available USD price for budget picks', () => {
+    const withPrice = (price: number, currency: 'USD' | 'VES') => ({
+      ...details[0],
+      ticketTypes: [{ ...details[0].ticketTypes[0], price, currency }],
+    });
+    const groups = buildCollections(
+      [withPrice(20, 'USD'), withPrice(1, 'VES'), withPrice(21, 'USD'), withPrice(12, 'USD')],
+      new Set(),
+    );
+    expect(groups.find((g) => g.id === 'budget')?.items.map((i) => i.type.price)).toEqual([12, 20]);
+  });
+  it('explains related events and restores the ranking after removing the last favorite', async () => {
+    localStorage.clear();
+    const favorites = TestBed.inject(FavoritesRepository);
+    const id = details[0].event.id;
+    favorites.toggle(id);
+    try {
+      const harness = await RouterTestingHarness.create('/');
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      const section = harness.routeNativeElement!.querySelector('app-event-collections')!;
+      expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain('Para ti');
+      expect(section.querySelector('.caption')?.textContent).toContain(details[0].event.title);
+      expect(section.querySelector('a[href="/events/' + details[0].event.slug + '"]')).toBeNull();
+      favorites.toggle(id);
+      harness.detectChanges();
+      expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain('Más vendidos');
+      expect(section.querySelectorAll('.rank')).toHaveLength(3);
+      Array.from(section.querySelectorAll('button'))
+        .find((b) => b.textContent.includes('Deportes'))!
+        .click();
+      harness.detectChanges();
+      expect(section.querySelector('ol')?.textContent).toContain('Lecheria 10K');
+    } finally {
+      localStorage.clear();
+    }
+  });
+  it('matches separate fields, ignores accents and requires each word', () => {
+    expect(matchesEvent(details[0], '  CCCT  concierto caracas  ')).toBe(true);
+    expect(matchesEvent(details[1], 'Lechería RUNNING')).toBe(true);
+    expect(matchesEvent(details[1], 'Lechería teatro')).toBe(false);
+  });
+  it('excludes inactive and exhausted tiers from the starting price', () => {
+    const [first, second] = details[0].ticketTypes;
+    expect(lowestAvailable([{ ...first, status: 'paused' }, second])).toBe(second);
+    expect(lowestAvailable([{ ...first, quantitySold: first.quantityTotal }])).toBeUndefined();
+  });
+  it('resizes only demo covers without changing organizer URLs', () => {
+    expect(eventCover('https://example.com/photo?sig=1', 800)).toBe(
+      'https://example.com/photo?sig=1',
+    );
+    expect(eventCover('https://images.unsplash.com/photo?w=500', 800)).toContain('w=800');
+  });
+  it('cycles through the featured events and updates the destination', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const click = (name: string) => {
+      page.querySelector<HTMLButtonElement>('button[aria-label="' + name + '"]')!.click();
+      harness.detectChanges();
+    };
+    click('Evento anterior');
+    expect(page.querySelector('h1')?.textContent).toContain(details[2].event.title);
+    click('Siguiente evento');
+    expect(page.querySelector('h1')?.textContent).toContain(details[0].event.title);
+    expect(page.querySelector('section a')?.getAttribute('href')).toBe(
+      '/events/' + details[0].event.slug,
+    );
+  });
+  it('keeps the current search on direct card links and clears an empty result', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const input = page.querySelector('input')!;
+    const type = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+    };
+    type('lecheria');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(1);
+    expect(page.querySelector('app-event-card a')?.getAttribute('href')).toContain(
+      '?search=lecheria',
+    );
+    type('no-matches');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(0);
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent.includes('Limpiar filtros'))!
+      .click();
+    harness.detectChanges();
+    expect(input.value).toBe('');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+  });
+  it('filters by city, combines with search and clears both controls', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const city = page.querySelector('select')!;
+    city.value = 'Lecheria';
+    city.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(1);
+    expect(page.querySelector('app-event-card a')?.getAttribute('href')).toContain('city=Lecheria');
+    const input = page.querySelector('input')!;
+    input.value = 'Caracas';
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    expect(page.querySelector('app-event-card')).toBeNull();
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent.includes('Limpiar filtros'))!
+      .click();
+    harness.detectChanges();
+    expect(city.value).toBe('');
+    expect(input.value).toBe('');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+  });
+  it('selects a specific featured event without changing the catalog', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const posters = page.querySelectorAll<HTMLButtonElement>('.posters button');
+    posters[2].click();
+    harness.detectChanges();
+    expect(posters[2].getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('.spotlight a')?.getAttribute('href')).toBe(
+      '/events/' + details[2].event.slug,
+    );
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+  });
+  it('restores catalog filters and resets the URL', async () => {
+    const harness = await RouterTestingHarness.create(
+      '/events?category=running&city=Lecheria&search=10K&date=next_90_days&sort=name&available=1',
+    );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(1);
+    expect(page.querySelector('app-event-card a')?.getAttribute('href')).toContain('available=1');
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent.includes('Limpiar filtros'))!
+      .click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/events');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(details.length);
+  });
+});

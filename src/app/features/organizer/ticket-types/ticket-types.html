@@ -15,14 +15,16 @@
     {{ labels.organizerTicketTypes.backToEvents }}
   </a>
 
-  <section class="overflow-hidden rounded-[2rem] border border-white/10 bg-base-300/70 shadow-2xl">
-    <div
-      class="bg-[radial-gradient(circle_at_top_left,rgba(20,184,166,0.22),transparent_30%),linear-gradient(135deg,rgba(124,58,237,0.16),rgba(14,165,233,0.08))] p-6 sm:p-8"
-    >
-      <p class="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
+  <div class="mb-6">
+    <app-organizer-event-subnav [eventId]="detail.event.id" />
+  </div>
+
+  <section class="workspace-heading">
+    <div>
+      <p class="eyebrow text-primary">
         {{ labels.organizerTicketTypes.eyebrow }}
       </p>
-      <h1 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">
+      <h1 class="mt-4 page-title text-white">
         {{ labels.organizerTicketTypes.title }}
       </h1>
       <p class="mt-4 max-w-2xl text-slate-300">
@@ -31,8 +33,21 @@
     </div>
   </section>
 
+  @if (detail.event.status === 'draft' || detail.event.status === 'published') {
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 text-sm">
+      <a
+        class="text-link font-semibold min-h-11 inline-flex items-center"
+        [routerLink]="['/organizer/events', detail.event.id, 'edit']"
+        fragment="zones"
+        >Configurar plano por zonas</a
+      >
+      @if (detail.event.zoneOrder?.length) {
+        <span class="text-muted">Las entradas nuevas se añaden al fondo del plano.</span>
+      }
+    </div>
+  }
   <section class="mt-8 grid gap-6 xl:grid-cols-[1fr_0.72fr] xl:items-start">
-    <article class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl">
+    <article class="panel p-6">
       <h2 class="text-2xl font-black text-white">{{ labels.organizerTicketTypes.listTitle }}</h2>
 
       @if (ticketTypes().length > 0) {
@@ -56,7 +71,7 @@
 
               <div class="mt-5 grid gap-3 sm:grid-cols-4">
                 <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-slate-500">
+                  <p class="text-xs text-muted">
                     {{ labels.organizerTicketTypes.fields.price }}
                   </p>
                   <p class="mt-1 font-bold text-white">
@@ -64,19 +79,19 @@
                   </p>
                 </div>
                 <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-slate-500">
+                  <p class="text-xs text-muted">
                     {{ labels.organizerTicketTypes.metrics.sold }}
                   </p>
                   <p class="mt-1 font-bold text-white">{{ ticketType.quantitySold }}</p>
                 </div>
                 <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-slate-500">
+                  <p class="text-xs text-muted">
                     {{ labels.organizerTicketTypes.metrics.available }}
                   </p>
                   <p class="mt-1 font-bold text-white">{{ available(ticketType) }}</p>
                 </div>
                 <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-slate-500">
+                  <p class="text-xs text-muted">
                     {{ labels.organizerTicketTypes.metrics.revenue }}
                   </p>
                   <p class="mt-1 font-bold text-white">{{ revenue(ticketType) }}</p>
@@ -95,11 +110,18 @@
       }
     </article>
 
-    <form
-      class="rounded-[1.5rem] border border-white/10 bg-base-300/70 p-6 shadow-2xl"
-      (submit)="$event.preventDefault(); save()"
-    >
+    <form class="panel p-6" (submit)="$event.preventDefault(); save()">
       <h2 class="text-2xl font-black text-white">{{ formTitle() }}</h2>
+
+      @if (feedback(); as currentFeedback) {
+        <div class="mt-5">
+          <app-action-feedback
+            [title]="currentFeedback.title"
+            [message]="currentFeedback.message"
+            [tone]="currentFeedback.tone"
+          />
+        </div>
+      }
 
       @if (submitted() && !isValid()) {
         <p
@@ -156,7 +178,7 @@
           <app-number-field
             [label]="labels.organizerTicketTypes.fields.quantityTotal"
             [value]="form().quantityTotal"
-            [min]="0"
+            [min]="1"
             step="1"
             [invalid]="hasFieldError('quantityTotal')"
             describedBy="ticket-type-form-error"

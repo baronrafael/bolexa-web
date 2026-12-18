@@ -16,6 +16,7 @@ export class CheckoutBuyerForm {
   readonly buyerEmail = input.required<string>();
   readonly buyerPhone = input.required<string>();
   readonly buyerNameError = input<string | null>(null);
+  readonly buyerPhoneError = input<string | null>(null);
   readonly buyerEmailError = input<string | null>(null);
 
   readonly buyerNameChange = output<string>();

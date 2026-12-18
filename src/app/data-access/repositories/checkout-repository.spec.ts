@@ -1,3 +1,6 @@
+import { OrganizerRepository } from './organizer-repository';
+import { EventsRepository } from './events-repository';
+import { formatDateEsVe } from '../../shared/formatting/formatters';
 import { TestBed } from '@angular/core/testing';
 import { MockDatabase } from '../mock/mock-database';
 import { CheckoutRepository } from './checkout-repository';
@@ -46,6 +49,87 @@ describe('CheckoutRepository', () => {
         userId: 'user-andrea',
         items: [{ ticketTypeId: 'tt-cmf-general', quantity: 2000 }],
       }),
-    ).rejects.toThrow('Not enough tickets available.');
+    ).rejects.toThrow('No quedan suficientes entradas');
+  });
+  const eventId = 'event-caracas-music-fest';
+  const organizerId = 'org-producciones-avila';
+  const item = { ticketTypeId: 'tt-cmf-general', quantity: 1 };
+  const input = { eventId, userId: 'user-andrea', items: [item] };
+  const pay = (orderId: string) =>
+    repository.payOrder({ orderId, paymentMethod: 'zelle', result: 'approved' });
+  function lastSeat() {
+    database.update((state) => {
+      const type = state.ticketTypes.find((t) => t.id === item.ticketTypeId)!;
+      type.quantityTotal = type.quantitySold + 1;
+    });
+  }
+  it('returns the original ticket for concurrent retries', async () => {
+    const order = await repository.createOrder(input);
+    const [a, b] = await Promise.all([pay(order.id), pay(order.id)]);
+    expect(b.tickets).toEqual(a.tickets);
+    expect(database.snapshot().tickets.filter((t) => t.orderId === order.id)).toHaveLength(1);
+  });
+  it('sells the last seat only once even with two pending orders', async () => {
+    lastSeat();
+    const orders = await Promise.all([
+      repository.createOrder(input),
+      repository.createOrder(input),
+    ]);
+    const results = await Promise.allSettled(orders.map((o) => pay(o.id)));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(database.snapshot().orders.filter((o) => o.status === 'pending')).toHaveLength(1);
+  });
+  it('rechecks availability before manual approval', async () => {
+    lastSeat();
+    const manual = await repository.createOrder(input);
+    await repository.payOrder({
+      orderId: manual.id,
+      paymentMethod: 'manual',
+      result: 'manual_review',
+    });
+    await pay((await repository.createOrder(input)).id);
+    await expect(
+      TestBed.inject(OrganizerRepository).approveManualReviewOrder(organizerId, eventId, manual.id),
+    ).rejects.toThrow('No quedan suficientes');
+    expect(database.snapshot().orders.find((o) => o.id === manual.id)?.status).toBe(
+      'manual_review',
+    );
+  });
+  it('rejects malformed selections', async () => {
+    await Promise.all(
+      [[], [item, item], [{ ...item, quantity: -1 }], [{ ...item, quantity: 0.5 }]].map((items) =>
+        expect(repository.createOrder({ ...input, items })).rejects.toThrow(),
+      ),
+    );
+  });
+  it('prevents checkout after the event starts and retains past ticket details', async () => {
+    const events = TestBed.inject(EventsRepository);
+    expect(
+      (await events.listEvents()).every((d) => Date.parse(d.event.startsAt) > Date.now()),
+    ).toBe(true);
+    const order = await repository.createOrder(input);
+    database.update((s) => {
+      s.events.find((e) => e.id === eventId)!.startsAt = '2020-01-01T00:00:00Z';
+    });
+    await expect(pay(order.id)).rejects.toThrow('venta');
+    expect(await events.getEventBySlug('caracas-music-fest')).toBeNull();
+    expect(await events.getEventById(eventId)).toBeTruthy();
+  });
+  it('keeps sale prices when repricing ticket types and rejects a second currency', async () => {
+    const org = TestBed.inject(OrganizerRepository);
+    const type = database.snapshot().ticketTypes.find((t) => t.id === item.ticketTypeId)!;
+    await expect(
+      org.createTicketType(organizerId, eventId, { ...type, currency: 'VES' }),
+    ).rejects.toThrow('misma moneda');
+    const detail = await org.updateTicketType(organizerId, eventId, type.id, {
+      ...type,
+      price: 999,
+    });
+    expect(detail?.ticketTypes.find((t) => t.id === type.id)?.paidRevenue).toBe(70);
+  });
+  it('uses Caracas time across UTC midnight', () => {
+    expect(formatDateEsVe('2027-01-02T02:00:00Z', { hour: '2-digit', hourCycle: 'h23' })).toBe(
+      '22',
+    );
   });
 });
