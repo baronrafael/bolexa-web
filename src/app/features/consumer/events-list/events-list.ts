@@ -1,3 +1,5 @@
+import { DiscoveryPreferences } from '../discovery-preferences';
+import { RecentSearches } from '../recent-searches';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,12 +21,13 @@ type DateFilter = 'all' | 'next_90_days' | 'later';
 
 @Component({
   selector: 'app-events-list',
-  imports: [EmptyState, ErrorState, EventCard, LoadingState, SearchInput],
+  imports: [RecentSearches, EmptyState, ErrorState, EventCard, LoadingState, SearchInput],
   templateUrl: './events-list.html',
   styleUrl: './events-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventsList {
+  protected readonly preferences = inject(DiscoveryPreferences);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly eventsRepository = inject(EventsRepository);

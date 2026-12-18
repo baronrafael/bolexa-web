@@ -1,5 +1,6 @@
 <article class="relative panel event-card h-full overflow-hidden">
   <a
+    (click)="opened.emit()"
     class="flex h-full flex-col"
     [queryParams]="filters()"
     [queryParamsHandling]="filters() ? 'replace' : 'preserve'"

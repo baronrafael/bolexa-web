@@ -4,11 +4,15 @@
     <app-search-input
       class="min-w-0 lg:w-2/5"
       id="events-search"
+      (keydown.enter)="preferences.remember(query())"
       [placeholder]="labels.eventsList.searchPlaceholder"
       [value]="query()"
       (queryChange)="setQuery($event)"
     />
   </section>
+  @if (!query().trim()) {
+    <app-recent-searches (choose)="setQuery($event)" />
+  }
   <section class="mt-4 border-b border-white/10 pb-4 md:mt-6 md:pb-5">
     <button
       type="button"
@@ -147,7 +151,7 @@
     } @else if (filteredEvents().length > 0) {
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         @for (eventDetail of filteredEvents(); track eventDetail.event.id) {
-          <app-event-card [eventDetail]="eventDetail" />
+          <app-event-card (opened)="preferences.remember(query())" [eventDetail]="eventDetail" />
         }
       </div>
     } @else {

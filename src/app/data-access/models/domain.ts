@@ -43,6 +43,8 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
+  interests?: EventCategory[];
+  recentSearches?: string[];
   favoriteEventIds?: string[];
   purchasePreferences?: { prefillContact: boolean; paymentMethod: PaymentMethod };
   role: UserRole;

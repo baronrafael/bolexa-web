@@ -1,3 +1,5 @@
+import { DiscoveryPreferences } from '../discovery-preferences';
+import { RecentSearches } from '../recent-searches';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,6 +26,7 @@ import { EmptyState, ErrorState, EventCard, LoadingState } from '../../../shared
 @Component({
   selector: 'app-home',
   imports: [
+    RecentSearches,
     EmptyState,
     ErrorState,
     EventCard,
@@ -37,8 +40,10 @@ import { EmptyState, ErrorState, EventCard, LoadingState } from '../../../shared
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
+  protected readonly preferences = inject(DiscoveryPreferences);
   private readonly router = inject(Router);
   protected browse() {
+    this.preferences.remember(this.query());
     void this.router.navigate(['/events'], { queryParams: this.params() });
   }
   private readonly eventsRepository = inject(EventsRepository);

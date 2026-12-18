@@ -14,6 +14,7 @@ import { formatDateEsVe, formatMoneyEsVe } from '../../formatting/formatters';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventCard {
+  readonly opened = output<void>();
   readonly removed = output<void>();
   readonly filters = input<Params>();
   readonly eventDetail = input.required<EventDetail>();

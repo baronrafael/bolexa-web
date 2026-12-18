@@ -1,3 +1,4 @@
+import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
 import { lowestAvailable } from '../../../shared/search/event-discovery';
 
@@ -10,7 +11,28 @@ function themeFor(category: EventCategory) {
   return themes.find((theme) => theme.categories.some((value) => value === category));
 }
 
-export function buildCollections(events: EventDetail[], favorites: ReadonlySet<string>) {
+function affinity(source: EventDetail, candidate: EventDetail) {
+  if (source.event.category === candidate.event.category) return 3;
+  const theme = themeFor(source.event.category);
+  if (theme && themeFor(candidate.event.category) === theme) return 2;
+  return source.venue.city === candidate.venue.city ? 1 : 0;
+}
+
+export function similarEvents(current: EventDetail, events: EventDetail[]) {
+  return events
+    .filter((d) => d.event.id !== current.event.id && lowestAvailable(d.ticketTypes))
+    .map((detail) => ({ detail, score: affinity(current, detail) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((item) => item.detail);
+}
+
+export function buildCollections(
+  events: EventDetail[],
+  favorites: ReadonlySet<string>,
+  interests: ReadonlySet<EventCategory> = new Set(),
+) {
   const saved = events.filter((d) => favorites.has(d.event.id));
   const available = events.flatMap((detail) => {
     const type = lowestAvailable(detail.ticketTypes);
@@ -20,21 +42,21 @@ export function buildCollections(events: EventDetail[], favorites: ReadonlySet<s
   });
   const recommendations = available
     .flatMap((item) => {
-      const { event, venue } = item.detail;
+      const { event } = item.detail;
       if (favorites.has(event.id)) return [];
-      const theme = themeFor(event.category);
-      const match =
-        saved.find((d) => d.event.category === event.category) ??
-        saved.find((d) => theme && themeFor(d.event.category) === theme) ??
-        saved.find((d) => d.venue.city === venue.city);
-      if (!match) return [];
-      const score =
-        match.event.category === event.category
-          ? 3
-          : theme && themeFor(match.event.category) === theme
-            ? 2
-            : 1;
-      return [{ ...item, score, reason: 'Por guardar ' + match.event.title }];
+      if (interests.has(event.category))
+        return [
+          {
+            ...item,
+            score: 4,
+            reason: 'Tu interés · ' + appLabels.shared.eventCard.categories[event.category],
+          },
+        ];
+      const best = saved
+        .map((source) => ({ source, score: affinity(source, item.detail) }))
+        .sort((a, b) => b.score - a.score)[0];
+      if (!best?.score) return [];
+      return [{ ...item, score: best.score, reason: 'Por guardar ' + best.source.event.title }];
     })
     .sort((a, b) => b.score - a.score);
   return [

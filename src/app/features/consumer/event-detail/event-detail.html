@@ -225,6 +225,16 @@
         </section>
       </div>
     </div>
+    @if (related().length) {
+      <section class="mt-12" aria-labelledby="related-events">
+        <h2 id="related-events" class="text-2xl font-bold mb-5">También te puede interesar</h2>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          @for (other of related(); track other.event.id) {
+            <app-event-card [eventDetail]="other" [filters]="{}" />
+          }
+        </div>
+      </section>
+    }
   } @else if (notFound()) {
     <app-empty-state
       actionLink="/events"

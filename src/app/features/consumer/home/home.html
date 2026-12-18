@@ -105,6 +105,9 @@
         [(selected)]="selected"
         (browse)="browse()"
       />
+      @if (!query().trim()) {
+        <app-recent-searches (choose)="query.set($event)" />
+      }
       @if (city() || query().trim() || selected() !== 'all') {
         <div class="flex items-center justify-between gap-3 text-sm text-muted mb-4">
           <p role="status">
@@ -126,7 +129,11 @@
       @if (preview().length) {
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           @for (detail of preview(); track detail.event.id) {
-            <app-event-card [filters]="params()" [eventDetail]="detail" />
+            <app-event-card
+              (opened)="preferences.remember(query())"
+              [filters]="params()"
+              [eventDetail]="detail"
+            />
           }
         </div>
       } @else {
@@ -142,6 +149,7 @@
         <a
           class="btn btn-outline border-slate-600 px-6"
           routerLink="/events"
+          (click)="results().length && preferences.remember(query())"
           [queryParams]="results().length ? params() : null"
           >{{
             results().length && (city() || query().trim() || selected() !== 'all')

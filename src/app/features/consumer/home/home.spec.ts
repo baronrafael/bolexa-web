@@ -1,9 +1,11 @@
+import { DiscoveryPreferences } from '../discovery-preferences';
+import { MockAuth } from '../../../core/auth/mock-auth';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { createInitialMockDatabase } from '../../../data-access/mock/mock-data';
-import { buildCollections } from './collections';
+import { buildCollections, similarEvents } from './collections';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { Home } from './home';
 import { EventsList } from '../events-list/events-list';
@@ -18,6 +20,7 @@ const details = state.events.map((event) => ({
 }));
 describe('Event discovery', () => {
   beforeEach(() => {
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -27,6 +30,70 @@ describe('Event discovery', () => {
         { provide: EventsRepository, useValue: { listEvents: vi.fn().mockResolvedValue(details) } },
       ],
     });
+  });
+  it('keeps the five latest confirmed queries and interests isolated by buyer', () => {
+    const prefs = TestBed.inject(DiscoveryPreferences);
+    const auth = TestBed.inject(MockAuth);
+    prefs.toggle('concert');
+    for (const query of [
+      'A',
+      'Caracas',
+      'Teatro',
+      'Música',
+      '10K',
+      'Lechería',
+      'festival',
+      '  lecheria  ',
+    ])
+      prefs.remember(query);
+    expect(prefs.recent()).toEqual(['lecheria', 'festival', '10K', 'Música', 'Teatro']);
+    auth.switchUser('user-lucia');
+    expect(prefs.recent()).toEqual([]);
+    expect(prefs.interests().size).toBe(0);
+    auth.switchUser('user-andrea');
+    expect(prefs.interests().has('concert')).toBe(true);
+    prefs.clear();
+    expect(prefs.recent()).toEqual([]);
+  });
+  it('shows the chosen category in Para ti and allows deselection', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const option = page.querySelector<HTMLButtonElement>('[aria-label="Mis intereses"] button')!;
+    option.click();
+    harness.detectChanges();
+    expect(option.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('app-event-collections ol')?.textContent).toContain('Tu interés');
+    option.click();
+    harness.detectChanges();
+    expect(option.getAttribute('aria-pressed')).toBe('false');
+  });
+  it('excludes the current event and unavailable matches from similar events', () => {
+    const current = details[0];
+    const other = { ...current, event: { ...current.event, id: 'other' } };
+    const empty = { ...current, event: { ...current.event, id: 'empty' }, ticketTypes: [] };
+    expect(similarEvents(current, [current, other, empty])).toEqual([other]);
+  });
+  it('recalls an explicit catalog search without saving intermediate keystrokes', async () => {
+    const harness = await RouterTestingHarness.create('/events');
+    await harness.fixture.whenStable();
+    const page = harness.routeNativeElement!;
+    const input = page.querySelector('input')!;
+    input.value = 'Caracas';
+    input.dispatchEvent(new Event('input'));
+    const prefs = TestBed.inject(DiscoveryPreferences);
+    expect(prefs.recent()).toEqual([]);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(prefs.recent()).toEqual(['Caracas']);
+    await harness.navigateByUrl('/');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    harness
+      .routeNativeElement!.querySelector<HTMLButtonElement>('app-recent-searches button')!
+      .click();
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('input')!.value).toBe('Caracas');
   });
   it('ranks available events by combined sales and skips empty collections', () => {
     const one = details[0],
@@ -69,7 +136,7 @@ describe('Event discovery', () => {
       harness.detectChanges();
       expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain('Más vendidos');
       expect(section.querySelectorAll('.rank')).toHaveLength(3);
-      Array.from(section.querySelectorAll('button'))
+      Array.from(section.querySelectorAll<HTMLButtonElement>('.choices button'))
         .find((b) => b.textContent.includes('Deportes'))!
         .click();
       harness.detectChanges();

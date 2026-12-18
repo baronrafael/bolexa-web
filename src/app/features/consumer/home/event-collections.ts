@@ -1,3 +1,6 @@
+import { DiscoveryPreferences } from '../discovery-preferences';
+import { appLabels } from '../../../core/content/app-labels';
+import { EventCategory } from '../../../data-access/models';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,8 +25,17 @@ import { buildCollections } from './collections';
 })
 export class EventCollections {
   readonly events = input.required<EventDetail[]>();
+  protected readonly preferences = inject(DiscoveryPreferences);
+  protected readonly labels = appLabels.shared.eventCard.categories;
+  protected readonly categories = Object.keys(this.labels) as EventCategory[];
+  protected toggle(category: EventCategory) {
+    this.preferences.toggle(category);
+    if (this.groups().some((g) => g.id === 'personal')) this.selected.set('personal');
+  }
   private readonly favorites = inject(FavoritesRepository);
-  protected readonly groups = computed(() => buildCollections(this.events(), this.favorites.ids()));
+  protected readonly groups = computed(() =>
+    buildCollections(this.events(), this.favorites.ids(), this.preferences.interests()),
+  );
   protected readonly selected = linkedSignal<
     ReturnType<typeof buildCollections>,
     string | undefined

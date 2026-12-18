@@ -1,3 +1,36 @@
+@if (preferences.buyer()) {
+  <details class="mt-5">
+    <summary class="cursor-pointer text-link font-semibold text-sm py-3">
+      Personalizar portada
+      @if (preferences.interests().size) {
+        · {{ preferences.interests().size }}
+      }
+    </summary>
+    <p class="text-sm text-muted">
+      Elige tus intereses. Los combinamos con tus favoritos en «Para ti» cuando haya entradas
+      disponibles.
+    </p>
+    <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Mis intereses">
+      @for (category of categories; track category) {
+        <button
+          type="button"
+          class="rounded-full px-4 border border-line"
+          [class.bg-base-300]="preferences.interests().has(category)"
+          [attr.aria-pressed]="preferences.interests().has(category)"
+          (click)="toggle(category)"
+        >
+          @if (preferences.interests().has(category)) {
+            <span aria-hidden="true">✓ </span>
+          }
+          {{ labels[category] }}
+        </button>
+      }
+    </div>
+    @if (!preferences.persisted()) {
+      <p role="alert" class="text-warning">Los cambios solo se guardaron en esta sesión.</p>
+    }
+  </details>
+}
 @if (picks().length) {
   <section aria-label="Colecciones de eventos">
     <div class="choices" role="group" aria-label="Elegir colección">

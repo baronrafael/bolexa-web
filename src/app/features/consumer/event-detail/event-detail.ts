@@ -1,3 +1,4 @@
+import { similarEvents } from '../home/collections';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { SeatHoldService } from '../seat-hold';
@@ -14,6 +15,7 @@ import {
   effect,
   inject,
   signal,
+  resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
@@ -28,6 +30,7 @@ import { EventsRepository } from '../../../data-access/repositories/events-repos
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
+  EventCard,
   EmptyState,
   LoadingState,
   OrderSummary,
@@ -39,6 +42,7 @@ import {
   selector: 'app-event-detail',
   providers: [SeatHoldService],
   imports: [
+    EventCard,
     HoldStatus,
     SeatGrid,
     ZoneMap,
@@ -83,6 +87,11 @@ export class EventDetail {
   protected readonly labels = appLabels;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
+  private readonly catalog = resource({ loader: () => this.eventsRepository.listEvents() });
+  protected readonly related = computed(() => {
+    const event = this.eventDetail();
+    return event && this.catalog.hasValue() ? similarEvents(event, this.catalog.value()) : [];
+  });
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
   protected readonly feePercent = PLATFORM_FEE_RATE * 100;
   protected readonly cover = computed(() =>
