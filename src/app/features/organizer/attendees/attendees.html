@@ -117,10 +117,18 @@
             @for (attendee of filteredAttendees(); track attendee.ticket.id) {
               <tr class="border-white/10 hover:bg-white/[0.03]">
                 <td>
-                  <p class="font-bold text-white">{{ attendee.ticket.holderName }}</p>
+                  <p class="font-bold text-white">
+                    {{ attendee.ticket.holderName }}
+                    @if (attendee.ticket.userId !== attendee.order.userId) {
+                      <span class="text-link text-xs">Transferida</span>
+                    }
+                  </p>
                   <p class="text-sm text-slate-400">{{ attendee.ticket.holderEmail }}</p>
                 </td>
-                <td class="font-bold text-white">{{ attendee.ticketType.name }}</td>
+                <td class="font-bold text-white">
+                  {{ attendee.ticketType.name
+                  }}{{ attendee.ticket.seat ? ' · ' + attendee.ticket.seat : '' }}
+                </td>
                 <td><app-status-badge [status]="attendee.ticket.status" /></td>
                 <td class="text-slate-300">{{ checkInLabel(attendee) }}</td>
                 <td class="break-all text-slate-300">

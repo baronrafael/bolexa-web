@@ -1,3 +1,5 @@
+import { Transfers } from '../../../data-access/repositories/transfers';
+import { TicketInvitations } from '../ticket-invitations';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,13 +23,14 @@ import { EmptyState, LoadingState, QrTicketCard } from '../../../shared/ui';
 
 @Component({
   selector: 'app-ticket-detail',
-  imports: [EmptyState, LoadingState, QrTicketCard, RouterLink],
+  imports: [TicketInvitations, EmptyState, LoadingState, QrTicketCard, RouterLink],
   templateUrl: './ticket-detail.html',
   styleUrl: './ticket-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketDetail {
   private readonly route = inject(ActivatedRoute);
+  protected readonly transfers = inject(Transfers);
   private readonly auth = inject(MockAuth);
   private readonly ticketsRepository = inject(TicketsRepository);
   private readonly routeParams = toSignal(this.route.paramMap);

@@ -8,11 +8,15 @@
     class="btn btn-sm border-white/10 bg-white/[0.04] text-slate-100 hover:bg-white/[0.08]"
     type="button"
     aria-haspopup="menu"
+    [attr.title]="auth.currentUser().name"
     [attr.aria-expanded]="isOpen()"
     (click)="toggleMenu()"
   >
     <span class="hidden sm:inline">{{ labels.auth.areaSwitcherPrefix }}:</span>
-    <span class="font-bold">{{ roleLabel(auth.currentUser().role) }}</span>
+    <span class="font-bold"
+      >{{ roleLabel(auth.currentUser().role) }}
+      <span class="sr-only">{{ auth.currentUser().name }}</span></span
+    >
   </button>
 
   @if (isOpen()) {
@@ -31,7 +35,12 @@
             (click)="switchUser(user.id)"
           >
             <span class="min-w-0 [overflow-wrap:anywhere]">
-              <span class="block font-semibold">{{ user.name }}</span>
+              <span class="block font-semibold"
+                >{{ user.name }}
+                @if (transfers.hasIncoming(user.id)) {
+                  <span class="text-link"> · Invitación</span>
+                }
+              </span>
               <span class="text-xs text-slate-400"
                 >{{ roleLabel(user.role) }} · {{ user.email }}</span
               >

@@ -1,8 +1,18 @@
-import { MockDatabaseState } from '../models';
+import { MockDatabaseState, User } from '../models';
 
 const createdAt = '2026-01-15T12:00:00.000Z';
 const updatedAt = createdAt;
 
+export function guestBuyer(): User {
+  return {
+    id: 'user-lucia',
+    name: 'Lucía Rojas',
+    email: 'lucia.rojas@example.com',
+    role: 'consumer',
+    createdAt,
+    updatedAt,
+  };
+}
 export function createInitialMockDatabase(): MockDatabaseState {
   const state: MockDatabaseState = {
     users: [
@@ -42,6 +52,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         createdAt,
         updatedAt,
       },
+      guestBuyer(),
     ],
     organizers: [
       {

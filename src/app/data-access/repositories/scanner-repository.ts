@@ -95,6 +95,7 @@ export class ScannerRepository {
         return;
       }
 
+      delete ticket.invitation;
       ticket.status = 'used';
       ticket.checkedInAt = now;
       ticket.updatedAt = now;

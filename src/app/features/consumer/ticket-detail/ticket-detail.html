@@ -58,15 +58,20 @@
       [typeName]="item.ticketTypeName"
       [state]="state()"
     />
+    @if (state() === 'valid') {
+      <app-ticket-invitations [ticket]="item.ticket" />
+    }
     <details class="mt-4 text-sm">
-      <summary class="cursor-pointer py-3 text-link font-semibold">Datos de la compra</summary>
+      <summary class="cursor-pointer py-3 text-link font-semibold">Datos de la entrada</summary>
       <p class="break-all text-muted">{{ item.ticket.holderEmail }}</p>
       <p class="break-all my-2">Entrada · {{ item.ticket.id }}</p>
-      <a
-        class="inline-flex min-h-11 items-center text-link"
-        [routerLink]="['/checkout', item.ticket.eventId, 'confirmation', item.ticket.orderId]"
-        >Ver orden →</a
-      >
+      @if (transfers.ownsOrder(item.ticket)) {
+        <a
+          class="inline-flex min-h-11 items-center text-link"
+          [routerLink]="['/checkout', item.ticket.eventId, 'confirmation', item.ticket.orderId]"
+          >Ver orden →</a
+        >
+      }
     </details>
   } @else if (notFound()) {
     <app-empty-state

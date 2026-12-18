@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, signal } from '@angular/core';
 import { MockDatabaseState } from '../models';
-import { createInitialMockDatabase, refreshDemoDates } from './mock-data';
+import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-data';
 import { clone } from './mock-helpers';
 
 @Injectable({
@@ -75,6 +75,9 @@ export class MockDatabase {
 
       if (!rawState) return null;
       const state = JSON.parse(rawState) as MockDatabaseState;
+      const guest = guestBuyer();
+      if (!state.users.some((u) => u.id === guest.id || u.email.toLowerCase() === guest.email))
+        state.users.push(guest);
       // Older demos displayed this layout directly in the event page.
       const festival = state.events.find(
         (e) => e.id === 'event-caracas-music-fest' && e.venueId === 'venue-terraza-ccct',

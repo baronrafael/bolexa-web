@@ -146,6 +146,7 @@ export interface Order {
 }
 
 export interface Ticket {
+  invitation?: { id: string; recipientId: string };
   seat?: string;
   id: string;
   orderId: string;

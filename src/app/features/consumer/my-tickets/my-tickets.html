@@ -1,5 +1,6 @@
 <main class="mx-auto max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:pt-12">
   <h1 class="page-title">{{ labels.myTickets.title }}</h1>
+  <app-ticket-invitations />
   @if (loading()) {
     <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="3" />
   } @else if (errorMessage()) {
@@ -84,7 +85,12 @@
                 <span class="ordinal numeric">{{ $index + 1 }}</span>
                 <div class="min-w-0">
                   <p class="font-bold">{{ row.ticketTypeName ?? 'Entrada' }}</p>
-                  <p class="text-muted text-sm">{{ row.ticket.holderName }}</p>
+                  <p class="text-muted text-sm">
+                    {{ row.ticket.holderName }}
+                    @if (row.ticket.invitation) {
+                      <span class="text-link"> · Invitación pendiente</span>
+                    }
+                  </p>
                 </div>
                 <app-status-badge [status]="row.state" [label]="states[row.state]" />
                 <span class="action">

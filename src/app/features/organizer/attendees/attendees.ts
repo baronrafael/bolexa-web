@@ -95,7 +95,7 @@ export class Attendees {
       )
         return false;
       const searchable = normalizeSearch(
-        `${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.id} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
+        `${attendee.ticket.seat ?? ''} ${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.id} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
       );
 
       return searchable.includes(query);

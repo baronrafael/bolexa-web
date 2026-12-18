@@ -64,17 +64,24 @@
         @if (isPaid()) {
           <div class="mt-6 grid gap-3">
             @for (ticket of tickets(); track ticket.id) {
-              <a
-                class="panel flex flex-wrap items-center justify-between gap-2 p-4 hover:border-primary"
-                [routerLink]="['/my-tickets', ticket.id]"
-              >
-                <span class="font-semibold"
-                  >{{ ticketTypeName(ticket.ticketTypeId)
-                  }}{{ ticket.seat ? ' · Butaca ' + ticket.seat : '' }} · {{ $index + 1 }} de
-                  {{ tickets().length }}</span
+              @if (ticket.userId !== currentOrder.userId) {
+                <p class="panel p-4 text-muted">
+                  {{ ticketTypeName(ticket.ticketTypeId)
+                  }}{{ ticket.seat ? ' · ' + ticket.seat : '' }} · Entrada transferida
+                </p>
+              } @else {
+                <a
+                  class="panel flex flex-wrap items-center justify-between gap-2 p-4 hover:border-primary"
+                  [routerLink]="['/my-tickets', ticket.id]"
                 >
-                <span class="text-link text-sm font-semibold">Ver entrada QR →</span>
-              </a>
+                  <span class="font-semibold"
+                    >{{ ticketTypeName(ticket.ticketTypeId)
+                    }}{{ ticket.seat ? ' · Butaca ' + ticket.seat : '' }} · {{ $index + 1 }} de
+                    {{ tickets().length }}</span
+                  >
+                  <span class="text-link text-sm font-semibold">Ver entrada QR →</span>
+                </a>
+              }
             } @empty {
               <p>{{ labels.confirmation.noTickets }}</p>
             }

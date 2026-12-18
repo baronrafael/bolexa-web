@@ -1,3 +1,4 @@
+import { Transfers } from '../../../data-access/repositories/transfers';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -93,6 +94,7 @@ export class DemoRoleSwitcher {
     this.isOpen.set(false);
   }
 
+  protected readonly transfers = inject(Transfers);
   protected switchUser(userId: string): void {
     const user = this.auth.demoUsers().find((candidate) => candidate.id === userId);
 
@@ -101,6 +103,10 @@ export class DemoRoleSwitcher {
     }
 
     this.closeMenu();
-    void this.navigation.go(userId, this.auth.defaultRouteForRole(user.role));
+    const inbox = user.role === 'consumer' && this.transfers.hasIncoming(userId);
+    void this.navigation.go(
+      userId,
+      inbox ? '/my-tickets' : this.auth.defaultRouteForRole(user.role),
+    );
   }
 }
