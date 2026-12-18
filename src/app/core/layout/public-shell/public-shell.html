@@ -1,6 +1,6 @@
 <div [class.with-dock]="dock()" class="min-h-screen bg-base-100 text-base-content">
   <header
-    class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-2 border-b border-white/10 px-4 sm:px-8 lg:gap-x-6"
+    class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-2 max-[360px]:gap-x-0 max-[360px]:px-2 border-b border-white/10 px-4 sm:px-8 lg:gap-x-6"
   >
     <a
       class="brand-link my-3 lg:my-5"
@@ -51,7 +51,36 @@
       }
     </nav>
 
-    <div class="flex items-center gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1.5 max-[360px]:gap-0.5 sm:gap-2">
+      @if (auth.hasRole('consumer')) {
+        <a
+          routerLink="/notifications"
+          routerLinkActive="text-link"
+          ariaCurrentWhenActive="page"
+          [attr.aria-label]="'Notificaciones · ' + inbox.unread() + ' sin leer'"
+          class="relative inline-flex items-center justify-center size-11 rounded-full hover:bg-base-300"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8Zm4 11a2.5 2.5 0 0 0 4 0" />
+          </svg>
+          @if (inbox.unread()) {
+            <span
+              class="absolute top-0 right-0 bg-primary text-primary-content rounded-full px-1 min-w-4 text-center text-[11px] font-bold"
+              >{{ inbox.unread() > 99 ? '99+' : inbox.unread() }}</span
+            >
+          }
+        </a>
+      }
       <app-demo-controls />
       <app-demo-role-switcher />
       @if (auth.hasRole('organizer')) {

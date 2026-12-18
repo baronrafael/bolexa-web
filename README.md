@@ -23,7 +23,7 @@ npm run format:check
 
 Use the role switcher in the header.
 
-- Consumer: `Andrea Perez`
+- Consumers include `Andrea Perez` and `Lucía Rojas`
 - Organizer: `Producciones Avila`
 - Scanner: `Carlos Entrada`
 
@@ -35,7 +35,8 @@ Organizer and scanner routes are protected by demo role guards. Switch roles bef
 - `/events` event list
 - `/events/caracas-music-fest` event detail
 - `/checkout/event-caracas-music-fest` checkout
-- `/my-tickets` consumer tickets
+- `/my-tickets` consumer tickets, invitations, calendar downloads and directions
+- `/notifications` buyer notifications and unread filter
 - `/organizer/dashboard` organizer dashboard
 - `/organizer/events` organizer events
 - `/scan/events` scanner event selector
@@ -51,6 +52,16 @@ Use the `Demo` dropdown in the app header to keep the walkthrough deterministic.
 4. Open `Scanner con QR` or copy `BLX-CMF-GEN-1001` from the demo dropdown.
 5. Validate the QR, then mark entry to show duplicate-prevention behavior.
 6. Open `Dashboard` to review organizer metrics.
+
+## Buyer notifications
+
+1. As Andrea, open the bell and mark all notifications as read.
+2. Open an active ticket in Mis entradas and invite Lucía.
+3. Switch to Lucía and open the bell. Follow Responder to accept the invitation in Mis entradas.
+4. Switch back to Andrea. The bell shows the response. Only Andrea sees the original order.
+5. As the organizer, change the start time for the same event and save. Each current holder receives one update, even if they hold several tickets.
+
+The inbox shows the latest payment status per order, pending invitations, responses and event updates. Read state belongs to each demo profile in this browser. Resetting the demo clears these changes. No email or push notification is sent.
 
 ## Mock Data
 

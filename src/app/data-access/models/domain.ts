@@ -260,7 +260,18 @@ export interface SeatHold {
   expires: number;
   seats: Partial<Record<string, string[]>>;
 }
+export interface BuyerUpdate {
+  id: string;
+  userId: string;
+  eventId: string;
+  createdAt: string;
+  title: string;
+  message: string;
+}
+
 export interface MockDatabaseState {
+  buyerUpdates?: BuyerUpdate[];
+  readNotices?: Record<string, string[]>;
   seatHolds?: SeatHold[];
   users: User[];
   organizers: Organizer[];

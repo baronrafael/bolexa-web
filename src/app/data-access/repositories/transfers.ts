@@ -35,6 +35,7 @@ export class Transfers {
         {
           id: t.id,
           invite: t.invitation.id,
+          createdAt: t.updatedAt,
           title: event.title,
           date: event.startsAt,
           sender: state.users.find((u) => u.id === t.userId)?.name,
@@ -67,6 +68,7 @@ export class Transfers {
   }
   respond(ticketId: string, invitationId: string, action: 'accept' | 'decline' | 'cancel') {
     this.change(ticketId, (ticket, state, actor) => {
+      const senderId = ticket.userId;
       const invitation = ticket.invitation;
       if (
         !invitation ||
@@ -80,6 +82,19 @@ export class Transfers {
         ticket.holderName = recipient.name;
         ticket.holderEmail = recipient.email;
         ticket.qrCode = 'BLX-' + crypto.randomUUID().toUpperCase();
+      }
+      if (action !== 'cancel') {
+        (state.buyerUpdates ??= []).push({
+          id: invitation.id,
+          userId: senderId,
+          eventId: ticket.eventId,
+          createdAt: new Date().toISOString(),
+          title: action === 'accept' ? 'Invitación aceptada' : 'Invitación rechazada',
+          message:
+            action === 'accept'
+              ? 'La entrada cambió de titular. Tu QR anterior ya no funciona.'
+              : 'La entrada sigue en tu cuenta.',
+        });
       }
       delete ticket.invitation;
     });

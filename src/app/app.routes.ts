@@ -95,6 +95,14 @@ export const routes: Routes = [
           import('./features/consumer/confirmation/confirmation').then((m) => m.Confirmation),
       },
       {
+        path: 'notifications',
+        title: 'Notificaciones | Bolexa',
+        canMatch: [demoRoleGuard],
+        data: { requiredRole: 'consumer' },
+        loadComponent: () =>
+          import('./features/consumer/notifications').then((m) => m.NotificationCenter),
+      },
+      {
         path: 'favorites',
         title: routeMetadata.favorites.title,
         canMatch: [demoRoleGuard],

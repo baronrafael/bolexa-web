@@ -1,3 +1,4 @@
+import { notifyEventChanges } from '../event-updates';
 import { eventErrors, inventoryError, TicketDraft } from '../event-rules';
 import { fulfillOrder, isOnSale } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
@@ -205,8 +206,10 @@ export class OrganizerRepository {
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       };
-      if (previous) Object.assign(previous, event);
-      else state.events.push(event);
+      if (previous) {
+        notifyEventChanges(state, previous, event);
+        Object.assign(previous, event);
+      } else state.events.push(event);
       for (const tier of updated) {
         const current = existing.find((t) => t.id === tier.id);
         if (current) Object.assign(current, tier);

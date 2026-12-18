@@ -1,3 +1,4 @@
+import { Notifications } from '../../../data-access/repositories/notifications';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
@@ -22,6 +23,7 @@ import { DemoControls } from '../../demo/demo-controls/demo-controls';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicShell {
+  protected readonly inbox = inject(Notifications);
   protected readonly labels = appLabels;
   protected readonly auth = inject(MockAuth);
 

@@ -1,0 +1,90 @@
+<main class="mx-auto max-w-3xl px-4 pt-8 pb-16 sm:px-8 lg:pt-12">
+  <h1 class="page-title">Notificaciones</h1>
+  <div class="flex items-center justify-between flex-wrap gap-x-4 mt-5 mb-4">
+    <div class="flex gap-1 rounded-full bg-base-200 p-1">
+      @for (unread of [false, true]; track unread) {
+        <button
+          type="button"
+          class="btn rounded-full min-h-11"
+          [class.btn-primary]="onlyUnread() === unread"
+          [class.btn-ghost]="onlyUnread() !== unread"
+          [attr.aria-pressed]="onlyUnread() === unread"
+          (click)="onlyUnread.set(unread)"
+        >
+          {{ unread ? 'Sin leer · ' + inbox.unread() : 'Todas' }}
+        </button>
+      }
+    </div>
+    @if (inbox.unread()) {
+      <button
+        type="button"
+        class="text-link min-h-11 text-sm font-semibold hover:underline"
+        (click)="inbox.markRead()"
+      >
+        Marcar todas como leídas
+      </button>
+    }
+  </div>
+  <p class="sr-only" role="status">{{ inbox.unread() }} notificaciones sin leer</p>
+  @if (!inbox.persisted()) {
+    <p role="alert" class="text-warning mb-3">Los cambios solo se guardaron en esta sesión.</p>
+  }
+  <div class="panel overflow-hidden divide-y divide-line">
+    @for (item of visible(); track item.id) {
+      <article
+        class="relative px-5 pt-5 pb-3 sm:px-7 [overflow-wrap:anywhere]"
+        [class]="item.read ? '' : 'bg-primary/5'"
+      >
+        <div class="flex items-center justify-between flex-wrap gap-x-4 gap-y-1 text-sm">
+          <h2 class="flex items-center gap-2 font-semibold" [class.text-link]="!item.read">
+            @if (!item.read) {
+              <span class="size-2 rounded-full bg-primary"></span
+              ><span class="sr-only">Sin leer · </span>
+            }
+            {{ item.title }}
+          </h2>
+          <time class="text-muted text-xs" [attr.datetime]="item.date">{{ date(item.date) }}</time>
+        </div>
+        <p class="text-lg font-bold mt-2">{{ item.event }}</p>
+        <p class="text-sm text-muted mt-1">{{ item.message }}</p>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 mt-1 text-sm">
+          <a
+            class="inline-flex items-center min-h-11 font-semibold text-link hover:underline"
+            [routerLink]="item.link"
+            (click)="inbox.markRead(item.id)"
+            >{{ item.action }} <span class="sr-only"> · {{ item.event }}</span> →</a
+          >
+          @if (!item.read) {
+            <button
+              type="button"
+              class="min-h-11 text-muted hover:text-base-content"
+              (click)="inbox.markRead(item.id)"
+            >
+              Marcar como leída<span class="sr-only"> · {{ item.title }} · {{ item.event }}</span>
+            </button>
+          }
+        </div>
+      </article>
+    } @empty {
+      <div class="text-center px-4 py-12">
+        <h2 class="text-xl font-bold">
+          {{ onlyUnread() ? 'Estás al día' : 'Aún no tienes notificaciones' }}
+        </h2>
+        <p class="mt-2 text-sm text-muted">
+          {{
+            onlyUnread()
+              ? 'No quedan avisos sin leer.'
+              : 'Aquí verás pagos, invitaciones y cambios en tus eventos.'
+          }}
+        </p>
+        @if (onlyUnread()) {
+          <button type="button" class="btn btn-outline mt-5" (click)="onlyUnread.set(false)">
+            Ver todas
+          </button>
+        } @else {
+          <a class="btn btn-primary mt-5" routerLink="/events">Explorar eventos</a>
+        }
+      </div>
+    }
+  </div>
+</main>
