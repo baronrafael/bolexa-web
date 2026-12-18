@@ -164,10 +164,16 @@ export class EventDetail {
 
     return eventDetail
       ? formatDateEsVe(eventDetail.event.startsAt, {
-          dateStyle: 'full',
-          timeStyle: 'short',
+          weekday: 'short',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
         })
       : '';
+  });
+  protected readonly eventTime = computed(() => {
+    const startsAt = this.eventDetail()?.event.startsAt;
+    return startsAt ? formatDateEsVe(startsAt, { hour: 'numeric', minute: '2-digit' }) : '';
   });
   protected readonly categoryLabel = computed(() => {
     const category = this.eventDetail()?.event.category;

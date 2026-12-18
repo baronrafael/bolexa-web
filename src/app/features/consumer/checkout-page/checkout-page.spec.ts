@@ -41,6 +41,18 @@ describe('CheckoutPage validation', () => {
     TestBed.inject(MockAuth).switchRole('consumer');
   });
 
+  it('updates the mobile total and included fee after editing the selection', async () => {
+    const { fixture } = await setupCheckout();
+    const page: HTMLElement = fixture.nativeElement;
+    const preview = () => page.querySelector('.price-preview')!.textContent;
+    expect(preview()).toContain('10,80');
+    expect(preview()).toContain('0,80');
+    page.querySelector<HTMLButtonElement>('button[aria-label="Agregar entrada General"]')!.click();
+    await fixture.whenStable();
+    expect(preview()).toContain('21,60');
+    expect(preview()).toContain('1,60');
+    expect(page.querySelector('button[type=submit]')!.textContent).toContain('21,60');
+  });
   it('blocks submission when buyer email is invalid', async () => {
     const { fixture, checkoutRepository } = await setupCheckout();
     const emailInput = fixture.nativeElement.querySelector(

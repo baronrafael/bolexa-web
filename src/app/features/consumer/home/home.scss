@@ -44,6 +44,7 @@ h1 {
   line-height: 1.01;
   margin: 1.15rem 0 1.35rem;
   max-width: 12ch;
+  overflow-wrap: anywhere;
 }
 .meta {
   display: grid;
@@ -103,11 +104,11 @@ svg {
 @media (max-width: 48rem) {
   .spotlight {
     align-items: flex-end;
-    min-height: 27rem;
+    min-height: clamp(22rem, 51svh, 26rem);
   }
   .copy {
     width: 100%;
-    padding: 8rem 1.25rem 1.5rem;
+    padding: clamp(5rem, 15svh, 9rem) 1rem 1.5rem;
   }
   .cover {
     object-position: 60% center;
@@ -217,12 +218,6 @@ svg {
 @media (max-width: 48rem) {
   .posters {
     display: none;
-  }
-  .spotlight {
-    min-height: 26rem;
-  }
-  .copy {
-    padding-top: 9rem;
   }
   .controls {
     gap: 0.5rem;
