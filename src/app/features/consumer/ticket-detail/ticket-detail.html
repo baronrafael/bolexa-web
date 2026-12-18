@@ -59,6 +59,9 @@
       [state]="state()"
     />
     @if (state() === 'valid') {
+      @if (item.eventDetail; as detail) {
+        <div class="panel mt-4"><app-event-plan [detail]="detail" /></div>
+      }
       <app-ticket-invitations [ticket]="item.ticket" />
     }
     <details class="mt-4 text-sm">

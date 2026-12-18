@@ -69,7 +69,7 @@
                 <h2 class="my-2 text-xl sm:text-3xl font-bold leading-tight">
                   {{ group.detail?.event?.title ?? labels.myTickets.eventFallback }}
                 </h2>
-                @if (group.detail; as detail) {
+                @if (tab() === 'historial' && group.detail; as detail) {
                   <p class="text-sm text-muted">
                     {{ detail.venue.name }} · {{ detail.venue.city }}
                   </p>
@@ -113,6 +113,9 @@
                   }
                 </span>
               </a>
+            }
+            @if (tab() === 'activas' && group.detail; as detail) {
+              <app-event-plan [detail]="detail" />
             }
           </article>
         } @empty {

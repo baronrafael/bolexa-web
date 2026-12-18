@@ -1,3 +1,4 @@
+import { EventPlan } from '../event-plan';
 import { TicketInvitations } from '../ticket-invitations';
 import {
   ChangeDetectionStrategy,
@@ -25,7 +26,15 @@ import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shar
 
 @Component({
   selector: 'app-my-tickets',
-  imports: [TicketInvitations, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
+  imports: [
+    EventPlan,
+    TicketInvitations,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    RouterLink,
+    StatusBadge,
+  ],
   templateUrl: './my-tickets.html',
   styleUrl: './my-tickets.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,3 +1,4 @@
+import { EventPlan } from '../event-plan';
 import { Transfers } from '../../../data-access/repositories/transfers';
 import { TicketInvitations } from '../ticket-invitations';
 import {
@@ -23,7 +24,7 @@ import { EmptyState, LoadingState, QrTicketCard } from '../../../shared/ui';
 
 @Component({
   selector: 'app-ticket-detail',
-  imports: [TicketInvitations, EmptyState, LoadingState, QrTicketCard, RouterLink],
+  imports: [EventPlan, TicketInvitations, EmptyState, LoadingState, QrTicketCard, RouterLink],
   templateUrl: './ticket-detail.html',
   styleUrl: './ticket-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

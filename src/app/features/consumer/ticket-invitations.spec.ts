@@ -49,6 +49,7 @@ it('accepts an invitation from the wallet without exposing the purchase to the g
   await see('Ver mi entrada');
   await harness.navigateByUrl(detail);
   await see('Datos de la entrada');
+  expect(page().textContent).toContain('Cómo llegar');
   expect(page().textContent).not.toContain('Ver orden');
   await harness.navigateByUrl(receipt);
   await vi.waitFor(
