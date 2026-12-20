@@ -39,10 +39,28 @@ describe('Organizer navigation', () => {
     });
     TestBed.inject(MockAuth).switchRole('organizer');
     TestBed.inject(MockDatabase).update((state) => {
+      for (const order of state.orders)
+        order.createdAt = new Date(Date.now() - 40 * 86400000).toISOString();
       state.orders.push({ ...state.orders[0], id: 'review-test', status: 'manual_review' });
     });
     harness = await RouterTestingHarness.create('/organizer/dashboard');
     await ready('.metrics');
+  });
+  it('opens paid orders for the ranked event and filters the period independently', async () => {
+    const row = page().querySelector<HTMLAnchorElement>('.sale')!;
+    expect(row.textContent).toContain('Caracas Music Fest');
+    expect(row.textContent).toContain('3 entradas');
+    expect(row.textContent).toContain('145,00');
+    row.click();
+    await ready('app-organizer-order-list-item');
+    expect(page().querySelectorAll('app-organizer-order-list-item')).toHaveLength(2);
+    const range = page().querySelector<HTMLSelectElement>(
+      'select[aria-label="Fecha de creación de la orden"]',
+    )!;
+    range.value = '7';
+    range.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(page().querySelectorAll('app-organizer-order-list-item')).toHaveLength(0);
   });
   it('counts all events, expands the preview and opens only pending reviews', async () => {
     expect(page().querySelectorAll('.event-row')).toHaveLength(4);

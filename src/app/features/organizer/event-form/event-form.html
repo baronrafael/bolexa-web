@@ -77,17 +77,16 @@
     @if (current(); as existing) {
       <span class="text-sm text-link">{{ published() ? 'Publicado' : 'Borrador' }}</span>
     }
-    <a
-      href="#preview"
-      class="lg:hidden text-link text-sm font-semibold"
-      (click)="$event.preventDefault(); preview.scrollIntoView({ block: 'start' })"
-      >Vista previa ↓</a
-    >
   </header>
+  <nav class="editor-jumps" aria-label="Secciones del editor">
+    @for (section of sections; track section.id) {
+      <button type="button" (click)="jump(section.id)">{{ section.label }}</button>
+    }
+  </nav>
   <form novalidate (submit)="$event.preventDefault(); review(confirm)" [attr.aria-busy]="saving()">
     <fieldset class="min-w-0" [disabled]="saving()">
       <section>
-        <h2>Información del evento</h2>
+        <h2 id="basics" tabindex="-1">Información del evento</h2>
         <label class="form-control"
           ><span class="label-text">Título</span>
           <input
@@ -154,7 +153,7 @@
         </label>
       </section>
       <section>
-        <h2>Lugar y horario</h2>
+        <h2 id="schedule" tabindex="-1">Lugar y horario</h2>
         <label class="form-control"
           ><span class="label-text">Lugar</span>
           <select
@@ -217,7 +216,7 @@
         }
       </section>
       <section>
-        <h2>Entradas</h2>
+        <h2 id="inventory" tabindex="-1">Entradas</h2>
         <label class="form-control"
           ><span class="label-text">Moneda del evento</span>
           <select class="select" #unit [disabled]="locked()" (change)="setCurrency(unit.value)">
@@ -412,7 +411,7 @@
         }
       </section>
     </fieldset>
-    <aside #preview id="preview" class="panel">
+    <aside id="preview" tabindex="-1" class="panel">
       <h2>Vista previa</h2>
       <div class="poster">
         @if (cover(); as src) {

@@ -107,10 +107,22 @@
         </label>
       </div>
       <div class="mt-4 flex flex-wrap items-center gap-3">
-        <span role="status" class="mr-auto text-sm text-muted"
+        <select
+          #range
+          class="select w-full sm:w-auto min-h-11"
+          aria-label="Fecha de creación de la orden"
+          [value]="period()"
+          (change)="period.set(parsePeriod(range.value))"
+        >
+          @for (option of periods; track option.id) {
+            <option [value]="option.id" [selected]="option.id === period()">
+              {{ option.label }}
+            </option>
+          }</select
+        ><span role="status" class="mr-auto text-sm text-muted"
           >{{ filteredOrders().length }} de {{ orders().length }} órdenes</span
         >
-        @if (searchQuery() || statusFilter() || paymentMethodFilter()) {
+        @if (period() !== 'all' || searchQuery() || statusFilter() || paymentMethodFilter()) {
           <button class="btn btn-ghost" (click)="clearFilters()">Limpiar filtros</button>
         }
         <app-csv-export [rows]="csvRows()" [filename]="'ordenes-' + eventId()" />

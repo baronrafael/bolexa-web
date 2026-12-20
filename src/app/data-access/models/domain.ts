@@ -230,7 +230,15 @@ export interface Attendee {
   user: User;
 }
 
+export interface PaidSale {
+  eventId: string;
+  createdAt: string;
+  currency: Currency;
+  subtotal: number;
+  quantity: number;
+}
 export interface OrganizerDashboardSummary {
+  sales: PaidSale[];
   revenueByCurrency: Partial<Record<Currency, number>>;
   ticketsSold: number;
   checkIns: number;

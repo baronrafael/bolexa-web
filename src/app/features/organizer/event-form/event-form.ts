@@ -249,6 +249,17 @@ export class EventForm {
   protected removeTier(index: number) {
     if (!this.types()[index]?.id) this.types.update((types) => types.filter((_, i) => i !== index));
   }
+  protected readonly sections = [
+    { id: 'basics', label: 'Datos' },
+    { id: 'schedule', label: 'Horario' },
+    { id: 'inventory', label: 'Entradas' },
+    { id: 'preview', label: 'Vista previa' },
+  ];
+  protected jump(id: string) {
+    const target = this.host.nativeElement.querySelector<HTMLElement>('#' + id);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: 'start' });
+  }
   private focus(selector: string) {
     afterNextRender(
       () => {

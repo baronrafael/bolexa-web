@@ -1,3 +1,4 @@
+import { periods, parsePeriod, Period, salesBreakdown } from '../sales-window';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +30,12 @@ export class Dashboard {
   private readonly organizerRepository = inject(OrganizerRepository);
   private readonly pageState = createAsyncPageState();
 
+  protected readonly periods = periods;
+  protected readonly period = signal<Period>('all');
+  protected readonly parsePeriod = parsePeriod;
+  protected readonly breakdown = computed(() =>
+    salesBreakdown(this.summary()?.sales ?? [], this.period()),
+  );
   protected readonly labels = appLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;

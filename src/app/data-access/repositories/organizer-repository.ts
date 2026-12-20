@@ -76,6 +76,9 @@ export class OrganizerRepository {
     const state = this.database.snapshot();
     const orders = state.orders.filter((order) => eventIds.has(order.eventId));
     const paidOrders = orders.filter((order) => order.status === 'paid');
+    const quantities = new Map<string, number>();
+    for (const item of state.orderItems)
+      quantities.set(item.orderId, (quantities.get(item.orderId) ?? 0) + item.quantity);
     const reviewCounts = new Map<string, number>();
     for (const order of orders)
       if (order.status === 'manual_review')
@@ -85,6 +88,13 @@ export class OrganizerRepository {
     );
 
     return clone({
+      sales: paidOrders.map(({ id, eventId, currency, subtotal, createdAt }) => ({
+        eventId,
+        currency,
+        subtotal,
+        createdAt,
+        quantity: quantities.get(id) ?? 0,
+      })),
       revenueByCurrency: paidOrders.reduce<Partial<Record<Currency, number>>>((totals, order) => {
         totals[order.currency] = (totals[order.currency] ?? 0) + order.subtotal;
         return totals;

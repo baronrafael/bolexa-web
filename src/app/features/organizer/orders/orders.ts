@@ -1,3 +1,4 @@
+import { periods, parsePeriod, Period, salesWindow } from '../sales-window';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -63,6 +64,10 @@ export class Orders {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
+  protected readonly periods = periods;
+  protected readonly period = signal<Period>('all');
+  protected readonly parsePeriod = parsePeriod;
+
   protected readonly labels = appLabels;
   protected readonly orderStatuses: OrderStatus[] = [
     'pending',
@@ -96,6 +101,7 @@ export class Orders {
     () => this.orders().filter((entry) => entry.order.status === 'manual_review').length,
   );
   protected readonly filteredOrders = computed(() => {
+    const included = salesWindow(this.period());
     const query = normalizeSearch(this.searchQuery());
     const status = this.statusFilter();
     const paymentMethod = this.paymentMethodFilter();
@@ -106,6 +112,7 @@ export class Orders {
       );
 
       return (
+        included(entry.order.createdAt) &&
         (!query || searchable.includes(query)) &&
         (!status || entry.order.status === status) &&
         (!paymentMethod || entry.order.paymentMethod === paymentMethod)
@@ -149,6 +156,7 @@ export class Orders {
     }),
   ]);
   protected clearFilters(): void {
+    this.period.set('all');
     this.searchQuery.set('');
     this.statusFilter.set('');
     this.paymentMethodFilter.set('');
@@ -178,6 +186,7 @@ export class Orders {
       const dialog = this.dialog().nativeElement;
       if (dialog.open) dialog.close();
       this.decision.set(null);
+      this.period.set(parsePeriod(this.params()?.get('period')));
       this.searchQuery.set(this.params()?.get('order') ?? '');
       this.updateStatusFilter(this.params()?.get('status') ?? '');
       this.paymentMethodFilter.set('');

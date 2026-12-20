@@ -183,3 +183,15 @@ progress::-webkit-progress-value {
     font-size: 1.55rem;
   }
 }
+
+.sale {
+  display: block;
+  padding-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.sale:hover {
+  text-decoration: none;
+}
+.sale:hover .text-link {
+  text-decoration: underline;
+}
