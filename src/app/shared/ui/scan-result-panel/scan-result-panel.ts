@@ -29,13 +29,15 @@ export class ScanResultPanel {
   protected readonly panelClass = computed(() => {
     const status = this.result()?.status ?? 'idle';
 
+    if (status === 'accepted' && !this.result()?.checkedInAt)
+      return 'rounded-2xl border border-primary/50 bg-primary/10 p-5 text-link';
     return `rounded-[1.5rem] border p-6 shadow-2xl ${this.statusClasses[status]}`;
   });
   protected readonly title = computed(() => {
     const status = this.result()?.status;
 
     if (status === 'accepted')
-      return this.result()?.checkedInAt ? 'Ingreso registrado' : 'Entrada válida';
+      return this.result()?.checkedInAt ? 'Ingreso registrado' : 'Entrada válida · Falta confirmar';
     return status ? this.statusLabels[status] : this.labels.idleTitle;
   });
   protected readonly message = computed(() => {

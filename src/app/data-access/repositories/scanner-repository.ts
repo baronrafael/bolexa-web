@@ -36,22 +36,23 @@ export class ScannerRepository {
   async validateTicket(eventId: string, qrCode: string): Promise<ScanResult> {
     await mockDelay(120);
 
+    this.database.refreshFromStorage();
     return this.validateTicketSync(eventId, qrCode);
   }
 
   async listAttendees(eventId: string): Promise<Attendee[]> {
     await mockDelay();
 
-    const state = this.database.snapshot();
-
+    const state = this.database.state();
+    const types = new Map(state.ticketTypes.map((t) => [t.id, t]));
+    const orders = new Map(state.orders.map((o) => [o.id, o]));
+    const users = new Map(state.users.map((u) => [u.id, u]));
     return state.tickets
       .filter((ticket) => ticket.eventId === eventId)
       .map((ticket) => {
-        const ticketType = state.ticketTypes.find(
-          (candidate) => candidate.id === ticket.ticketTypeId,
-        );
-        const order = state.orders.find((candidate) => candidate.id === ticket.orderId);
-        const user = state.users.find((candidate) => candidate.id === ticket.userId);
+        const ticketType = types.get(ticket.ticketTypeId);
+        const order = orders.get(ticket.orderId);
+        const user = users.get(ticket.userId);
 
         if (!ticketType || !order || !user) {
           throw new Error(`Mock scanner attendee ${ticket.id} has invalid relationships.`);
@@ -119,7 +120,7 @@ export class ScannerRepository {
   }
 
   private validateTicketSync(eventId: string, qrCode: string): ScanResult {
-    const state = this.database.snapshot();
+    const state = this.database.state();
     const normalizedQrCode = qrCode.trim().toUpperCase();
     const ticket = state.tickets.find(
       (candidate) => candidate.qrCode.toUpperCase() === normalizedQrCode,

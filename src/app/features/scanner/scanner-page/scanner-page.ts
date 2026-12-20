@@ -99,9 +99,19 @@ export class ScannerPage {
     });
   }
 
-  protected next() {
+  private readonly reader = viewChild(QrReader);
+  protected next(camera = false) {
+    const generation = this.generation;
     this.updateQrCode('');
-    afterNextRender(() => this.codeInput()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(
+      () => {
+        if (generation !== this.generation) return;
+        if (camera) {
+          void this.reader()?.start();
+        } else this.codeInput()?.nativeElement.focus();
+      },
+      { injector: this.injector },
+    );
   }
   protected onScan(value: string) {
     if (this.validating() || this.checkingIn()) return;
@@ -167,7 +177,7 @@ export class ScannerPage {
 
       if (generation !== this.generation) return;
       this.recordResult(result);
-      await this.loadEvent(eventId, false);
+      void this.loadEvent(eventId, false);
     } catch {
       if (generation !== this.generation) return;
       this.feedback.set({
@@ -232,6 +242,15 @@ export class ScannerPage {
       this.eventSummary.set(eventSummary);
     } catch {
       if (this.pageState.isCurrent(requestId)) {
+        if (!showLoading) {
+          this.feedback.set({
+            title: 'Conteo sin actualizar',
+            message:
+              'El resultado de la entrada se conserva. Revisa las estadísticas para ver el total.',
+            tone: 'error',
+          });
+          return;
+        }
         this.eventSummary.set(null);
         this.pageState.setError(requestId, this.labels.scannerPage.errorDescription);
       }

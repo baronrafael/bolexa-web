@@ -623,9 +623,9 @@ export const appLabels = {
     eyebrow: 'Búsqueda manual',
     title: 'Encuentra un asistente',
     description:
-      'Busca por nombre, correo u orden y verifica la entrada antes de registrar el ingreso.',
+      'Combina nombre, correo, orden, zona o butaca. Si hay una sola coincidencia, pulsa Enter para validarla.',
     backToScanner: 'Volver al scanner',
-    searchPlaceholder: 'Nombre, correo, orden o QR',
+    searchPlaceholder: 'Nombre, orden, butaca o QR',
     selectedTitle: 'Asistente seleccionado',
     validateSelected: 'Validar entrada',
     validating: 'Validando...',

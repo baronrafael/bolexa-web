@@ -37,13 +37,14 @@
   </section>
 
   <section class="mt-8 grid gap-6 xl:grid-cols-[1fr_0.8fr] xl:items-start">
-    <div class="grid gap-5">
-      <article #search tabindex="-1" class="panel p-5 scroll-mt-24">
+    <div class="grid gap-5 min-w-0">
+      <fieldset #search [disabled]="checkingIn()" class="panel min-w-0 p-4 scroll-mt-24">
         <app-search-input
-          label="Buscar asistente por nombre, correo, orden o QR"
+          label="Buscar por nombre, correo, orden, zona, butaca o QR"
+          (keydown.enter)="$event.preventDefault(); validateMatch()"
           [placeholder]="labels.scannerAttendees.searchPlaceholder"
           [value]="searchQuery()"
-          (queryChange)="clearSelection(); searchQuery.set($event)"
+          (queryChange)="clearSelection(); limit.set(30); searchQuery.set($event)"
         />
         <div class="flex flex-wrap gap-2 items-center justify-between mt-3 text-sm">
           <label class="flex items-center gap-2 min-h-11"
@@ -51,19 +52,28 @@
               type="checkbox"
               class="checkbox checkbox-sm"
               [checked]="pendingOnly()"
-              (change)="clearSelection(); pendingOnly.set(!pendingOnly())"
+              (change)="clearSelection(); limit.set(30); pendingOnly.set(!pendingOnly())"
             />Solo pendientes</label
           >
           <span role="status">{{ filteredAttendees().length }} de {{ attendees().length }}</span>
         </div>
-      </article>
+        @if (searchQuery().trim() && filteredAttendees().length === 1 && !selectedTicketId()) {
+          <button
+            type="button"
+            class="btn btn-primary w-full min-h-12 mt-2"
+            (click)="validateMatch()"
+          >
+            Validar única coincidencia
+          </button>
+        }
+      </fieldset>
 
       @if (attendees().length > 0) {
         @if (filteredAttendees().length > 0) {
           <div class="grid gap-3">
-            @for (attendee of filteredAttendees(); track attendee.ticket.id) {
+            @for (attendee of visibleAttendees(); track attendee.ticket.id) {
               <button
-                class="rounded-[1.25rem] border p-4 text-left shadow-xl transition hover:border-primary/50 hover:bg-primary/10"
+                class="min-w-0 [overflow-wrap:anywhere] rounded-[1.25rem] border p-4 text-left shadow-xl transition hover:border-primary/50 hover:bg-primary/10"
                 type="button"
                 [class.border-primary]="selectedTicketId() === attendee.ticket.id"
                 [class.border-white/10]="selectedTicketId() !== attendee.ticket.id"
@@ -83,10 +93,15 @@
                   <app-status-badge [status]="attendee.ticket.status" />
                 </div>
 
-                <div class="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
                   <div>
                     <p class="text-muted">{{ labels.scannerAttendees.columns.ticketType }}</p>
-                    <p class="font-bold text-white">{{ attendee.ticketType.name }}</p>
+                    <p class="font-bold text-white">
+                      {{ attendee.ticketType.name }}
+                      @if (attendee.ticket.seat) {
+                        · Butaca {{ attendee.ticket.seat }}
+                      }
+                    </p>
                   </div>
                   <div>
                     <p class="text-muted">{{ labels.scannerAttendees.columns.order }}</p>
@@ -99,6 +114,11 @@
                     </p>
                   </div>
                 </div>
+              </button>
+            }
+            @if (filteredAttendees().length > limit()) {
+              <button type="button" class="btn btn-outline min-h-12" (click)="showMore()">
+                Mostrar más · {{ visibleAttendees().length }} de {{ filteredAttendees().length }}
               </button>
             }
           </div>
@@ -148,7 +168,12 @@
               </div>
               <div>
                 <p class="text-muted">{{ labels.scannerAttendees.columns.ticketType }}</p>
-                <p class="font-bold text-white">{{ attendee.ticketType.name }}</p>
+                <p class="font-bold text-white">
+                  {{ attendee.ticketType.name }}
+                  @if (attendee.ticket.seat) {
+                    · Butaca {{ attendee.ticket.seat }}
+                  }
+                </p>
               </div>
               <div class="flex items-center justify-between gap-3">
                 <span class="text-muted">{{ labels.scannerAttendees.columns.status }}</span>
@@ -197,11 +222,7 @@
         </article>
       }
       @if (selectedAttendee()) {
-        <button
-          class="btn min-h-12"
-          [disabled]="checkingIn()"
-          (click)="clearSelection(); search.focus()"
-        >
+        <button class="btn min-h-12" [disabled]="checkingIn()" (click)="returnToSearch(search)">
           Volver a buscar
         </button>
       }

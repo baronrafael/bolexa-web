@@ -72,6 +72,7 @@ export class Attendees {
   private focusSelection(): void {
     afterNextRender(
       () => {
+        if (!this.selectedTicketId()) return;
         const panel = this.selection()?.nativeElement;
         panel?.focus({ preventScroll: true });
         panel?.scrollIntoView?.({ block: 'nearest' });
@@ -90,20 +91,64 @@ export class Attendees {
     this.validating.set(false);
     this.checkingIn.set(false);
   }
+  private readonly indexed = computed(() =>
+    this.attendees().map((attendee) => {
+      const { ticket, order, ticketType } = attendee;
+      return {
+        attendee,
+        text: normalizeSearch(
+          [
+            ticket.id,
+            ticket.holderName,
+            ticket.holderEmail,
+            ticket.qrCode,
+            order.id,
+            ticketType.name,
+            ticket.seat,
+          ].join(' '),
+        ),
+      };
+    }),
+  );
+  protected readonly limit = signal(30);
   protected readonly filteredAttendees = computed(() => {
-    const query = normalizeSearch(this.searchQuery());
-
+    const words = normalizeSearch(this.searchQuery()).split(/\s+/).filter(Boolean);
     const pending = this.pendingOnly();
-    return this.attendees().filter((attendee) => {
-      if (pending && (attendee.ticket.status !== 'valid' || attendee.order.status !== 'paid'))
-        return false;
-      const searchable = normalizeSearch(
-        `${attendee.ticket.id} ${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
-      );
-
-      return searchable.includes(query);
-    });
+    return this.indexed()
+      .filter(
+        ({ attendee, text }) =>
+          (!pending || (attendee.ticket.status === 'valid' && attendee.order.status === 'paid')) &&
+          words.every((word) => text.includes(word)),
+      )
+      .map((row) => row.attendee);
   });
+  protected readonly visibleAttendees = computed(() =>
+    this.filteredAttendees().slice(0, this.limit()),
+  );
+  protected showMore() {
+    this.limit.update((n) => n + 30);
+  }
+  protected validateMatch() {
+    const matches = this.filteredAttendees();
+    if (
+      !this.searchQuery().trim() ||
+      matches.length !== 1 ||
+      this.validating() ||
+      this.checkingIn() ||
+      this.selectedTicketId()
+    )
+      return;
+    this.select(matches[0]);
+    void this.validateSelected();
+  }
+  protected returnToSearch(search: HTMLElement) {
+    this.clearSelection();
+    const field = search.querySelector('input[type=search]');
+    if (field instanceof HTMLInputElement) {
+      field.focus();
+      field.select();
+    }
+  }
   protected readonly selectedAttendee = computed(() => {
     const selectedTicketId = this.selectedTicketId();
 
@@ -126,6 +171,7 @@ export class Attendees {
         this.clearSelection();
         this.pendingOnly.set(false);
         this.searchQuery.set('');
+        this.limit.set(30);
         void this.loadData(eventId);
       }
     });

@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
+import { MockDatabase } from '../../../data-access/mock/mock-database';
 import { Attendees } from './attendees';
 
 describe('Manual entry', () => {
@@ -13,6 +14,64 @@ describe('Manual entry', () => {
       providers: [provideRouter([{ path: ':eventId', component: Attendees }])],
     });
     TestBed.inject(MockAuth).switchRole('scanner');
+  });
+  it('matches seat and holder in either order without admitting on Enter', async () => {
+    const db = TestBed.inject(MockDatabase);
+    db.update((state) => {
+      state.tickets.find((t) => t.id === 'ticket-1001')!.seat = 'A-12';
+    });
+    const harness = await RouterTestingHarness.create('/' + id);
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelector('input[type=search]')).toBeTruthy();
+    });
+    const input = page.querySelector<HTMLInputElement>('input[type=search]')!;
+    const search = (term: string) => {
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      harness.detectChanges();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      harness.detectChanges();
+    };
+    const validate = vi.spyOn(TestBed.inject(ScannerRepository), 'validateTicket');
+    search('Andrea');
+    expect(validate).not.toHaveBeenCalled();
+    search('A-12 pérez general');
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.textContent).toContain('Confirmar ingreso');
+    });
+    expect(validate).toHaveBeenCalledOnce();
+    expect(page.querySelector('aside')!.textContent).toContain('A-12');
+    expect(db.state().tickets.find((t) => t.id === 'ticket-1001')!.status).toBe('valid');
+    Array.from(page.querySelectorAll('button'))
+      .find((b) => b.textContent.includes('Volver a buscar'))!
+      .click();
+    expect(document.activeElement).toBe(input);
+  });
+  it('searches beyond the first page of results', async () => {
+    TestBed.inject(MockDatabase).update((state) => {
+      for (let i = 0; i < 35; i++)
+        state.tickets.push({
+          ...state.tickets[0],
+          id: 'extra-' + i,
+          qrCode: 'EXTRA-' + i,
+          holderName: 'Visitante ' + i,
+        });
+    });
+    const harness = await RouterTestingHarness.create('/' + id);
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelectorAll('button[aria-pressed]')).toHaveLength(30);
+    });
+    const input = page.querySelector<HTMLInputElement>('input[type=search]')!;
+    input.value = 'extra-34';
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    expect(page.querySelectorAll('button[aria-pressed]')).toHaveLength(1);
+    expect(page.textContent).toContain('Visitante 34');
   });
   async function open() {
     const harness = await RouterTestingHarness.create('/' + id);

@@ -82,7 +82,8 @@ export class QrReader implements OnDestroy {
     }
   }
 
-  protected async start() {
+  async start() {
+    if (document.hidden) return;
     this.stop();
     const id = this.generation;
     this.error.set('');

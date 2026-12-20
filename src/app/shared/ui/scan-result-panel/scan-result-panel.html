@@ -19,6 +19,17 @@
             <span class="font-bold text-white">{{ scanResult.ticketType.name }}</span>
           </div>
         }
+        @if (scanResult.ticket; as ticket) {
+          <div class="flex flex-wrap justify-between gap-2">
+            <span class="text-slate-400">Entrada</span
+            ><span class="font-mono">{{ ticket.id }}</span>
+          </div>
+          @if (ticket.seat) {
+            <div class="flex flex-wrap justify-between gap-2">
+              <span class="text-slate-400">Butaca</span><strong>{{ ticket.seat }}</strong>
+            </div>
+          }
+        }
         @if (scanResult.checkedInAt) {
           <div class="flex flex-wrap justify-between gap-2">
             <span class="text-slate-400">Ingreso</span>

@@ -38,6 +38,16 @@
               {{ checkingIn() ? 'Registrando…' : 'Confirmar ingreso' }}
             </button>
           }
+          @if (!canCheckIn()) {
+            <button
+              class="btn btn-primary min-h-12 w-full"
+              type="button"
+              [disabled]="checkingIn()"
+              (click)="next(true)"
+            >
+              Escanear siguiente con cámara
+            </button>
+          }
           @if (!persisted() && result.checkedInAt) {
             <p role="alert" class="text-warning">
               No se pudo guardar en el navegador. El registro solo está disponible en esta pestaña.
@@ -45,11 +55,11 @@
           }
           <button
             class="btn min-h-12 w-full"
-            [class.btn-primary]="!canCheckIn()"
+            type="button"
             [disabled]="checkingIn()"
             (click)="next()"
           >
-            {{ canCheckIn() ? 'Descartar y volver' : 'Siguiente entrada' }}
+            {{ canCheckIn() ? 'Descartar y volver' : 'Ingresar otro código' }}
           </button>
         </div>
       } @else {
@@ -102,7 +112,11 @@
                   @if (result.status === 'accepted' && result.checkedInAt) {
                     <span class="text-success font-bold">Ingreso registrado</span>
                   } @else {
-                    <app-status-badge [status]="result.status" />
+                    @if (result.status === 'accepted') {
+                      <span class="text-link font-semibold">Validada sin ingreso</span>
+                    } @else {
+                      <app-status-badge [status]="result.status" />
+                    }
                   }
                   @if (result.holderName) {
                     <p class="font-bold text-white">{{ result.holderName }}</p>
