@@ -4,7 +4,7 @@
     <div class="flex gap-4 items-center">
       @if (cover(); as url) {
         <img
-          [src]="url"
+          [appEventCover]="url"
           loading="lazy"
           class="hidden sm:block h-20 w-28 rounded-lg object-cover"
           alt=""
@@ -13,9 +13,11 @@
       <div class="min-w-0">
         <div class="flex gap-2 items-center flex-wrap">
           <h2 class="text-lg font-bold">
-            <a [routerLink]="['/organizer/events', event.id]" class="hover:underline">{{
-              event.title
-            }}</a>
+            <a
+              [routerLink]="['/organizer/events', event.id]"
+              class="inline-flex items-center min-h-11 hover:underline"
+              >{{ event.title }}</a
+            >
           </h2>
           <app-status-badge [status]="event.status" />
         </div>

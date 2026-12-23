@@ -1,5 +1,5 @@
-<nav class="block" [attr.aria-label]="labels.ariaLabel">
-  <div class="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap border-y border-line py-2">
+<nav class="block mb-4" [attr.aria-label]="labels.ariaLabel">
+  <div class="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap border-b border-line pb-2">
     @for (item of labels.items; track item.segment) {
       <a
         class="flex min-h-11 items-center justify-center rounded-lg px-1 sm:px-3 text-xs sm:text-sm font-semibold text-muted hover:text-white"

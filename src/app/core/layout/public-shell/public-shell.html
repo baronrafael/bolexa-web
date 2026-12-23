@@ -3,7 +3,7 @@
     class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-2 max-[360px]:gap-x-0 max-[360px]:px-2 border-b border-white/10 px-4 sm:px-8 lg:gap-x-6"
   >
     <a
-      class="brand-link my-3 lg:my-5"
+      class="brand-link my-1 lg:my-4"
       routerLink="/"
       [attr.aria-label]="labels.brand.homeAriaLabel"
     >
@@ -32,7 +32,7 @@
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg>
             @if (link.path === '/my-tickets') {
-              <span><span class="prefix">Mis </span>entradas</span>
+              <span class="full-name">Mis entradas</span><span class="short-name">Entradas</span>
             } @else {
               <span>{{ link.label }}</span>
             }

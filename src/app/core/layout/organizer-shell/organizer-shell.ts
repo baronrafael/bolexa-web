@@ -62,7 +62,10 @@ export class OrganizerShell {
     const id = chooser.value;
     const current = this.context();
     if (current?.id) {
-      const segment = this.operations.find((op) => op.segment === current.segment)?.segment;
+      const segment =
+        current.segment === 'ticket-types'
+          ? current.segment
+          : this.operations.find((op) => op.segment === current.segment)?.segment;
       if (!(await this.router.navigate(['/organizer/events', id, ...(segment ? [segment] : [])])))
         chooser.value = this.selected();
     } else {

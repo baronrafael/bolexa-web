@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
 import {
@@ -26,6 +27,7 @@ import { EmptyState, ErrorState, EventCard, LoadingState } from '../../../shared
 @Component({
   selector: 'app-home',
   imports: [
+    EventCover,
     RecentSearches,
     EmptyState,
     ErrorState,
@@ -88,7 +90,7 @@ export class Home {
       event,
       venue,
       sources: coverSources(event.coverImageUrl, [480, 768, 1080, 1600, 2200]),
-      images: cover ? [cover] : [],
+      images: [cover],
       date: formatDateEsVe(event.startsAt, {
         weekday: 'short',
         day: 'numeric',

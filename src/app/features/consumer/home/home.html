@@ -14,13 +14,11 @@
       @for (cover of slide.images; track cover) {
         <img
           class="cover"
-          [attr.srcset]="slide.sources"
+          [coverSources]="slide.sources"
           sizes="(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"
-          [src]="cover"
+          [appEventCover]="cover"
           alt=""
           fetchpriority="high"
-          (error)="image.hidden = true"
-          #image
         />
       }
       <div class="shade"></div>
@@ -68,19 +66,12 @@
           @for (poster of posters(); track poster.id) {
             <button
               type="button"
-              [attr.aria-label]="'Mostrar ' + poster.title"
+              [attr.aria-label]="'Mostrar ' + poster.title + ' · ' + poster.date"
               [attr.aria-pressed]="index() === $index"
               (click)="index.set($index)"
             >
               @if (poster.cover) {
-                <img
-                  [src]="poster.cover"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  #thumb
-                  (error)="thumb.hidden = true"
-                />
+                <img [appEventCover]="poster.cover" alt="" loading="lazy" decoding="async" />
               }
               <span>{{ poster.date }}</span>
             </button>

@@ -37,6 +37,22 @@ describe('TicketTypes validation', () => {
     }).compileComponents();
   });
 
+  it('recovers from a failed inventory request without stale data', async () => {
+    const repo = TestBed.inject(OrganizerRepository);
+    vi.mocked(repo.getEvent).mockRejectedValueOnce(new Error('offline'));
+    const fixture = TestBed.createComponent(TicketTypes);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('[role=alert]')?.textContent).toContain(
+      'No pudimos cargar las entradas',
+    );
+    expect(page.querySelector('form')).toBeNull();
+    clickButton(fixture, 'Reintentar');
+    await fixture.whenStable();
+    expect(page.querySelector('form')).toBeTruthy();
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(repo.getEvent).toHaveBeenCalledTimes(2);
+  });
   it('rejects quantity below the already sold count when editing', async () => {
     const fixture = TestBed.createComponent(TicketTypes);
     const organizerRepository = TestBed.inject(OrganizerRepository) as unknown as {
@@ -56,8 +72,10 @@ describe('TicketTypes validation', () => {
     await fixture.whenStable();
 
     expect(organizerRepository.updateTicketType).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain(
-      'La cantidad total no puede ser menor a los tickets ya vendidos.',
+    expect(quantityInput.getAttribute('aria-invalid')).toBe('true');
+    expect(quantityInput.min).toBe('5');
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
+      'Ya se vendieron 5 entradas. Elige una cantidad de 5 o más.',
     );
   });
 });

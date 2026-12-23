@@ -10,13 +10,12 @@
       @if (cover(); as cover) {
         <img
           class="h-full w-full object-cover"
-          [attr.srcset]="sources()"
+          [coverSources]="sources()"
           sizes="(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw"
-          [src]="cover"
+          [appEventCover]="cover"
           alt=""
           loading="lazy"
           decoding="async"
-          (error)="hideCover($event)"
         />
       }
       <time

@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { Attendee, EventDetail } from '../../../data-access/models';
@@ -24,7 +24,7 @@ import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organ
 
 @Component({
   selector: 'app-reports',
-  imports: [CsvExport, EmptyState, LoadingState, MetricCard, OrganizerEventSubnav, RouterLink],
+  imports: [CsvExport, EmptyState, LoadingState, MetricCard, OrganizerEventSubnav],
   templateUrl: './reports.html',
   styleUrl: './reports.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

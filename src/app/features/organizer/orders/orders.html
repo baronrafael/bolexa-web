@@ -8,28 +8,16 @@
     [description]="labels.organizerOrders.notFoundDescription"
   />
 } @else {
-  <a
-    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
-    routerLink="/organizer/events"
-  >
-    {{ labels.organizerOrders.backToEvents }}
-  </a>
-
   @if (eventId(); as currentEventId) {
-    <div class="mb-6">
-      <app-organizer-event-subnav [eventId]="currentEventId" />
-    </div>
+    <app-organizer-event-subnav [eventId]="currentEventId" />
   }
 
   <section class="workspace-heading">
     <div>
-      <p class="eyebrow text-primary">
-        {{ labels.organizerOrders.eyebrow }}
-      </p>
       <h1 class="mt-4 page-title text-white">
         {{ labels.organizerOrders.title }}
       </h1>
-      <p class="mt-4 max-w-2xl text-slate-300">
+      <p class="mt-3 max-w-2xl text-muted">
         {{ eventTitle() }} · {{ labels.organizerOrders.description }}
       </p>
     </div>

@@ -1,5 +1,12 @@
 @if (loading()) {
   <app-loading-state [title]="labels.organizerTicketTypes.loadingTitle" [rows]="5" />
+} @else if (loadError(); as message) {
+  <app-error-state
+    title="No pudimos cargar las entradas"
+    [description]="message"
+    retryLabel="Reintentar"
+    (retry)="retry()"
+  />
 } @else if (notFound()) {
   <app-empty-state
     actionLink="/organizer/events"
@@ -8,26 +15,14 @@
     [description]="labels.organizerEvents.emptyDescription"
   />
 } @else if (eventDetail(); as detail) {
-  <a
-    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
-    routerLink="/organizer/events"
-  >
-    {{ labels.organizerTicketTypes.backToEvents }}
-  </a>
-
-  <div class="mb-6">
-    <app-organizer-event-subnav [eventId]="detail.event.id" />
-  </div>
+  <app-organizer-event-subnav [eventId]="detail.event.id" />
 
   <section class="workspace-heading">
     <div>
-      <p class="eyebrow text-primary">
-        {{ labels.organizerTicketTypes.eyebrow }}
-      </p>
       <h1 class="mt-4 page-title text-white">
         {{ labels.organizerTicketTypes.title }}
       </h1>
-      <p class="mt-4 max-w-2xl text-slate-300">
+      <p class="mt-3 max-w-2xl text-muted">
         {{ detail.event.title }} · {{ labels.organizerTicketTypes.description }}
       </p>
     </div>
@@ -46,73 +41,76 @@
       }
     </div>
   }
-  <section class="mt-8 grid gap-6 xl:grid-cols-[1fr_0.72fr] xl:items-start">
-    <article class="panel p-6">
-      <h2 class="text-2xl font-black text-white">{{ labels.organizerTicketTypes.listTitle }}</h2>
-
-      @if (ticketTypes().length > 0) {
-        <div class="mt-5 grid gap-4">
-          @for (ticketType of ticketTypes(); track ticketType.id) {
-            <div class="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-5">
-              <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                <div>
-                  <div class="flex flex-wrap items-center gap-3">
-                    <h3 class="text-xl font-black text-white">{{ ticketType.name }}</h3>
-                    <app-status-badge [status]="ticketType.status" />
-                  </div>
-                  @if (ticketType.description) {
-                    <p class="mt-2 text-sm text-slate-400">{{ ticketType.description }}</p>
-                  }
-                </div>
-                <button class="btn btn-primary btn-sm" type="button" (click)="edit(ticketType)">
-                  {{ labels.organizerTicketTypes.actions.edit }}
-                </button>
-              </div>
-
-              <div class="mt-5 grid gap-3 sm:grid-cols-4">
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-muted">
-                    {{ labels.organizerTicketTypes.fields.price }}
-                  </p>
-                  <p class="mt-1 font-bold text-white">
-                    {{ formatMoney(ticketType.price, ticketType.currency) }}
-                  </p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-muted">
-                    {{ labels.organizerTicketTypes.metrics.sold }}
-                  </p>
-                  <p class="mt-1 font-bold text-white">{{ ticketType.quantitySold }}</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-muted">
-                    {{ labels.organizerTicketTypes.metrics.available }}
-                  </p>
-                  <p class="mt-1 font-bold text-white">{{ available(ticketType) }}</p>
-                </div>
-                <div class="rounded-2xl border border-white/10 bg-base-100/60 p-3">
-                  <p class="text-xs text-muted">
-                    {{ labels.organizerTicketTypes.metrics.revenue }}
-                  </p>
-                  <p class="mt-1 font-bold text-white">{{ revenue(ticketType) }}</p>
-                </div>
-              </div>
+  <section class="mt-6 grid gap-7 xl:grid-cols-[1fr_0.85fr] xl:items-start">
+    <article class="min-w-0">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+        <h2 class="text-xl font-bold">{{ labels.organizerTicketTypes.listTitle }}</h2>
+        @if (!editingTicketTypeId()) {
+          <button
+            class="btn btn-outline min-h-11 xl:hidden"
+            type="button"
+            (click)="focusForm()"
+            [disabled]="saving()"
+          >
+            Nuevo tipo
+          </button>
+        }
+      </div>
+      @for (ticketType of ticketTypes(); track ticketType.id) {
+        <section class="py-5 border-b border-line">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <h3 class="text-lg font-bold">{{ ticketType.name }}</h3>
+              <app-status-badge [status]="ticketType.status" />
             </div>
+            <button
+              #trigger
+              class="btn btn-ghost min-h-11 text-link"
+              type="button"
+              [attr.aria-label]="'Editar ' + ticketType.name"
+              [disabled]="saving()"
+              (click)="edit(ticketType, trigger)"
+            >
+              {{ labels.organizerTicketTypes.actions.edit }}
+            </button>
+          </div>
+          @if (ticketType.description) {
+            <p class="mt-1 text-sm text-muted">{{ ticketType.description }}</p>
           }
-        </div>
-      } @else {
-        <div class="mt-5">
-          <app-empty-state
-            [title]="labels.organizerTicketTypes.emptyTitle"
-            [description]="labels.organizerTicketTypes.emptyDescription"
-          />
-        </div>
+          <dl
+            class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4 text-sm numeric"
+          >
+            <div>
+              <dt class="text-muted">{{ labels.organizerTicketTypes.fields.price }}</dt>
+              <dd class="font-bold mt-1">
+                {{ formatMoney(ticketType.price, ticketType.currency) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-muted">{{ labels.organizerTicketTypes.metrics.sold }}</dt>
+              <dd class="font-bold mt-1">{{ ticketType.quantitySold }}</dd>
+            </div>
+            <div>
+              <dt class="text-muted">{{ labels.organizerTicketTypes.metrics.available }}</dt>
+              <dd class="font-bold mt-1">{{ available(ticketType) }}</dd>
+            </div>
+            <div>
+              <dt class="text-muted">{{ labels.organizerTicketTypes.metrics.revenue }}</dt>
+              <dd class="font-bold mt-1">{{ revenue(ticketType) }}</dd>
+            </div>
+          </dl>
+        </section>
+      } @empty {
+        <p class="mt-5 text-muted">{{ labels.organizerTicketTypes.emptyDescription }}</p>
       }
     </article>
-
-    <form class="panel p-6" (submit)="$event.preventDefault(); save()">
-      <h2 class="text-2xl font-black text-white">{{ formTitle() }}</h2>
-
+    <form novalidate class="panel p-4 sm:p-6" (submit)="$event.preventDefault(); save()">
+      <h2 #editor tabindex="-1" class="text-xl font-bold scroll-mt-8">
+        {{ formTitle() }}
+        @if (editingTicketType(); as type) {
+          · {{ type.name }}
+        }
+      </h2>
       @if (feedback(); as currentFeedback) {
         <div class="mt-5">
           <app-action-feedback
@@ -130,14 +128,14 @@
           role="alert"
         >
           {{
-            editingTicketType() && form().quantityTotal < editingTicketType()!.quantitySold
-              ? labels.organizerTicketTypes.validation.quantityBelowSold
+            minimumQuantity() > 1 && form().quantityTotal < minimumQuantity()
+              ? labels.organizerTicketTypes.validation.quantityBelowSold(minimumQuantity())
               : labels.organizerTicketTypes.validation.required
           }}
         </p>
       }
 
-      <div class="mt-5 grid gap-5">
+      <fieldset class="min-w-0 mt-5 grid gap-5" [disabled]="saving()">
         <app-text-field
           [label]="labels.organizerTicketTypes.fields.name"
           [placeholder]="labels.organizerTicketTypes.placeholders.name"
@@ -178,7 +176,7 @@
           <app-number-field
             [label]="labels.organizerTicketTypes.fields.quantityTotal"
             [value]="form().quantityTotal"
-            [min]="1"
+            [min]="minimumQuantity()"
             step="1"
             [invalid]="hasFieldError('quantityTotal')"
             describedBy="ticket-type-form-error"
@@ -192,7 +190,7 @@
             (valueChange)="updateField('status', $any($event))"
           />
         </div>
-      </div>
+      </fieldset>
 
       <div class="mt-8 flex flex-col gap-3 sm:flex-row">
         <button class="btn btn-primary" type="submit" [disabled]="saving()">
@@ -208,7 +206,8 @@
           <button
             class="btn btn-outline border-slate-600 text-slate-100 hover:border-primary hover:bg-primary/10"
             type="button"
-            (click)="cancelEdit()"
+            [disabled]="saving()"
+            (click)="cancelEdit(true)"
           >
             {{ labels.organizerTicketTypes.actions.cancelEdit }}
           </button>

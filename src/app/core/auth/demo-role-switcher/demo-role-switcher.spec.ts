@@ -41,7 +41,7 @@ describe('DemoRoleSwitcher', () => {
     const options = Array.from(
       fixture.nativeElement.querySelectorAll('[role="menuitemradio"]'),
     ) as HTMLButtonElement[];
-    const scannerOption = options.find((option) => option.textContent?.includes('Scanner'));
+    const scannerOption = options.find((option) => option.textContent?.includes('Carlos Entrada'));
 
     expect(scannerOption).toBeTruthy();
     scannerOption!.click();

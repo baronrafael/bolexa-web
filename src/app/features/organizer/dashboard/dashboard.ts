@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import { periods, parsePeriod, Period, salesBreakdown } from '../sales-window';
 import {
   ChangeDetectionStrategy,
@@ -20,7 +21,7 @@ import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shar
 
 @Component({
   selector: 'app-dashboard',
-  imports: [EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
+  imports: [EventCover, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -5,14 +5,14 @@ import { demoRoleGuard } from './core/auth/demo-role-guard';
 import { appLabels } from './core/content/app-labels';
 
 const routeMetadata = {
-  home: { title: 'Bolexa | Tickets para Venezuela' },
+  home: { title: 'Bolexa | Entradas para Venezuela' },
   eventsList: { title: 'Eventos | Bolexa', data: appLabels.routes.eventsList },
   eventDetail: { title: 'Detalle de evento | Bolexa', data: appLabels.routes.eventDetail },
-  checkout: { title: 'Checkout | Bolexa', data: appLabels.routes.checkout },
+  checkout: { title: 'Completa tu compra | Bolexa', data: appLabels.routes.checkout },
   confirmation: { title: 'Confirmación | Bolexa', data: appLabels.routes.confirmation },
   favorites: { title: 'Favoritos | Bolexa' },
   myTickets: { title: 'Mis entradas | Bolexa', data: appLabels.routes.myTickets },
-  ticketDetail: { title: 'Ticket QR | Bolexa', data: appLabels.routes.ticketDetail },
+  ticketDetail: { title: 'Entrada QR | Bolexa', data: appLabels.routes.ticketDetail },
   profile: { title: 'Perfil | Bolexa', data: appLabels.routes.profile },
   sell: { title: 'Vende tu evento | Bolexa', data: appLabels.routes.sell },
   accessDenied: { title: 'Acceso denegado | Bolexa' },
@@ -22,12 +22,12 @@ const routeMetadata = {
     data: appLabels.routes.organizerDashboard,
   },
   organizerEvents: {
-    title: 'Eventos organizador | Bolexa',
+    title: 'Mis eventos | Bolexa',
     data: appLabels.routes.organizerEvents,
   },
   organizerNewEvent: { title: 'Crear evento | Bolexa', data: appLabels.routes.organizerNewEvent },
   organizerEventDetail: {
-    title: 'Evento organizador | Bolexa',
+    title: 'Gestión del evento | Bolexa',
     data: appLabels.routes.organizerEventDetail,
   },
   organizerEditEvent: {
@@ -35,16 +35,16 @@ const routeMetadata = {
     data: appLabels.routes.organizerEditEvent,
   },
   organizerTicketTypes: {
-    title: 'Tipos de ticket | Bolexa',
+    title: 'Tipos de entrada | Bolexa',
     data: appLabels.routes.organizerTicketTypes,
   },
   organizerOrders: { title: 'Órdenes | Bolexa', data: appLabels.routes.organizerOrders },
   organizerAttendees: { title: 'Asistentes | Bolexa', data: appLabels.routes.organizerAttendees },
   organizerReports: { title: 'Reportes | Bolexa', data: appLabels.routes.organizerReports },
   scannerShell: { data: { requiredRole: 'scanner' } },
-  scannerEvents: { title: 'Eventos scanner | Bolexa', data: appLabels.routes.scannerEvents },
+  scannerEvents: { title: 'Eventos de acceso | Bolexa', data: appLabels.routes.scannerEvents },
   scannerEventSummary: {
-    title: 'Resumen scanner | Bolexa',
+    title: 'Resumen del evento | Bolexa',
     data: appLabels.routes.scannerEventSummary,
   },
   scannerPage: { title: 'Escáner QR | Bolexa', data: appLabels.routes.scannerPage },

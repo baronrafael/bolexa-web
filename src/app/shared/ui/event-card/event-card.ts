@@ -1,3 +1,4 @@
+import { EventCover } from '../event-cover';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FavoriteButton } from '../favorite-button/favorite-button';
 import { Params, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { formatDateEsVe, formatMoneyEsVe } from '../../formatting/formatters';
 
 @Component({
   selector: 'app-event-card',
-  imports: [RouterLink, FavoriteButton],
+  imports: [EventCover, RouterLink, FavoriteButton],
   templateUrl: './event-card.html',
   styleUrl: './event-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,9 +49,6 @@ export class EventCard {
     () => this.labels.categories[this.eventDetail().event.category],
   );
 
-  protected hideCover(event: Event) {
-    (event.target as HTMLImageElement).hidden = true;
-  }
   protected formatMoney(value: number, currency: string): string {
     return formatMoneyEsVe(value, currency);
   }

@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import { similarEvents } from '../home/collections';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
@@ -42,6 +43,7 @@ import {
   selector: 'app-event-detail',
   providers: [SeatHoldService],
   imports: [
+    EventCover,
     EventCard,
     HoldStatus,
     SeatGrid,
@@ -219,12 +221,17 @@ export class EventDetail {
     }));
     this.syncSelection();
   }
+  protected goToTickets(heading: HTMLElement) {
+    this.showingBreakdown.set(false);
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({ block: 'start' });
+  }
   protected clearSelection(focusTarget: HTMLElement) {
     this.hold.reserve({});
     this.seats.set({});
     this.quantities.set({});
     this.syncSelection();
-    focusTarget.focus();
+    this.goToTickets(focusTarget);
   }
   private syncSelection() {
     if (!this.selectedCount()) this.showingBreakdown.set(false);
@@ -233,6 +240,14 @@ export class EventDetail {
       replaceUrl: true,
       queryParams: this.checkoutQueryParams(),
     });
+  }
+  protected closeBreakdown(event: Event) {
+    if (!this.showingBreakdown()) return;
+    this.showingBreakdown.set(false);
+    this.host.nativeElement
+      .querySelector<HTMLButtonElement>('.mobile-total')
+      ?.focus({ preventScroll: true });
+    event.stopPropagation();
   }
   protected toggleBreakdown() {
     this.showingBreakdown.update((open) => !open);

@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory } from '../../../data-access/models';
@@ -18,7 +19,7 @@ import { buildCollections } from './collections';
 
 @Component({
   selector: 'app-event-collections',
-  imports: [RouterLink],
+  imports: [EventCover, RouterLink],
   templateUrl: './event-collections.html',
   styleUrl: './event-collections.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,7 +2,7 @@
   <div>
     <header>
       @if (cover(); as url) {
-        <img [src]="url" alt="" />
+        <img [appEventCover]="url" alt="" />
       }
       <div class="relative">
         <app-status-badge [status]="state()" [label]="statuses[state()]" />
@@ -28,12 +28,7 @@
   </div>
   <section class="access">
     @if (state() === 'valid') {
-      <button
-        type="button"
-        aria-label="Ampliar código QR"
-        class="zoom"
-        (click)="viewer.showModal()"
-      >
+      <button type="button" aria-label="Ampliar QR" class="zoom" (click)="viewer.showModal()">
         <img [src]="image()" alt="Código QR de tu entrada" />
         <span class="text-link text-sm font-semibold">Ampliar QR ↗</span>
       </button>

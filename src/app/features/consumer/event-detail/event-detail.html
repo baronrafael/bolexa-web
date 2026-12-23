@@ -26,16 +26,7 @@
     <div class="layout">
       <header class="poster">
         <app-favorite-button [eventId]="detail.event.id" [title]="detail.event.title" />
-        @if (cover(); as src) {
-          <img
-            [src]="src"
-            alt=""
-            fetchpriority="high"
-            #image
-            (error)="image.hidden = true"
-            (load)="image.hidden = false"
-          />
-        }
+        <img [appEventCover]="cover()" alt="" fetchpriority="high" />
         <div class="poster-content">
           <p class="eyebrow flex items-center gap-3">
             <span class="h-0.5 w-7 bg-primary"></span>{{ categoryLabel() }}
@@ -105,7 +96,11 @@
             {{ labels.eventDetail.purchaseRestrictedDescription }}
           </div>
         } @else if (firstAvailable(); as first) {
-          <div class="summary" [class.expanded]="showingBreakdown()">
+          <div
+            class="summary"
+            [class.expanded]="showingBreakdown()"
+            (keydown.escape)="closeBreakdown($event)"
+          >
             <app-hold-status [seats]="seats()" />
             @if (selectedCount()) {
               <div class="breakdown" id="selection-summary">
@@ -133,7 +128,6 @@
                   type="button"
                   class="mobile-total"
                   (click)="toggleBreakdown()"
-                  (keydown.escape)="showingBreakdown.set(false)"
                   [attr.aria-expanded]="showingBreakdown()"
                   aria-controls="selection-summary"
                 >
@@ -169,8 +163,16 @@
                   <span class="text-sm text-muted">Desde </span
                   ><strong class="numeric">{{ formatMoney(first.price, first.currency) }}</strong>
                 </p>
-                <button type="button" class="btn btn-primary" disabled>
-                  {{ labels.eventDetail.continueToCheckout }}
+                <button
+                  type="button"
+                  class="btn btn-primary lg:hidden"
+                  aria-controls="tickets-heading"
+                  (click)="goToTickets(ticketsHeading)"
+                >
+                  Elegir entradas
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 4v16m-7-7 7 7 7-7" />
+                  </svg>
                 </button>
               }
             </div>
@@ -180,7 +182,7 @@
             </p>
           </div>
           @if (!selectedCount()) {
-            <p class="mt-4 text-center text-sm text-muted">
+            <p class="mt-4 text-center text-sm text-muted hidden lg:block">
               {{ labels.eventDetail.noTicketsSelected }}
             </p>
           }

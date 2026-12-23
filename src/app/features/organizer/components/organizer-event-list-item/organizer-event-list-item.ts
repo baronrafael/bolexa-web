@@ -1,3 +1,4 @@
+import { EventCover } from '../../../../shared/ui/event-cover';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { appLabels } from '../../../../core/content/app-labels';
@@ -10,7 +11,7 @@ import { formatDateEsVe } from '../../../../shared/formatting/formatters';
 
 @Component({
   selector: 'app-organizer-event-list-item',
-  imports: [RouterLink, StatusBadge],
+  imports: [EventCover, RouterLink, StatusBadge],
   templateUrl: './organizer-event-list-item.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,114 +1,98 @@
 @if (loading()) {
   <app-loading-state [title]="labels.scannerEvents.loadingTitle" [rows]="5" />
 } @else if (errorMessage(); as message) {
-  <section class="rounded-[1.5rem] border border-error/30 bg-error/10 p-8 text-center shadow-2xl">
-    <p class="eyebrow text-error">
-      {{ labels.scannerEvents.eyebrow }}
-    </p>
-    <h2 class="mt-4 text-2xl font-black text-white">{{ labels.scannerEvents.errorTitle }}</h2>
-    <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-error/80">{{ message }}</p>
-    <button class="btn btn-error mt-6" type="button" (click)="retryLoad()">
-      {{ labels.scannerEvents.retry }}
-    </button>
-  </section>
+  <app-error-state
+    [title]="labels.scannerEvents.errorTitle"
+    [description]="message"
+    [retryLabel]="labels.scannerEvents.retry"
+    (retry)="retryLoad()"
+  />
 } @else {
-  <section class="workspace-heading">
-    <div>
-      <p class="eyebrow text-primary">
-        {{ labels.scannerEvents.eyebrow }}
-      </p>
-      <h1 class="mt-4 page-title text-white">
-        {{ labels.scannerEvents.title }}
-      </h1>
-      <p class="mt-4 max-w-2xl text-slate-300">{{ labels.scannerEvents.description }}</p>
-    </div>
-  </section>
-
-  @if (events().length > 0) {
-    <section class="mt-8 grid gap-5 xl:grid-cols-2">
-      @for (event of events(); track event.event.id) {
-        <article class="panel p-5">
-          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
-              <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-2xl font-black text-white">{{ event.event.title }}</h2>
-                <app-status-badge [status]="event.event.status" />
-              </div>
-              <p class="mt-2 text-sm text-slate-400">{{ event.organizer.name }}</p>
+  <div class="pt-6 sm:pt-9 flex flex-wrap gap-4 items-center justify-between">
+    <h1 class="page-title md:text-4xl">{{ labels.scannerEvents.title }}</h1>
+    @if (events().length) {
+      <app-search-input
+        class="w-full md:max-w-sm"
+        label="Buscar evento, lugar, ciudad u organizador"
+        placeholder="Evento, lugar o ciudad"
+        [value]="query()"
+        (queryChange)="query.set($event)"
+      />
+    }
+  </div>
+  @if (events().length) {
+    <p role="status" class="my-4 text-sm text-muted numeric">
+      {{ matches().length }} de {{ events().length }}
+      {{ events().length === 1 ? 'evento' : 'eventos' }}
+    </p>
+    <div class="grid gap-4 md:grid-cols-2">
+      @for (entry of matches(); track entry.event.id) {
+        <article
+          class="panel p-4 sm:p-5 flex flex-col"
+          [attr.aria-labelledby]="'event-' + entry.event.id"
+        >
+          <time class="text-link text-sm font-semibold" [attr.datetime]="entry.event.startsAt">{{
+            formatDate(entry.event.startsAt)
+          }}</time>
+          <h2 class="text-xl sm:text-2xl font-bold mt-1" [id]="'event-' + entry.event.id">
+            {{ entry.event.title }}
+          </h2>
+          <p class="text-sm mt-2">{{ entry.venue.name }} · {{ entry.venue.city }}</p>
+          <p class="text-muted text-sm mt-1 mb-5">{{ entry.organizer.name }}</p>
+          @if (entry.totalTickets) {
+            <div class="mt-auto flex flex-wrap justify-between gap-x-3 text-sm numeric">
+              <span>{{ entry.checkedInTickets }} de {{ entry.totalTickets }} ingresos</span>
+              <span class="text-muted"
+                >{{ pendingTickets(entry) }}
+                {{ pendingTickets(entry) === 1 ? 'pendiente' : 'pendientes' }}</span
+              >
             </div>
-            <a class="btn btn-primary" [routerLink]="['/scan/events', event.event.id, 'scanner']">{{
-              labels.scannerEvents.openScanner
-            }}</a>
-          </div>
-
-          <div class="mt-5 grid gap-3 sm:grid-cols-3">
-            <app-metric-card
-              [title]="labels.scannerEvents.totalTickets"
-              [value]="event.totalTickets"
-              tone="primary"
-            />
-            <app-metric-card
-              [title]="labels.scannerEvents.checkedIn"
-              [value]="event.checkedInTickets"
-              tone="success"
-            />
-            <app-metric-card
-              [title]="labels.scannerEvents.pending"
-              [value]="pendingTickets(event)"
-              tone="warning"
-            />
-          </div>
-
-          <div class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-            <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <p class="text-muted">{{ labels.scannerEvents.date }}</p>
-              <p class="mt-1 font-bold text-white">{{ formatDate(event.event.startsAt) }}</p>
-            </div>
-            <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <p class="text-muted">{{ labels.scannerEvents.venue }}</p>
-              <p class="mt-1 font-bold text-white">
-                {{ event.venue.name }} · {{ event.venue.city }}
-              </p>
-            </div>
-          </div>
-
-          <div class="mt-5">
-            <div class="flex items-center justify-between gap-4 text-sm">
-              <p class="font-bold text-white">{{ labels.scannerEvents.progress }}</p>
-              <p class="text-slate-300">{{ checkedInPercentage(event) }}%</p>
-            </div>
-            <div class="mt-2 h-3 overflow-hidden rounded-full bg-white/[0.06]">
-              <div
-                class="h-full rounded-full bg-success"
-                [style.width.%]="checkedInPercentage(event)"
-              ></div>
-            </div>
-          </div>
-
-          <div class="mt-5 flex flex-wrap gap-2">
-            <a class="btn btn-ghost btn-sm" [routerLink]="['/scan/events', event.event.id]">{{
-              labels.scannerEvents.viewSummary
-            }}</a>
+            <progress
+              class="progress progress-success w-full h-1.5 mt-2 mb-5"
+              [attr.aria-label]="labels.scannerEvents.progress"
+              [value]="checkedInPercentage(entry)"
+              max="100"
+            ></progress>
+          } @else {
+            <p class="mt-auto text-sm text-muted mb-5">Aún no hay entradas activas.</p>
+          }
+          <a
+            class="btn btn-primary min-h-12"
+            [routerLink]="['/scan/events', entry.event.id, 'scanner']"
+            [attr.aria-label]="labels.scannerEvents.openScanner + ' · ' + entry.event.title"
+            >{{ labels.scannerEvents.openScanner }}</a
+          >
+          <nav
+            class="flex flex-wrap justify-between gap-x-2 mt-1 -mb-2 text-sm text-link font-semibold"
+            [attr.aria-label]="'Acceso · ' + entry.event.title"
+          >
             <a
-              class="btn btn-ghost btn-sm"
-              [routerLink]="['/scan/events', event.event.id, 'attendees']"
+              class="inline-flex items-center min-h-11 hover:underline"
+              [routerLink]="['/scan/events', entry.event.id]"
+              >{{ labels.scannerEvents.viewSummary }}</a
+            >
+            <a
+              class="inline-flex items-center min-h-11 hover:underline"
+              [routerLink]="['/scan/events', entry.event.id, 'attendees']"
               >{{ labels.scannerEvents.viewAttendees }}</a
             >
             <a
-              class="btn btn-ghost btn-sm"
-              [routerLink]="['/scan/events', event.event.id, 'stats']"
+              class="inline-flex items-center min-h-11 hover:underline"
+              [routerLink]="['/scan/events', entry.event.id, 'stats']"
               >{{ labels.scannerEvents.viewStats }}</a
             >
-          </div>
+          </nav>
         </article>
+      } @empty {
+        <p class="md:col-span-2 py-8 text-center text-muted">
+          No encontramos eventos. Prueba con otra ciudad o borra la búsqueda.
+        </p>
       }
-    </section>
-  } @else {
-    <div class="mt-8">
-      <app-empty-state
-        [title]="labels.scannerEvents.emptyTitle"
-        [description]="labels.scannerEvents.emptyDescription"
-      />
     </div>
+  } @else {
+    <app-empty-state
+      [title]="labels.scannerEvents.emptyTitle"
+      [description]="labels.scannerEvents.emptyDescription"
+    />
   }
 }

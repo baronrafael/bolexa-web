@@ -1,4 +1,8 @@
 import {
+  afterNextRender,
+  ElementRef,
+  Injector,
+  viewChild,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -28,6 +32,7 @@ import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
+  ErrorState,
   EmptyState,
   LoadingState,
   StatusBadge,
@@ -53,6 +58,7 @@ interface TicketTypeFormState {
   selector: 'app-ticket-types',
   imports: [
     EmptyState,
+    ErrorState,
     ActionFeedback,
     LoadingState,
     NumberField,
@@ -88,6 +94,10 @@ export class TicketTypes {
       value: status,
     })),
   );
+  private readonly editor = viewChild<ElementRef<HTMLElement>>('editor');
+  private readonly injector = inject(Injector);
+  private previousTrigger?: HTMLButtonElement;
+  protected readonly loadError = this.pageState.errorMessage;
   protected readonly loading = this.pageState.loading;
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
@@ -106,6 +116,9 @@ export class TicketTypes {
       ? (this.ticketTypes().find((ticketType) => ticketType.id === editingId) ?? null)
       : null;
   });
+  protected readonly minimumQuantity = computed(() =>
+    Math.max(1, this.editingTicketType()?.quantitySold ?? 0),
+  );
   protected readonly formTitle = computed(() =>
     this.editingTicketTypeId()
       ? this.labels.organizerTicketTypes.formTitleEdit
@@ -113,14 +126,11 @@ export class TicketTypes {
   );
   protected readonly isValid = computed(() => {
     const form = this.form();
-    const editingTicketType = this.editingTicketType();
-
     return Boolean(
       form.name.trim() &&
       validPrice(form.price) &&
       Number.isSafeInteger(form.quantityTotal) &&
-      form.quantityTotal > 0 &&
-      (!editingTicketType || form.quantityTotal >= editingTicketType.quantitySold),
+      form.quantityTotal >= this.minimumQuantity(),
     );
   });
 
@@ -160,16 +170,27 @@ export class TicketTypes {
       return !validPrice(form.price);
     }
 
-    const editingTicketType = this.editingTicketType();
-
-    return (
-      !Number.isSafeInteger(form.quantityTotal) ||
-      form.quantityTotal < 1 ||
-      Boolean(editingTicketType && form.quantityTotal < editingTicketType.quantitySold)
-    );
+    return !Number.isSafeInteger(form.quantityTotal) || form.quantityTotal < this.minimumQuantity();
   }
 
-  protected edit(ticketType: TicketType): void {
+  protected retry() {
+    const organizer = this.organizerId(),
+      event = this.eventId();
+    if (organizer && event) void this.loadEvent(organizer, event);
+  }
+  protected focusForm() {
+    afterNextRender(
+      () => {
+        const heading = this.editor()?.nativeElement;
+        heading?.focus({ preventScroll: true });
+        heading?.scrollIntoView?.({ block: 'start' });
+      },
+      { injector: this.injector },
+    );
+  }
+  protected edit(ticketType: TicketType, trigger: HTMLButtonElement): void {
+    this.previousTrigger = trigger;
+    this.focusForm();
     this.editingTicketTypeId.set(ticketType.id);
     this.submitted.set(false);
     this.feedback.set(null);
@@ -183,7 +204,12 @@ export class TicketTypes {
     });
   }
 
-  protected cancelEdit(): void {
+  protected cancelEdit(restoreFocus = false): void {
+    if (restoreFocus) {
+      this.feedback.set(null);
+      this.previousTrigger?.focus();
+    }
+    this.previousTrigger = undefined;
     this.editingTicketTypeId.set(null);
     this.submitted.set(false);
     this.form.set(this.emptyForm());
@@ -204,7 +230,9 @@ export class TicketTypes {
   protected async save(): Promise<void> {
     this.submitted.set(true);
 
-    if (!this.isValid() || this.saving()) {
+    if (this.saving()) return;
+    if (!this.isValid()) {
+      this.focusForm();
       return;
     }
 
@@ -225,6 +253,7 @@ export class TicketTypes {
         ? await this.organizerRepository.updateTicketType(organizerId, eventId, editingId, input)
         : await this.organizerRepository.createTicketType(organizerId, eventId, input);
 
+      if (eventId !== this.eventId()) return;
       this.eventDetail.set(eventDetail);
       this.cancelEdit();
       this.feedback.set({
@@ -237,6 +266,7 @@ export class TicketTypes {
         tone: 'success',
       });
     } catch (error) {
+      if (eventId !== this.eventId()) return;
       this.feedback.set({
         message:
           error instanceof Error ? error.message : this.labels.actionFeedback.saveFailed.message,
@@ -245,6 +275,7 @@ export class TicketTypes {
       });
     } finally {
       this.saving.set(false);
+      if (eventId === this.eventId()) this.focusForm();
     }
   }
 
@@ -262,6 +293,11 @@ export class TicketTypes {
       this.eventDetail.set(eventDetail);
       this.pageState.setNotFound(requestId, !eventDetail);
       this.cancelEdit();
+    } catch {
+      this.pageState.setError(
+        requestId,
+        'Vuelve a intentarlo para consultar el inventario del evento.',
+      );
     } finally {
       this.pageState.finish(requestId);
     }

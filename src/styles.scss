@@ -120,6 +120,7 @@
   }
   .brand-link {
     display: inline-flex;
+    min-height: 2.75rem;
     align-items: center;
     gap: 0.42rem;
     color: var(--color-base-content);
@@ -422,6 +423,12 @@ main :is(input, select, textarea, button, a) {
 }
 
 @media (max-width: 63.999rem) {
+  html:has(.payment-bar) {
+    scroll-padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+  html:has(app-event-detail .purchase .summary) {
+    scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+  }
   html:has(.with-dock) {
     scroll-padding-bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
   }

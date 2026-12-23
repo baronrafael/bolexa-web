@@ -1,15 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { normalizeSearch } from '../../../shared/search/normalize-search';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, MetricCard, StatusBadge } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState, SearchInput } from '../../../shared/ui';
 
 @Component({
   selector: 'app-events',
-  imports: [EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
+  imports: [EmptyState, ErrorState, LoadingState, SearchInput, RouterLink],
   templateUrl: './events.html',
   styleUrl: './events.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +23,17 @@ export class Events {
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly events = signal<ScannerEventSummary[]>([]);
+
+  protected readonly query = signal('');
+  protected readonly matches = computed(() => {
+    const query = normalizeSearch(this.query());
+    if (!query) return this.events();
+    const terms = query.split(/\s+/);
+    return this.events().filter(({ event, venue, organizer }) => {
+      const key = normalizeSearch([event.title, venue.name, venue.city, organizer.name].join(' '));
+      return terms.every((word) => key.includes(word));
+    });
+  });
 
   constructor() {
     void this.loadEvents();
@@ -59,7 +71,9 @@ export class Events {
       }
 
       this.events.set(
-        events.sort((first, second) => first.event.startsAt.localeCompare(second.event.startsAt)),
+        events.sort(
+          (first, second) => Date.parse(first.event.startsAt) - Date.parse(second.event.startsAt),
+        ),
       );
     } catch {
       if (this.pageState.isCurrent(requestId)) {

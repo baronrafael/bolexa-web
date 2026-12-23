@@ -52,15 +52,7 @@
               <span class="rank numeric">0{{ $index + 1 }}</span>
             }
             @if (pick.cover) {
-              <img
-                alt=""
-                width="72"
-                height="72"
-                [src]="pick.cover"
-                loading="lazy"
-                #thumb
-                (error)="thumb.hidden = true"
-              />
+              <img alt="" width="72" height="72" [appEventCover]="pick.cover" loading="lazy" />
             }
             <span class="copy">
               <strong>{{ pick.event.title }}</strong>

@@ -42,10 +42,10 @@ nav a:hover {
   color: white;
   background: #ffffff09;
 }
-nav a.active {
+nav a.active,
+nav a.in-section {
   color: var(--color-link);
   background: color-mix(in srgb, var(--color-primary) 11%, transparent);
-  box-shadow: inset 3px 0 var(--color-primary);
 }
 svg {
   width: 1.15rem;
@@ -134,8 +134,8 @@ main {
 }
 
 @media (max-width: 63.999rem) {
-  nav a.active {
-    box-shadow: inset 0 -2px var(--color-primary);
+  main:has(app-organizer-event-subnav) {
+    padding-top: 0.5rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

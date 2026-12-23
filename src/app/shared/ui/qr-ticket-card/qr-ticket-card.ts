@@ -1,3 +1,4 @@
+import { EventCover } from '../event-cover';
 import qrcode from 'qrcode-generator';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { appLabels } from '../../../core/content/app-labels';
@@ -15,7 +16,7 @@ export function createTicketQr(value: string) {
 }
 @Component({
   selector: 'app-qr-ticket-card',
-  imports: [StatusBadge],
+  imports: [EventCover, StatusBadge],
   templateUrl: './qr-ticket-card.html',
   styleUrl: './qr-ticket-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

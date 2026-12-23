@@ -61,14 +61,7 @@
             <header>
               @if (cover(group.detail?.event?.coverImageUrl, 640); as url) {
                 <div class="wallet-cover">
-                  <img
-                    #poster
-                    [src]="url"
-                    alt=""
-                    loading="lazy"
-                    (error)="poster.hidden = true"
-                    (load)="poster.hidden = false"
-                  />
+                  <img [appEventCover]="url" alt="" loading="lazy" />
                 </div>
               }
               <div class="event-info min-w-0">

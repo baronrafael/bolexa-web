@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import { EventPlan } from '../event-plan';
 import { TicketInvitations } from '../ticket-invitations';
 import {
@@ -27,6 +28,7 @@ import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shar
 @Component({
   selector: 'app-my-tickets',
   imports: [
+    EventCover,
     EventPlan,
     TicketInvitations,
     EmptyState,

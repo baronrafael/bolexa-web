@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+
+test('blocked covers keep a poster, ticket selection and keyboard access', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.route('https://images.unsplash.com/**', (route) => route.abort());
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Eventos destacados' });
+  const image = hero.locator('img.cover');
+  await expect(image).toHaveAttribute('src', '/event-cover.svg');
+  await expect(image).not.toHaveAttribute('srcset', /.+/);
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  await hero.getByRole('link', { name: /Ver entradas/ }).click();
+  const add = page.getByRole('button', { name: 'Agregar entrada General' });
+  if (hasTouch) {
+    await page.getByRole('button', { name: 'Elegir entradas' }).tap();
+    await expect(page.getByRole('heading', { name: 'Elige tus entradas' })).toBeFocused();
+    await expect(add).toBeInViewport();
+  }
+  await add.press('Enter');
+  if (hasTouch) {
+    await page.getByRole('button', { name: /Ver desglose/ }).tap();
+    await page.getByRole('button', { name: 'Vaciar selección' }).press('Escape');
+    await expect(page.getByRole('button', { name: /Ver desglose/ })).toBeFocused();
+  }
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: 'Completa tu compra' })).toBeVisible();
+  await expect(page.locator('app-checkout-event-summary img')).toHaveAttribute(
+    'src',
+    '/event-cover.svg',
+  );
+});
+
+test('organizer can edit inventory from the sales panel and keep the section when changing events', async ({
+  page,
+}) => {
+  await page.goto('/sell');
+  await expect(page.getByRole('link', { name: /Ver evento de ejemplo/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ver panel de ventas' }).click();
+  await expect(page.getByRole('heading', { name: 'Resumen de ventas' })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Organizador', exact: true })
+    .getByRole('link', { name: 'Eventos' })
+    .click();
+  await page
+    .getByRole('navigation', { name: 'Gestionar Caracas Music Fest' })
+    .getByRole('link', { name: 'Entradas' })
+    .click();
+  const edit = page.getByRole('button', { name: 'Editar General' });
+  await edit.click();
+  const heading = page.getByRole('heading', { name: /Editar tipo de entrada.*General/ });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  const capacity = page.getByRole('spinbutton', { name: 'Cantidad total' });
+  await capacity.fill('2');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByRole('alert')).toContainText('Ya se vendieron 84 entradas');
+  await expect(capacity).toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Cancelar edición' }).click();
+  await expect(edit).toBeFocused();
+  await page
+    .getByRole('combobox', { name: 'Gestionar evento' })
+    .selectOption('event-noches-stand-up');
+  await expect(page).toHaveURL(/event-noches-stand-up\/ticket-types$/);
+  await expect(page.getByRole('button', { name: 'Editar Platea' })).toBeVisible();
+});
+
+test('gate search across venue and organizer recovers from no results', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Comprador/ }).click();
+  await page.getByRole('menuitemradio', { name: /Carlos Entrada/ }).click();
+  const input = page.getByRole('searchbox', { name: /Buscar evento/ });
+  await input.fill('sin-coincidencias');
+  await expect(page.getByText(/No encontramos eventos/)).toBeVisible();
+  await page.getByRole('button', { name: 'Limpiar' }).click();
+  await expect(input).toBeFocused();
+  await input.fill('CCCT ávila');
+  await expect(page.getByRole('article')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Abrir escáner · Caracas Music Fest' }).click();
+  await expect(page.getByRole('button', { name: 'Abrir cámara' })).toBeVisible();
+});

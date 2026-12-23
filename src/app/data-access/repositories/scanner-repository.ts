@@ -123,7 +123,7 @@ export class ScannerRepository {
     if (!normalizedQrCode || !ticket) {
       return {
         status: 'invalid_ticket',
-        message: 'No encontramos un ticket con ese código QR.',
+        message: 'No encontramos una entrada con ese código QR.',
       };
     }
 
@@ -139,7 +139,7 @@ export class ScannerRepository {
     if (ticket.status === 'used') {
       return {
         status: 'already_used',
-        message: 'Este ticket ya fue utilizado.',
+        message: 'Esta entrada ya se utilizó.',
         ticket: clone(ticket),
         ticketType: ticketType ? clone(ticketType) : undefined,
         holderName: ticket.holderName,
@@ -152,8 +152,8 @@ export class ScannerRepository {
         status: ticket.status,
         message:
           ticket.status === 'cancelled'
-            ? 'Este ticket fue cancelado.'
-            : 'Este ticket fue reembolsado.',
+            ? 'Esta entrada fue cancelada.'
+            : 'Esta entrada fue reembolsada.',
         ticket: clone(ticket),
         ticketType: ticketType ? clone(ticketType) : undefined,
         holderName: ticket.holderName,

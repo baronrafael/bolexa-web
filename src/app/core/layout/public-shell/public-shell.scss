@@ -81,11 +81,14 @@ nav svg {
     gap: 0.45rem;
   }
 }
+.wallet-link .short-name {
+  display: none;
+}
 @media (max-width: 24rem) {
-  nav .prefix {
+  .wallet-link .full-name {
     display: none;
   }
-  .wallet-link > span::first-letter {
-    text-transform: uppercase;
+  .wallet-link .short-name {
+    display: inline;
   }
 }

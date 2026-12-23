@@ -52,7 +52,9 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
       .getByLabel('Leer QR desde una imagen')
       .setInputFiles({ name: 'entrada.png', mimeType: 'image/png', buffer });
   await scan(original.buffer);
-  await expect(page.getByText(/No encontramos un ticket/).first()).toBeVisible();
+  await expect(
+    page.getByText(/No encontramos una entrada con ese código QR/).first(),
+  ).toBeVisible();
   await expect(button('Confirmar ingreso')).toHaveCount(0);
   await button('Ingresar otro código').click();
   await scan(transferred.buffer);
@@ -61,7 +63,7 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
   await fits();
   await page.reload();
   await validate(transferred.code);
-  await expect(page.getByText(/ya fue utilizado/).first()).toBeVisible();
+  await expect(page.getByText(/Esta entrada ya se utilizó/).first()).toBeVisible();
   await expect(button('Confirmar ingreso')).toHaveCount(0);
 });
 

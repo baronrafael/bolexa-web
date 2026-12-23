@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="night" x2="1" y2="1">
+      <stop stop-color="#0c172e"/><stop offset=".6" stop-color="#112954"/><stop offset="1" stop-color="#172046"/>
+    </linearGradient>
+    <linearGradient id="vinyl" x2="1" y2=".45">
+      <stop stop-color="#1a4183"/><stop offset=".5" stop-color="#359aff"/><stop offset="1" stop-color="#7064e1"/>
+    </linearGradient>
+    <g id="grooves" fill="none" stroke="url(#vinyl)" stroke-width="3">
+      <circle r="118"/><circle r="132"/><circle r="146"/><circle r="160"/>
+      <circle r="174"/><circle r="188"/><circle r="202"/><circle r="216"/>
+      <circle r="230"/><circle r="244"/><circle r="258"/><circle r="272"/>
+      <circle r="286"/><circle r="300"/><circle r="314"/><circle r="328"/>
+    </g>
+  </defs>
+  <path fill="url(#night)" d="M0 0h960v540H0z"/>
+  <use href="#grooves" transform="translate(100 520)" opacity=".28"/>
+  <use href="#grooves" transform="translate(602 235)" opacity=".8"/>
+  <g transform="translate(602 235) rotate(-14) translate(-80 -80) scale(4)">
+    <path fill="#389aff" d="M6 7h28a3 3 0 0 1 3 3v6a4 4 0 0 0 0 8v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-6a4 4 0 0 0 0-8v-6a3 3 0 0 1 3-3Z"/>
+    <path fill="#081631" fill-rule="evenodd" d="M11 12h8c7 0 8 6 4 8 5 2 3 8-4 8h-8Zm5 3.5v3h3a1.5 1.5 0 0 0 0-3Zm0 6v3h3.5a1.5 1.5 0 0 0 0-3Z"/>
+    <path d="M29 8v24" stroke="#081631" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+  </g>
+</svg>

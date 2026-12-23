@@ -1,3 +1,4 @@
+import { EventCover } from '../../../shared/ui/event-cover';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +21,15 @@ import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organ
 
 @Component({
   selector: 'app-organizer-event-detail',
-  imports: [EmptyState, LoadingState, MetricCard, OrganizerEventSubnav, RouterLink, StatusBadge],
+  imports: [
+    EventCover,
+    EmptyState,
+    LoadingState,
+    MetricCard,
+    OrganizerEventSubnav,
+    RouterLink,
+    StatusBadge,
+  ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { OrderStatus, PaymentMethod } from '../../../data-access/models';
@@ -48,7 +48,6 @@ interface FeedbackMessage {
     LoadingState,
     OrganizerEventSubnav,
     OrganizerOrderListItem,
-    RouterLink,
     SearchInput,
     StatusBadge,
   ],
