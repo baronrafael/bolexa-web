@@ -45,3 +45,6 @@ Thumbs.db
 
 # Python bytecode
 __pycache__/
+
+/test-results/
+/playwright-report/

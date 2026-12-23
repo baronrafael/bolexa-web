@@ -1,0 +1,81 @@
+import { expect, test } from '@playwright/test';
+
+test('purchase, transfer, invalidate old QR and admit exactly once', async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const fits = async () =>
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      page.url(),
+    ).toBeLessThanOrEqual(1);
+  const switchTo = async (name: RegExp) => {
+    await button(/Comprador/).click();
+    await page.getByRole('menuitemradio', { name }).click();
+  };
+  const readTicket = async () => {
+    await page.getByText('Ver código manual').click();
+    const code = await page.locator('details p.select-all').innerText();
+    const image = page.getByAltText('Código QR de tu entrada');
+    await fits();
+    return { code, buffer: await image.screenshot({ animations: 'disabled' }) };
+  };
+  await page.goto('/events/caracas-music-fest');
+  await button('Agregar entrada General').click();
+  await fits();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await button(/Usar referencia/).click();
+  await fits();
+  await button('Simular pago aprobado').click();
+  const ticket = page.getByRole('link', { name: /Ver entrada QR/ });
+  await expect(ticket).toHaveCount(1);
+  await fits();
+  await ticket.click();
+  const original = await readTicket();
+  await page.getByText('Transferir entrada', { exact: true }).click();
+  await page.getByLabel('Invitar a una cuenta').selectOption('user-lucia');
+  await button('Crear invitación').click();
+  await expect(page.getByText('Invitación pendiente', { exact: true })).toBeVisible();
+  await switchTo(/Lucía/);
+  await button('Aceptar entrada').click();
+  await page.getByRole('link', { name: /Ver mi entrada/ }).click();
+  const transferred = await readTicket();
+  expect(transferred.code).not.toBe(original.code);
+  await expect(page.getByRole('link', { name: 'Ver orden' })).toHaveCount(0);
+  await switchTo(/Carlos Entrada/);
+  await page.waitForURL('**/scan/events');
+  await page.goto('/scan/events/event-caracas-music-fest/scanner');
+  const validate = async (code: string) => {
+    await page.getByPlaceholder('Ej. BLX-CMF-001-A1').fill(code);
+    await button('Validar código').click();
+  };
+  const scan = async (buffer: Buffer) =>
+    page
+      .getByLabel('Leer QR desde una imagen')
+      .setInputFiles({ name: 'entrada.png', mimeType: 'image/png', buffer });
+  await scan(original.buffer);
+  await expect(page.getByText(/No encontramos un ticket/).first()).toBeVisible();
+  await expect(button('Confirmar ingreso')).toHaveCount(0);
+  await button('Ingresar otro código').click();
+  await scan(transferred.buffer);
+  await button('Confirmar ingreso').click();
+  await expect(page.getByText('Ingreso registrado', { exact: true }).first()).toBeVisible();
+  await fits();
+  await page.reload();
+  await validate(transferred.code);
+  await expect(page.getByText(/ya fue utilizado/).first()).toBeVisible();
+  await expect(button('Confirmar ingreso')).toHaveCount(0);
+});
+
+test('invalid email blocks payment and orders under review issue no QR', async ({ page }) => {
+  await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  const email = page.locator('input[name="buyer-email"]');
+  await email.fill('incorrecto');
+  await page.getByRole('button', { name: /Usar referencia/ }).click();
+  await page.getByRole('button', { name: 'Simular pago aprobado' }).click();
+  await expect(page.getByText('Ingresa un correo válido.')).toBeVisible();
+  await email.fill('andrea.perez@example.com');
+  await page.getByRole('button', { name: /Enviar a revisión/ }).click();
+  await expect(page.getByRole('heading', { name: 'Recibimos tu orden' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Recibimos tu orden' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Ver entrada QR/ })).toHaveCount(0);
+});

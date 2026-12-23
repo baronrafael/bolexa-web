@@ -19,6 +19,16 @@ npm run format
 npm run format:check
 ```
 
+## Browser tests
+
+Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an existing Google Chrome installation instead, set `BROWSER_CHANNEL=chrome` in the environment. Playwright starts the local Angular app on port 4317 and runs each scenario in an isolated browser context.
+
+- Mobile (360 × 740) and tablet (768 × 1024) emulate touch devices. Desktop runs at 1440 × 900.
+- The purchase flow transfers a new ticket between demo accounts, scans screenshots of both QR codes through the image reader, confirms one admission and retries the manual code after a reload.
+- The payment review flow checks email validation and verifies that a pending order has no ticket link after a reload.
+
+These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
+
 ## Demo Roles
 
 Use the role switcher in the header.
