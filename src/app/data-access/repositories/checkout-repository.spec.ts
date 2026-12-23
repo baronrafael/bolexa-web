@@ -95,6 +95,86 @@ describe('CheckoutRepository', () => {
       'manual_review',
     );
   });
+  it('settles a burst of 40 payments and retries without overselling five tickets', async () => {
+    database.update((state) => {
+      const type = state.ticketTypes.find((t) => t.id === item.ticketTypeId)!;
+      type.quantityTotal = type.quantitySold + 5;
+    });
+    const before = database.snapshot();
+    const orders = await Promise.all(
+      Array.from({ length: 40 }, (_, index) =>
+        repository.createOrder({ ...input, userId: index % 2 ? 'user-lucia' : input.userId }),
+      ),
+    );
+    const results = await Promise.allSettled(orders.flatMap((o) => [pay(o.id), pay(o.id)]));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
+    const issued = database.state().tickets.slice(before.tickets.length);
+    expect(issued).toHaveLength(5);
+    expect(new Set(issued.map((t) => t.orderId)).size).toBe(5);
+    expect(new Set(issued.map((t) => t.qrCode)).size).toBe(5);
+    const type = database.state().ticketTypes.find((t) => t.id === item.ticketTypeId)!;
+    expect(type.quantityTotal).toBe(type.quantitySold);
+    await expect(repository.createOrder(input)).rejects.toThrow('No quedan suficientes');
+  });
+  it.each(['approved', 'manual_review'] as const)(
+    'rejects %s when a hold expires during processing',
+    async (result) => {
+      const id = 'event-noches-stand-up',
+        type = 'tt-standup-platea';
+      const holdId = 'hold-test';
+      database.update((state) => {
+        state.seatHolds = [
+          {
+            id: holdId,
+            eventId: id,
+            userId: input.userId,
+            seats: { [type]: ['B1'] },
+            expires: Date.now() + 600000,
+          },
+        ];
+      });
+      const order = await repository.createOrder({
+        ...input,
+        eventId: id,
+        holdId,
+        items: [{ ticketTypeId: type, quantity: 1, seats: ['B1'] }],
+      });
+      const payment = repository.payOrder({ orderId: order.id, paymentMethod: 'zelle', result });
+      database.update((state) => {
+        state.seatHolds![0].expires = Date.now() - 1;
+      });
+      const before = database.snapshot();
+      await expect(payment).rejects.toThrow('reserva venció');
+      expect(database.state()).toEqual(before);
+    },
+  );
+  it('preserves a newer reservation when a paid request is replayed in the same tab', async () => {
+    const eventId = 'event-noches-stand-up',
+      type = 'tt-standup-platea';
+    const reserve = (seat: string) =>
+      database.update((state) => {
+        state.seatHolds = [
+          {
+            id: 'same-tab',
+            eventId,
+            userId: input.userId,
+            seats: { [type]: [seat] },
+            expires: Date.now() + 600000,
+          },
+        ];
+      });
+    reserve('B1');
+    const order = await repository.createOrder({
+      ...input,
+      eventId,
+      holdId: 'same-tab',
+      items: [{ ticketTypeId: type, quantity: 1, seats: ['B1'] }],
+    });
+    const paid = await pay(order.id);
+    const newer = reserve('B2');
+    expect(await pay(order.id)).toEqual(paid);
+    expect(database.state().seatHolds).toEqual(newer.seatHolds);
+  });
   it('rejects malformed selections', async () => {
     await Promise.all(
       [[], [item, item], [{ ...item, quantity: -1 }], [{ ...item, quantity: 0.5 }]].map((items) =>

@@ -235,7 +235,7 @@ export class CheckoutPage {
     const query = this.routeQueryParams();
     if (id && query) void this.loadCheckout(id, query);
   }
-  protected async submit(result: 'approved' | 'manual_review'): Promise<void> {
+  protected async submit(result: 'approved' | 'manual_review' | 'failed'): Promise<void> {
     if (!this.hold.canPay()) return;
     this.submitted.set(true);
     const eventDetail = this.eventDetail();
@@ -281,6 +281,13 @@ export class CheckoutPage {
         result,
       });
 
+      if (payment.order.status === 'failed') {
+        this.error.set(
+          'Pago rechazado. Revisa la referencia o cambia el método de pago y vuelve a intentarlo.',
+        );
+        this.focusAfterRender('[role=alert][tabindex]');
+        return;
+      }
       await this.router.navigate([
         '/checkout',
         eventDetail.event.id,

@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pt-5 pb-40 sm:px-8 lg:pb-16">
+<main class="mx-auto max-w-6xl px-4 pt-5 pb-56 sm:px-8 lg:pb-16">
   @if (loading()) {
     <app-loading-state [title]="labels.checkout.loadingTitle" [rows]="5" />
   } @else if (eventDetail(); as detail) {
@@ -106,6 +106,14 @@
           (paymentMethodChange)="updatePaymentMethod($event)"
           (paymentReferenceChange)="updatePaymentReference($event)"
         />
+        <button
+          type="button"
+          class="justify-self-start text-sm font-semibold text-link hover:underline min-h-11 disabled:text-muted"
+          [disabled]="hold.expired() || !selectedCount()"
+          (click)="submit('failed')"
+        >
+          Simular pago rechazado
+        </button>
       </fieldset>
       <aside class="panel min-w-0 p-5 lg:sticky lg:top-5">
         <h2 class="text-xl font-bold">{{ labels.shared.orderSummary.title }}</h2>

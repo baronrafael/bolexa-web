@@ -21,97 +21,110 @@ export class CheckoutRepository {
   async createOrder(input: CreateOrderInput): Promise<Order> {
     await mockDelay();
 
-    const state = this.database.snapshot();
-    const ticketTypes = validateSelection(
-      state,
-      input.eventId,
-      input.items,
-      input.holdId,
-      input.userId,
-    );
-    const totals = calculateOrderTotals(
-      ticketTypes.map(({ item, ticketType }) => ({
-        currency: ticketType.currency,
-        quantity: item.quantity,
-        unitPrice: ticketType.price,
-      })),
-    );
-    const now = nowIso();
-    const orderId = createMockId('order');
-    const order: Order = {
-      id: orderId,
-      holdId: input.holdId,
-      userId: input.userId,
-      eventId: input.eventId,
-      buyerName: input.buyerName?.trim() || undefined,
-      buyerEmail: input.buyerEmail?.trim() || undefined,
-      buyerPhone: input.buyerPhone?.trim() || undefined,
-      status: 'pending',
-      subtotal: totals.subtotal,
-      fees: totals.fees,
-      total: totals.total,
-      currency: totals.currency,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    this.database.update((nextState) => {
-      nextState.orders.push(order);
-      for (const { item, ticketType } of ticketTypes) {
-        nextState.orderItems.push({
-          id: createMockId('order_item'),
-          orderId,
-          ticketTypeId: ticketType.id,
-          quantity: item.quantity,
-          seats: item.seats?.slice(),
-          unitPrice: ticketType.price,
+    return this.database.transaction(() => {
+      const state = this.database.state();
+      const ticketTypes = validateSelection(
+        state,
+        input.eventId,
+        input.items,
+        input.holdId,
+        input.userId,
+      );
+      const totals = calculateOrderTotals(
+        ticketTypes.map(({ item, ticketType }) => ({
           currency: ticketType.currency,
-          createdAt: now,
-        });
-      }
-    });
+          quantity: item.quantity,
+          unitPrice: ticketType.price,
+        })),
+      );
+      const now = nowIso();
+      const orderId = createMockId('order');
+      const order: Order = {
+        id: orderId,
+        holdId: input.holdId,
+        userId: input.userId,
+        eventId: input.eventId,
+        buyerName: input.buyerName?.trim() || undefined,
+        buyerEmail: input.buyerEmail?.trim() || undefined,
+        buyerPhone: input.buyerPhone?.trim() || undefined,
+        status: 'pending',
+        subtotal: totals.subtotal,
+        fees: totals.fees,
+        total: totals.total,
+        currency: totals.currency,
+        createdAt: now,
+        updatedAt: now,
+      };
 
-    return clone(order);
+      this.database.update((nextState) => {
+        nextState.orders.push(order);
+        for (const { item, ticketType } of ticketTypes) {
+          nextState.orderItems.push({
+            id: createMockId('order_item'),
+            orderId,
+            ticketTypeId: ticketType.id,
+            quantity: item.quantity,
+            seats: item.seats?.slice(),
+            unitPrice: ticketType.price,
+            currency: ticketType.currency,
+            createdAt: now,
+          });
+        }
+      });
+
+      return clone(order);
+    });
   }
 
   async payOrder(input: PayOrderInput): Promise<{ order: Order; tickets: Ticket[] }> {
     await mockDelay();
 
-    let paidOrder: Order | undefined;
-    let issuedTickets: Ticket[] = [];
+    return this.database.transaction(() => {
+      let paidOrder: Order | undefined;
+      let issuedTickets: Ticket[] = [];
 
-    this.database.update((state) => {
-      const order = state.orders.find((candidate) => candidate.id === input.orderId);
+      this.database.update((state) => {
+        const order = state.orders.find((candidate) => candidate.id === input.orderId);
 
-      if (!order) {
+        if (!order) {
+          throw new Error('Order not found.');
+        }
+
+        if (order.status === 'paid') {
+          issuedTickets = fulfillOrder(state, order);
+        } else {
+          if (order.status !== 'pending') throw new Error('Esta orden ya fue procesada.');
+          order.paymentMethod = input.paymentMethod;
+          order.paymentReference = input.paymentReference;
+          if (input.result === 'approved') issuedTickets = fulfillOrder(state, order);
+          else {
+            if (input.result === 'manual_review') {
+              validateSelection(
+                state,
+                order.eventId,
+                state.orderItems.filter((line) => line.orderId === order.id),
+                order.holdId,
+                order.userId,
+              );
+            }
+            order.status = input.result;
+            order.updatedAt = nowIso();
+          }
+          if (order.holdId && input.result !== 'failed')
+            state.seatHolds = state.seatHolds?.filter((h) => h.id !== order.holdId);
+        }
+        paidOrder = order;
+      });
+
+      if (!paidOrder) {
         throw new Error('Order not found.');
       }
 
-      if (order.status === 'paid') {
-        issuedTickets = fulfillOrder(state, order);
-      } else {
-        if (order.status !== 'pending') throw new Error('Esta orden ya fue procesada.');
-        order.paymentMethod = input.paymentMethod;
-        order.paymentReference = input.paymentReference;
-        if (input.result === 'approved') issuedTickets = fulfillOrder(state, order);
-        else {
-          order.status = input.result;
-          order.updatedAt = nowIso();
-        }
-      }
-      if (order.holdId && input.result !== 'failed')
-        state.seatHolds = state.seatHolds?.filter((h) => h.id !== order.holdId);
-      paidOrder = order;
+      return {
+        order: clone(paidOrder),
+        tickets: clone(issuedTickets),
+      };
     });
-
-    if (!paidOrder) {
-      throw new Error('Order not found.');
-    }
-
-    return {
-      order: clone(paidOrder),
-      tickets: clone(issuedTickets),
-    };
   }
 
   async getConfirmation(orderId: string): Promise<ConfirmationReadModel | null> {

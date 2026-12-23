@@ -35,6 +35,18 @@ export class MockDatabase {
       this.stateSignal.set(saved);
   }
 
+  // Refresh inside the lock so another tab cannot sell the same inventory
+  // between the availability check and the synchronous write.
+  async transaction<T>(commit: () => T): Promise<T> {
+    const run = () => {
+      this.refreshFromStorage();
+      return commit();
+    };
+    return typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('bolexa-demo-inventory', run)
+      : run();
+  }
+
   snapshot(): MockDatabaseState {
     return clone(this.stateSignal());
   }

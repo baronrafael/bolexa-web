@@ -65,13 +65,7 @@ export class ScannerRepository {
   async checkIn(eventId: string, qrCode: string, scannerUserId: string): Promise<ScanResult> {
     await mockDelay(120);
 
-    const commit = () => {
-      this.database.refreshFromStorage();
-      return this.commitCheckIn(eventId, qrCode, scannerUserId);
-    };
-    return typeof navigator !== 'undefined' && navigator.locks
-      ? navigator.locks.request('bolexa-demo-check-in', commit)
-      : commit();
+    return this.database.transaction(() => this.commitCheckIn(eventId, qrCode, scannerUserId));
   }
   private commitCheckIn(eventId: string, qrCode: string, scannerUserId: string): ScanResult {
     if (

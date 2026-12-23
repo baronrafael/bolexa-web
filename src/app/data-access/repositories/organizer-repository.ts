@@ -365,17 +365,19 @@ export class OrganizerRepository {
       return null;
     }
 
-    this.database.update((state) => {
-      const order = state.orders.find(
-        (candidate) => candidate.id === orderId && candidate.eventId === eventId,
-      );
+    await this.database.transaction(() =>
+      this.database.update((state) => {
+        const order = state.orders.find(
+          (candidate) => candidate.id === orderId && candidate.eventId === eventId,
+        );
 
-      if (!order || (order.status !== 'manual_review' && order.status !== 'paid')) {
-        return;
-      }
+        if (!order || (order.status !== 'manual_review' && order.status !== 'paid')) {
+          return;
+        }
 
-      fulfillOrder(state, order);
-    });
+        fulfillOrder(state, order);
+      }),
+    );
 
     return this.getOrganizerOrder(organizerId, eventId, orderId);
   }
