@@ -1,3 +1,6 @@
+import { StatusBadge } from './status-badge/status-badge';
+import { EmptyState } from './empty-state/empty-state';
+import { ErrorState } from './error-state/error-state';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { createInitialMockDatabase } from '../../data-access/mock/mock-data';
@@ -8,6 +11,41 @@ import { LoadingState } from './loading-state/loading-state';
 import { TextField } from '../form-fields/text-field';
 
 describe('Shared UI', () => {
+  it('distinguishes pending and paid orders with text and decorative icons', () => {
+    const fixture = TestBed.createComponent(StatusBadge);
+    const page: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('status', 'pending');
+    fixture.detectChanges();
+    const icon = () =>
+      page.querySelector('app-state-icon[aria-hidden="true"] path')!.getAttribute('d');
+    const clock = icon();
+    const pending = page.textContent;
+    fixture.componentRef.setInput('status', 'paid');
+    fixture.detectChanges();
+    expect(icon()).not.toBe(clock);
+    expect(page.textContent).not.toEqual(pending);
+  });
+  it('keeps a contextual empty state free of unrelated search text', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(EmptyState);
+    fixture.componentRef.setInput('title', 'Sin entradas activas');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Sin resultados');
+    fixture.componentRef.setInput('eyebrow', 'Mis entradas');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Mis entradas');
+  });
+  it('offers an accessible retry from the error message', () => {
+    const fixture = TestBed.createComponent(ErrorState);
+    fixture.componentRef.setInput('title', 'No se pudo cargar');
+    fixture.componentRef.setInput('description', 'Comprueba la conexión');
+    fixture.componentRef.setInput('retryLabel', 'Reintentar');
+    const retry = vi.fn();
+    fixture.componentInstance.retry.subscribe(retry);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('[role=alert] button').click();
+    expect(retry).toHaveBeenCalledOnce();
+  });
   it('returns focus to search after clearing its value', () => {
     const fixture = TestBed.createComponent(SearchInput);
     fixture.componentRef.setInput('value', 'Caracas');

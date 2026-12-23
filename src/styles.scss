@@ -239,8 +239,10 @@
     color 0.16s,
     border-color 0.16s;
 }
-.btn:not(.btn-xs, .btn-sm, .btn-lg, .btn-xl) {
-  min-height: 2.75rem;
+@layer components {
+  .btn:not(.btn-xs, .btn-sm, .btn-lg, .btn-xl) {
+    min-height: 2.75rem;
+  }
 }
 .btn.btn-sm {
   min-height: 2.375rem;
@@ -296,6 +298,7 @@
     transform: none;
     translate: none;
   }
+  .loading,
   .skeleton,
   .animate-pulse,
   .animate-spin {
@@ -421,5 +424,65 @@ main :is(input, select, textarea, button, a) {
 @media (max-width: 63.999rem) {
   html:has(.with-dock) {
     scroll-padding-bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: 0.35rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn:not(:disabled, .btn-disabled, [aria-disabled='true']) {
+    transition:
+      background-color 0.16s var(--ease-interface),
+      color 0.16s,
+      border-color 0.16s,
+      scale 0.14s var(--ease-interface);
+  }
+  .btn:not(:disabled, .btn-disabled, [aria-disabled='true']):active {
+    scale: 0.98;
+    translate: 0;
+  }
+  .search-field svg,
+  .brand-link::before,
+  .dock-nav a svg {
+    transition:
+      color 0.16s,
+      scale 0.14s,
+      transform 0.18s var(--ease-interface);
+  }
+  .search-field:focus-within svg {
+    color: var(--color-focus);
+  }
+  .dock-nav a:active svg {
+    scale: 0.92;
+  }
+  .dropdown-content,
+  .feedback,
+  dialog[open] {
+    animation: bolexa-appear 0.16s var(--ease-interface);
+  }
+  @keyframes bolexa-appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) {
+    .brand-link:hover::before {
+      transform: rotate(10deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-content,
+  dialog[open],
+  .loading,
+  .btn:active {
+    animation: none !important;
+    transition: none !important;
   }
 }

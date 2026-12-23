@@ -1,2 +1,5 @@
 <button type="button" class="skip" (click)="skip()">Saltar al contenido</button>
+@if (changingPage()) {
+  <div class="route-progress" aria-hidden="true"></div>
+}
 <router-outlet />

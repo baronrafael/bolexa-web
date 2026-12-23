@@ -1,10 +1,11 @@
+import { StateIcon } from '../state-icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 export type ActionFeedbackTone = 'success' | 'error' | 'info';
 
 @Component({
   selector: 'app-action-feedback',
-  imports: [],
+  imports: [StateIcon],
   templateUrl: './action-feedback.html',
   styleUrl: './action-feedback.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,8 +1,9 @@
+import { StateIcon } from '../state-icon';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 @Component({
   selector: 'app-error-state',
-  imports: [],
+  imports: [StateIcon],
   templateUrl: './error-state.html',
   styleUrl: './error-state.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

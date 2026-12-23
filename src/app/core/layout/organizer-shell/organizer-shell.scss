@@ -44,7 +44,8 @@ nav a:hover {
 }
 nav a.active {
   color: var(--color-link);
-  background: #399dff1a;
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  box-shadow: inset 3px 0 var(--color-primary);
 }
 svg {
   width: 1.15rem;
@@ -129,5 +130,19 @@ main {
   }
   .event-tools label {
     gap: 0;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  nav a.active {
+    box-shadow: inset 0 -2px var(--color-primary);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav a {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      box-shadow 0.16s;
   }
 }

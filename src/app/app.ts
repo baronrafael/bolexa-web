@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -18,8 +19,21 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 export class App {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  protected readonly changingPage = computed(() => {
+    const nav = this.router.currentNavigation();
+    if (!nav) return false;
+    const target = nav.finalUrl ?? nav.extractedUrl;
+    return (
+      target.root.children['primary']?.segments.map((s) => s.path).join('/') !==
+      this.router
+        .parseUrl(this.router.url)
+        .root.children['primary']?.segments.map((s) => s.path)
+        .join('/')
+    );
+  });
   constructor() {
-    const router = inject(Router);
+    const router = this.router;
     let path: string | undefined;
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;

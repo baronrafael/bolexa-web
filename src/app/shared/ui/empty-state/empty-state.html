@@ -1,7 +1,29 @@
 <section role="status" class="panel p-5 sm:p-8 text-center">
-  <p class="eyebrow text-primary">
-    {{ displayEyebrow() }}
-  </p>
+  <svg
+    class="mx-auto text-link"
+    width="68"
+    height="48"
+    viewBox="0 0 68 48"
+    fill="none"
+    aria-hidden="true"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <g transform="rotate(-12 34 24)">
+      <path
+        d="M10 8h48a4 4 0 0 1 4 4v7a5 5 0 0 0 0 10v7a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-7a5 5 0 0 0 0-10v-7a4 4 0 0 1 4-4Z"
+        fill="currentColor"
+        fill-opacity=".09"
+        stroke="currentColor"
+      />
+      <path d="M46 9v30" stroke="currentColor" stroke-dasharray="3 4" />
+      <path d="M20 29l3-10m4 10 3-10m4 10 3-10" stroke="currentColor" stroke-width="3" />
+    </g>
+  </svg>
+  @if (eyebrow(); as caption) {
+    <p class="mt-4 eyebrow text-link">{{ caption }}</p>
+  }
   <h2 class="mt-3 text-xl sm:text-2xl font-bold text-white">{{ displayTitle() }}</h2>
   <p class="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-300">{{ displayDescription() }}</p>
 

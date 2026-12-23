@@ -1,3 +1,4 @@
+import { StateIcon } from '../state-icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { formatDateEsVe } from '../../formatting/formatters';
 import { appLabels } from '../../../core/content/app-labels';
@@ -5,7 +6,7 @@ import { ScanResult, ScanResultStatus } from '../../../data-access/models';
 
 @Component({
   selector: 'app-scan-result-panel',
-  imports: [],
+  imports: [StateIcon],
   templateUrl: './scan-result-panel.html',
   styleUrl: './scan-result-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +32,13 @@ export class ScanResultPanel {
 
     if (status === 'accepted' && !this.result()?.checkedInAt)
       return 'rounded-2xl border border-primary/50 bg-primary/10 p-5 text-link';
-    return `rounded-[1.5rem] border p-6 shadow-2xl ${this.statusClasses[status]}`;
+    return `rounded-2xl border p-5 ${this.statusClasses[status]}`;
+  });
+  protected readonly icon = computed(() => {
+    const result = this.result();
+    if (!result) return 'info';
+    if (result.status === 'accepted') return result.checkedInAt ? 'check' : 'clock';
+    return result.status === 'already_used' ? 'stop' : 'alert';
   });
   protected readonly title = computed(() => {
     const status = this.result()?.status;

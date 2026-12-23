@@ -12,3 +12,41 @@
     transform: none;
   }
 }
+
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 101;
+  pointer-events: none;
+  background: var(--color-primary);
+  visibility: hidden;
+  animation: show-progress 0s 0.18s forwards;
+}
+@keyframes show-progress {
+  to {
+    visibility: visible;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress {
+    background: var(--color-base-300);
+    overflow: hidden;
+  }
+  .route-progress::before {
+    content: '';
+    display: block;
+    height: 100%;
+    width: 40%;
+    background: var(--color-primary);
+    animation: progress-slide 1.05s ease-in-out infinite;
+  }
+  @keyframes progress-slide {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+}

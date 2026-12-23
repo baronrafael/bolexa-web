@@ -60,9 +60,18 @@
           <article class="panel overflow-hidden">
             <header>
               @if (cover(group.detail?.event?.coverImageUrl, 640); as url) {
-                <img [src]="url" alt="" loading="lazy" />
+                <div class="wallet-cover">
+                  <img
+                    #poster
+                    [src]="url"
+                    alt=""
+                    loading="lazy"
+                    (error)="poster.hidden = true"
+                    (load)="poster.hidden = false"
+                  />
+                </div>
               }
-              <div class="min-w-0">
+              <div class="event-info min-w-0">
                 <p class="text-link font-semibold text-sm">
                   {{ formatDate(group.detail?.event?.startsAt) }}
                 </p>

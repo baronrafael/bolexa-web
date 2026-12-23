@@ -41,15 +41,20 @@ header {
   gap: 1.6rem;
   border-bottom: 1px dashed var(--color-line);
 }
-header img {
+.wallet-cover {
   width: 15rem;
   height: 10rem;
+  background: var(--color-base-300) url('/bolexa.svg') center / 3rem no-repeat;
+}
+.wallet-cover img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
-header div {
+header .event-info {
   padding: 1.25rem 1.25rem 1.25rem 0;
 }
-header div:first-child {
+header .event-info:first-child {
   padding-left: 1.5rem;
 }
 .entry {
@@ -87,11 +92,11 @@ nav a:hover {
   header {
     display: block;
   }
-  header img {
+  .wallet-cover {
     width: 100%;
     height: 8rem;
   }
-  header div,
+  header .event-info,
   .entry,
   .purchase {
     padding: 1rem;
