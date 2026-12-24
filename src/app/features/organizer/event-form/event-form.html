@@ -97,7 +97,7 @@
             [value]="form().title"
             (input)="patch({ title: title.value })"
             [attr.aria-invalid]="submitted() && !!errors().title"
-            aria-describedby="title-error"
+            [attr.aria-describedby]="submitted() && errors().title ? 'title-error' : null"
           />
           @if (submitted() && errors().title) {
             <small id="title-error">{{ errors().title }}</small>
@@ -123,7 +123,9 @@
             [value]="form().description"
             (input)="patch({ description: description.value })"
             [attr.aria-invalid]="submitted() && !!errors().description"
-            aria-describedby="description-error"
+            [attr.aria-describedby]="
+              submitted() && errors().description ? 'description-error' : null
+            "
           ></textarea>
           @if (submitted() && errors().description) {
             <small id="description-error">{{ errors().description }}</small>
@@ -141,7 +143,7 @@
             [value]="form().coverImageUrl"
             (input)="patch({ coverImageUrl: image.value })"
             [attr.aria-invalid]="submitted() && !!errors().coverImageUrl"
-            aria-describedby="cover-error"
+            [attr.aria-describedby]="submitted() && errors().coverImageUrl ? 'cover-error' : null"
           />
           @if (submitted() && errors().coverImageUrl) {
             <small id="cover-error">{{ errors().coverImageUrl }}</small>
@@ -162,7 +164,7 @@
             required
             (change)="patch({ venueId: place.value })"
             [attr.aria-invalid]="submitted() && !!errors().venueId"
-            aria-describedby="venue-error"
+            [attr.aria-describedby]="submitted() && errors().venueId ? 'venue-error' : null"
           >
             <option value="" [selected]="!form().venueId">Selecciona un lugar</option>
             @for (v of venues(); track v.id) {
@@ -187,7 +189,7 @@
               [value]="form().startsAt"
               (input)="patch({ startsAt: start.value })"
               [attr.aria-invalid]="submitted() && !!errors().startsAt"
-              aria-describedby="start-error"
+              [attr.aria-describedby]="submitted() && errors().startsAt ? 'start-error' : null"
             />
             @if (submitted() && errors().startsAt) {
               <small id="start-error">{{ errors().startsAt }}</small>
@@ -202,7 +204,7 @@
               [value]="form().endsAt"
               (input)="patch({ endsAt: end.value })"
               [attr.aria-invalid]="submitted() && !!errors().endsAt"
-              aria-describedby="end-error"
+              [attr.aria-describedby]="submitted() && errors().endsAt ? 'end-error' : null"
             />
             @if (submitted() && errors().endsAt) {
               <small id="end-error">{{ errors().endsAt }}</small>
@@ -230,241 +232,44 @@
           </p>
         }
         @for (type of types(); track $index; let i = $index) {
-          <fieldset class="tier panel">
-            <legend class="sr-only">Entrada {{ i + 1 }}</legend>
-            <div class="flex justify-between items-center gap-2">
-              <h3 class="font-bold">Entrada {{ i + 1 }}</h3>
-              @if (!type.id) {
-                <button type="button" class="text-link text-sm min-h-11" (click)="removeTier(i)">
-                  Quitar
-                </button>
-              } @else {
-                <span class="text-muted text-sm">{{ type.quantitySold }} cupos ocupados</span>
-              }
-            </div>
-            <label class="form-control"
-              ><span class="label-text">Nombre</span>
-              <input
-                class="input"
-                [id]="'tier-' + i"
-                #name
-                [value]="type.name"
-                placeholder="Ej. General o VIP"
-                (input)="tier(i, { name: name.value })"
-                [attr.aria-invalid]="submitted() && !type.name.trim()"
-            /></label>
-            <div class="grid grid-cols-2 gap-3">
-              <label class="form-control"
-                ><span class="label-text">Precio ({{ currency() }})</span>
-                <input
-                  class="input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputmode="decimal"
-                  #price
-                  [value]="type.price"
-                  (input)="tier(i, { price: price.valueAsNumber })"
-                  [attr.aria-invalid]="submitted() && !priceValid(type.price)"
-              /></label>
-              <label class="form-control"
-                ><span class="label-text">Cupos totales</span>
-                <input
-                  class="input"
-                  type="number"
-                  min="1"
-                  step="1"
-                  inputmode="numeric"
-                  #quantity
-                  [readOnly]="!!type.seatsPerRow && type.quantitySold > 0"
-                  [value]="type.quantityTotal"
-                  (input)="tier(i, { quantityTotal: quantity.valueAsNumber })"
-                  [attr.aria-invalid]="
-                    submitted() &&
-                    (!countValid(type.quantityTotal) ||
-                      type.quantityTotal < 1 ||
-                      type.quantityTotal < type.quantitySold)
-                  "
-              /></label>
-            </div>
-            <label class="flex items-center gap-3 min-h-11 font-semibold">
-              <input
-                type="checkbox"
-                class="toggle toggle-primary"
-                #numbered
-                [checked]="type.seatsPerRow !== undefined"
-                [disabled]="type.quantitySold > 0"
-                (change)="tier(i, { seatsPerRow: numbered.checked ? 6 : undefined })"
-              />Butacas numeradas
-            </label>
-            @if (type.quantitySold > 0) {
-              <p class="text-sm text-muted">La distribución se conserva porque ya hay ventas.</p>
-            }
-            @if (type.seatsPerRow !== undefined) {
-              <label class="form-control"
-                ><span class="label-text">Butacas por fila</span>
-                <input
-                  class="input"
-                  type="number"
-                  min="1"
-                  max="24"
-                  step="1"
-                  #width
-                  [readOnly]="type.quantitySold > 0"
-                  [value]="type.seatsPerRow"
-                  (input)="tier(i, { seatsPerRow: width.valueAsNumber })"
-                />
-              </label>
-              @if (
-                countValid(type.seatsPerRow) && type.seatsPerRow >= 1 && type.seatsPerRow <= 24
-              ) {
-                @if (
-                  countValid(type.quantityTotal) && type.quantityTotal > 0 && priceValid(type.price)
-                ) {
-                  <app-seat-grid [type]="type" [preview]="true" />
-                }
-              } @else {
-                <small>Usa entre 1 y 24 butacas por fila.</small>
-              }
-            }
-            <label class="form-control"
-              ><span class="label-text">Estado de venta</span>
-              <select class="select" #status (change)="setStatus(i, status.value)">
-                @for (s of statuses; track s) {
-                  <option [value]="s" [selected]="type.status === s">
-                    {{ labels.shared.statusBadge.ticketType[s] }}
-                  </option>
-                }
-              </select></label
-            >
-            <label class="form-control"
-              ><span class="label-text">Beneficios (opcional)</span
-              ><input
-                class="input"
-                #benefit
-                [value]="type.description ?? ''"
-                (input)="tier(i, { description: benefit.value })"
-            /></label>
-          </fieldset>
+          <app-ticket-tier-editor
+            [ticket]="type"
+            [index]="i"
+            [submitted]="submitted()"
+            (edited)="tier(i, $event)"
+            (removed)="removeTier(i)"
+          />
         }
         <button type="button" class="btn btn-outline" (click)="addTier()">
           + Agregar tipo de entrada
         </button>
-        <div class="zone-editor" id="zones" tabindex="-1">
-          <label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
-            <span class="text-lg font-bold">Plano por zonas</span>
-            <input
-              class="toggle toggle-primary"
-              type="checkbox"
-              #mapToggle
-              [checked]="showZoneMap()"
-              (change)="showZoneMap.set(mapToggle.checked); failure.set('')"
-            />
-          </label>
-          <p class="text-sm text-muted">
-            Cada tipo de entrada representa una zona. Si cambias de lugar, vuelve a activar el plano
-            tras revisar la distribución.
-          </p>
-          @if (showZoneMap()) {
-            @if (types().length < 2) {
-              <p class="text-warning text-sm mt-3">
-                Agrega al menos dos tipos de entrada para mostrar el plano.
-              </p>
-            } @else {
-              <h3 class="mt-5 font-bold">Orden desde el escenario</h3>
-              <ol class="my-3">
-                @for (type of types(); track $index; let i = $index) {
-                  <li class="zone-position" [id]="'zone-position-' + i" tabindex="-1">
-                    <span class="numeric text-link">{{ i + 1 }}</span>
-                    <span>{{ type.name.trim() || 'Entrada ' + (i + 1) }}</span>
-                    <button
-                      class="btn btn-outline"
-                      type="button"
-                      [disabled]="i === 0"
-                      [attr.aria-label]="'Acercar al escenario ' + type.name"
-                      (click)="moveZone(i, -1)"
-                    >
-                      ↑
-                    </button>
-                    <button
-                      class="btn btn-outline"
-                      type="button"
-                      [disabled]="i === types().length - 1"
-                      [attr.aria-label]="'Alejar del escenario ' + type.name"
-                      (click)="moveZone(i, 1)"
-                    >
-                      ↓
-                    </button>
-                  </li>
-                }
-              </ol>
-              @if (!errors().tickets) {
-                <app-zone-map [tiers]="previewZones()" [preview]="true" />
-              } @else {
-                <p class="text-warning text-sm">{{ errors().tickets }}</p>
-              }
-            }
-          }
-        </div>
+        <app-zone-editor
+          id="zones"
+          tabindex="-1"
+          [enabled]="showZoneMap()"
+          [types]="types()"
+          [inventoryError]="errors().tickets"
+          (enabledChange)="setZoneMap($event)"
+          (move)="moveZone($event.index, $event.step)"
+        />
         @if (submitted() && errors().tickets) {
           <small tabindex="-1" id="inventory-error" role="alert">{{ errors().tickets }}</small>
         }
       </section>
     </fieldset>
     <aside id="preview" tabindex="-1" class="panel">
-      <h2>Vista previa</h2>
-      <div class="poster">
-        @if (cover(); as src) {
-          <img [src]="src" alt="" referrerpolicy="no-referrer" (error)="failedImage.set(src)" />
-        }
-        <div>
-          <p class="eyebrow">{{ labels.shared.eventCard.categories[form().category] }}</p>
-          <h3 class="text-2xl font-bold leading-tight">
-            {{ form().title.trim() || 'Título del evento' }}
-          </h3>
-        </div>
-      </div>
-      <p class="font-semibold text-sm">{{ date() }}</p>
-      <p class="text-sm text-muted">
-        {{ venue()?.name ?? 'Lugar por definir' }}
-        @if (venue(); as v) {
-          · {{ v.city }}
-        }
-      </p>
-      @if (form().description.trim()) {
-        <p class="line-clamp-3 text-sm text-muted">{{ form().description }}</p>
-      }
-      <div class="prices numeric">
-        @for (type of types(); track $index) {
-          <p>
-            <span
-              >{{ type.name || 'Sin nombre' }}
-              @if (type.status !== 'active' || type.quantitySold >= type.quantityTotal) {
-                · Sin venta
-              }</span
-            ><strong>{{ priceValid(type.price) ? money(type.price, type.currency) : '—' }}</strong>
-          </p>
-        }
-      </div>
-      <p class="text-sm" [class.text-warning]="total() > (venue()?.capacity ?? total())">
-        {{ total() }} cupos configurados
-        @if (venue()?.capacity; as limit) {
-          · Aforo {{ limit }}
-        }
-      </p>
+      <app-event-preview
+        [event]="form()"
+        [date]="date()"
+        [venue]="venue()"
+        [types]="types()"
+        [cover]="cover()"
+        (coverFailed)="failedImage.set($event)"
+      />
       @if (failure()) {
         <small tabindex="-1" id="save-error" role="alert">{{ failure() }}</small>
       }
-      @if (
-        submitted() &&
-        !errors().tickets &&
-        (errors().title ||
-          errors().venueId ||
-          errors().startsAt ||
-          errors().endsAt ||
-          errors().description ||
-          errors().coverImageUrl)
-      ) {
+      @if (submitted() && hasErrors() && !errors().tickets) {
         <small role="alert">Revisa los campos marcados.</small>
       }
       @if (submitted() && errors().tickets) {
@@ -495,20 +300,7 @@
     @if (showZoneMap()) {
       <p class="font-semibold mb-2">Zonas desde el escenario</p>
     }
-    <div class="prices">
-      @for (t of types(); track $index) {
-        <p>
-          <span
-            >{{ t.name }} · {{ t.quantityTotal }} cupos ·
-            {{
-              labels.shared.statusBadge.ticketType[
-                t.quantityTotal <= t.quantitySold ? 'sold_out' : t.status
-              ]
-            }}</span
-          ><strong>{{ money(t.price, t.currency) }}</strong>
-        </p>
-      }
-    </div>
+    <app-tier-prices [types]="types()" [detailed]="true" />
     <p class="my-5 text-sm">El evento será visible en la cartelera de la demo.</p>
     <div class="flex flex-wrap justify-end gap-3">
       <button class="btn btn-ghost" autofocus type="button" (click)="confirm.close()">

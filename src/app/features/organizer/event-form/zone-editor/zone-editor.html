@@ -1,0 +1,54 @@
+<label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
+  <span class="text-lg font-bold">Plano por zonas</span>
+  <input
+    class="toggle toggle-primary"
+    type="checkbox"
+    #mapToggle
+    [checked]="enabled()"
+    (change)="enabledChange.emit(mapToggle.checked)"
+  />
+</label>
+<p class="text-sm text-muted">
+  Cada tipo de entrada representa una zona. Si cambias de lugar, vuelve a activar el plano tras
+  revisar la distribución.
+</p>
+@if (enabled()) {
+  @if (types().length < 2) {
+    <p class="text-warning text-sm mt-3">
+      Agrega al menos dos tipos de entrada para mostrar el plano.
+    </p>
+  } @else {
+    <h3 class="mt-5 font-bold">Orden desde el escenario</h3>
+    <ol class="my-3">
+      @for (type of types(); track $index; let i = $index) {
+        <li class="zone-position" [id]="'zone-position-' + i" tabindex="-1">
+          <span class="numeric text-link">{{ i + 1 }}</span>
+          <span>{{ type.name.trim() || 'Entrada ' + (i + 1) }}</span>
+          <button
+            class="btn btn-outline"
+            type="button"
+            [disabled]="i === 0"
+            [attr.aria-label]="'Acercar al escenario ' + type.name"
+            (click)="move.emit({ index: i, step: -1 })"
+          >
+            ↑
+          </button>
+          <button
+            class="btn btn-outline"
+            type="button"
+            [disabled]="i === types().length - 1"
+            [attr.aria-label]="'Alejar del escenario ' + type.name"
+            (click)="move.emit({ index: i, step: 1 })"
+          >
+            ↓
+          </button>
+        </li>
+      }
+    </ol>
+    @if (!inventoryError()) {
+      <app-zone-map [tiers]="previewZones()" [preview]="true" />
+    } @else {
+      <p class="text-warning text-sm">{{ inventoryError() }}</p>
+    }
+  }
+}

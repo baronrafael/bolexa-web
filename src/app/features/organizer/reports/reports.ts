@@ -106,7 +106,7 @@ export class Reports {
         labels: this.labels.organizerReports.labels,
         paymentMethods: this.labels.checkout.paymentMethods,
       },
-      formatMoney: (value, currency) => this.formatMoney(value, currency),
+      formatMoney: formatMoneyEsVe,
     }),
   );
 
@@ -119,10 +119,6 @@ export class Reports {
         void this.loadReports(organizerId, eventId);
       }
     });
-  }
-
-  protected formatMoney(value: number, currency = 'USD'): string {
-    return formatMoneyEsVe(value, currency);
   }
 
   private async loadReports(organizerId: string, eventId: string): Promise<void> {

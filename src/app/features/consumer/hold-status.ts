@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { SeatHoldService } from './seat-hold';
-import type { Seats } from './ticket-selection';
+import type { Seats } from '../../data-access/seating';
 @Component({
   selector: 'app-hold-status',
   changeDetection: ChangeDetectionStrategy.OnPush,

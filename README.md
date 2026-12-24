@@ -27,8 +27,17 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 - The purchase flow transfers a new ticket between demo accounts, scans screenshots of both QR codes through the image reader, confirms one admission and retries the manual code after a reload.
 - Stress scenarios race two tabs for the last ticket, advance the reservation clock, renew a seat and retry a declined payment. Web Locks coordinate checkout, manual approval and admission within the same browser when supported.
 - The payment review flow checks email validation and verifies that a pending order has no ticket link after a reload.
+- The selection walkthrough edits a basket, reloads checkout and returns to the event with the same quantities, fees and catalog filter.
+- The editor walkthrough creates two ticket types, changes their order and checks the prices in the preview, confirmation dialog and published demo listing.
 
 These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
+
+## Frontend responsibilities
+
+- [Ticket selection](src/app/features/consumer/ticket-selection.ts) holds quantities and numbered seats for one page. Both event detail and checkout derive the picker, order lines and URL from that state. Each page handles its own navigation. [Seat holds](src/app/features/consumer/seat-hold.ts) retain the original expiry across navigation.
+- [Pricing](src/app/data-access/pricing/checkout-pricing.ts) calculates the live total. The [order summary](src/app/shared/ui/order-summary/order-summary.ts) displays supplied totals. Confirmation uses the amounts saved with the order.
+- [Buyer contact fields](src/app/features/consumer/buyer-contact-fields/buyer-contact-fields.ts) send edits to profile or checkout. The parent owns validation and saving. The same separation keeps account data and persistence outside the shared favorite button.
+- The [event form](src/app/features/organizer/event-form/event-form.ts) owns the draft, validation and publication. Its child components present ticket types, zone order, preview and prices. Preview and publication review share the same price list.
 
 ## Demo Roles
 

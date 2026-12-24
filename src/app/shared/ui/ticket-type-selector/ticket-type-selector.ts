@@ -29,9 +29,7 @@ export class TicketTypeSelector {
   protected readonly availableTickets = computed(() => this.stock().limit);
   protected readonly unavailable = computed(() => !this.availableTickets());
   protected readonly availability = computed(() => this.stock().label);
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency);
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected decrement(): void {
     this.quantityChange.emit(Math.max(this.quantity() - 1, 0));

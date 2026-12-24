@@ -1,3 +1,4 @@
+import { availableQuantity } from '../../../data-access/event-rules';
 import { EventCover } from '../event-cover';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FavoriteButton } from '../favorite-button/favorite-button';
@@ -16,7 +17,8 @@ import { formatDateEsVe, formatMoneyEsVe } from '../../formatting/formatters';
 })
 export class EventCard {
   readonly opened = output<void>();
-  readonly removed = output<void>();
+  readonly favorite = input<boolean | null>(null);
+  readonly favoriteToggle = output<void>();
   readonly filters = input<Params>();
   readonly eventDetail = input.required<EventDetail>();
 
@@ -25,11 +27,7 @@ export class EventCard {
     lowestAvailable(this.eventDetail().ticketTypes),
   );
   protected readonly availableTickets = computed(() => {
-    return this.eventDetail().ticketTypes.reduce(
-      (sum, type) =>
-        type.status === 'active' ? sum + Math.max(type.quantityTotal - type.quantitySold, 0) : sum,
-      0,
-    );
+    return this.eventDetail().ticketTypes.reduce((sum, type) => sum + availableQuantity(type), 0);
   });
   protected readonly date = computed(() => {
     const start = this.eventDetail().event.startsAt;
@@ -49,9 +47,7 @@ export class EventCard {
     () => this.labels.categories[this.eventDetail().event.category],
   );
 
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency);
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected readonly sources = computed(() =>
     coverSources(this.eventDetail().event.coverImageUrl, [360, 540, 800, 1080]),

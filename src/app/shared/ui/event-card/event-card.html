@@ -88,8 +88,8 @@
       </div></div
   ></a>
   <app-favorite-button
-    (removed)="removed.emit()"
-    [eventId]="eventDetail().event.id"
+    [saved]="favorite()"
+    (toggleRequested)="favoriteToggle.emit()"
     [title]="eventDetail().event.title"
   />
 </article>

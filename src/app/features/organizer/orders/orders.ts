@@ -234,9 +234,7 @@ export class Orders {
     });
   }
 
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency);
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected isReviewing(orderId: string): boolean {
     return this.reviewingOrderId() === orderId;

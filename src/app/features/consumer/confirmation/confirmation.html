@@ -98,12 +98,7 @@
       </section>
       <aside class="panel p-5">
         <h2 class="text-xl font-bold">Resumen de la orden</h2>
-        <app-order-summary
-          [compact]="true"
-          [currency]="currentOrder.currency"
-          [items]="items()"
-          [fees]="currentOrder.fees"
-        />
+        <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
         <dl class="mt-4 grid gap-3 border-t border-line pt-4 text-sm">
           <div>
             <dt class="text-muted">{{ labels.confirmation.paymentMethod }}</dt>

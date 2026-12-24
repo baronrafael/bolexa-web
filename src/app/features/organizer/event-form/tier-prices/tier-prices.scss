@@ -1,0 +1,16 @@
+:host {
+  display: grid;
+  gap: 0.55rem;
+  padding-block: 0.8rem;
+  border-block: 1px solid var(--color-line);
+  font-size: 0.9rem;
+}
+:host(:empty) {
+  display: none;
+}
+p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+}

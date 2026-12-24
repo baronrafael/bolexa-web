@@ -1,16 +1,23 @@
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { Location } from '@angular/common';
-import { checkoutDefaults, contactErrors, paymentOptions } from '../buyer-details';
+import {
+  type BuyerContact,
+  checkoutDefaults,
+  contactErrors,
+  paymentOptions,
+} from '../buyer-details';
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
-import { SeatGrid } from '../../../shared/ui/seat-grid/seat-grid';
-import { seatLabel } from '../../../data-access/seating';
-import { Seats, seatsFromUrl, selectionFromUrl, catalogFilters } from '../ticket-selection';
+import { TicketOptions } from '../ticket-options/ticket-options';
+import {
+  catalogFilters,
+  createTicketSelection,
+  ticketCurrencyError,
+  type TicketChange,
+} from '../ticket-selection';
 import { isOnSale } from '../../../data-access/repositories/order-fulfillment';
 import {
   ChangeDetectionStrategy,
-  ElementRef,
-  Injector,
-  afterNextRender,
   Component,
   computed,
   effect,
@@ -21,21 +28,15 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { calculateOrderTotals } from '../../../data-access/pricing/checkout-pricing';
+import { availableQuantity } from '../../../data-access/event-rules';
 import { EventDetail } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import {
-  EmptyState,
-  LoadingState,
-  OrderSummary,
-  OrderSummaryItem,
-  TicketTypeSelector,
-} from '../../../shared/ui';
+import { EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
 import { CheckoutActions } from './components/checkout-actions/checkout-actions';
-import { CheckoutBuyerForm } from './components/checkout-buyer-form/checkout-buyer-form';
+import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
 import { CheckoutEventSummary } from './components/checkout-event-summary/checkout-event-summary';
 import {
   CheckoutPaymentMethodSelector,
@@ -47,28 +48,27 @@ import {
   providers: [SeatHoldService],
   imports: [
     HoldStatus,
-    SeatGrid,
+    TicketOptions,
     CheckoutActions,
-    CheckoutBuyerForm,
+    BuyerContactFields,
     CheckoutEventSummary,
     CheckoutPaymentMethodSelector,
     EmptyState,
     LoadingState,
     OrderSummary,
     RouterLink,
-    TicketTypeSelector,
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutPage {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
+  private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly editing = signal(false);
   protected readonly inventoryNotice = signal('');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly auth = inject(MockAuth);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly checkoutRepository = inject(CheckoutRepository);
@@ -84,71 +84,27 @@ export class CheckoutPage {
   protected readonly submitted = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly hold = inject(SeatHoldService);
-  protected readonly seats = signal<Seats>({});
-  protected selectSeats(id: string, codes: string[]) {
-    const next = { ...this.seats(), [id]: codes };
-    if (!this.hold.reserve(next)) return;
-    this.seats.set(next);
-    this.updateQuantity(id, codes.length);
-  }
-  protected readonly quantities = signal<Record<string, number>>({});
+  protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
   private readonly defaults = checkoutDefaults(this.auth.currentUser());
-  protected readonly buyerName = signal(this.defaults.name);
-  protected readonly buyerEmail = signal(this.defaults.email);
-  protected readonly buyerPhone = signal(this.defaults.phone);
+  protected readonly contact = signal<BuyerContact>(this.defaults);
   protected readonly paymentMethod = signal<PaymentOption>(this.defaults.paymentMethod);
   protected readonly paymentReference = signal('');
   protected readonly paymentOptions = paymentOptions;
-  protected readonly selectedItems = computed<OrderSummaryItem[]>(() => {
-    const eventDetail = this.eventDetail();
-
-    if (!eventDetail) {
-      return [];
-    }
-
-    return eventDetail.ticketTypes
-      .map((ticketType) => ({
-        currency: ticketType.currency,
-        label: seatLabel(ticketType.name, this.seats()[ticketType.id]),
-        quantity: this.quantities()[ticketType.id] ?? 0,
-        unitPrice: ticketType.price,
-      }))
-      .filter((item) => item.quantity > 0);
-  });
-  protected readonly selectedCount = computed(() =>
-    this.selectedItems().reduce((total, item) => total + item.quantity, 0),
-  );
-  protected readonly totals = computed(() => calculateOrderTotals(this.selectedItems()));
-  protected readonly fees = computed(() => this.totals().fees);
-  protected readonly total = computed(() => this.totals().total);
-  protected readonly selectedCurrency = computed(
-    () => this.eventDetail()?.ticketTypes[0]?.currency ?? 'USD',
-  );
   protected readonly returnParams = computed(() => ({
     ...catalogFilters(this.routeQueryParams()),
-    ...Object.fromEntries(
-      Object.entries(this.quantities())
-        .filter(([, qty]) => qty > 0)
-        .map(([id, qty]) => [id, this.seats()[id]?.join(',') ?? qty]),
-    ),
+    ...this.selection.params(),
   }));
   protected readonly requiresPaymentReference = computed(
     () => this.paymentMethod() !== 'manual' && this.paymentMethod() !== 'card',
   );
-  protected readonly errors = computed(() =>
-    contactErrors(this.buyerName(), this.buyerEmail(), this.buyerPhone()),
-  );
+  protected readonly errors = computed(() => contactErrors(this.contact()));
   protected readonly paymentReferenceError = computed(() =>
     this.requiresPaymentReference() && !this.paymentReference().trim()
       ? this.labels.checkout.validation.referenceRequired
       : null,
   );
   protected readonly isFormValid = computed(
-    () =>
-      !this.errors().name &&
-      !this.errors().email &&
-      !this.errors().phone &&
-      !this.paymentReferenceError(),
+    () => !Object.values(this.errors()).some(Boolean) && !this.paymentReferenceError(),
   );
   protected readonly eventDate = computed(() => {
     const eventDetail = this.eventDetail();
@@ -172,35 +128,11 @@ export class CheckoutPage {
     });
   }
 
-  private readonly location = inject(Location);
-  protected updateQuantity(ticketTypeId: string, quantity: number): void {
-    this.quantities.update((currentQuantities) => ({
-      ...currentQuantities,
-      [ticketTypeId]: quantity,
-    }));
+  protected updateSelection(change: TicketChange): void {
     const id = this.eventDetail()?.event.id;
-    if (id) {
-      const url = this.router.createUrlTree(['/checkout', id], {
-        queryParams: this.returnParams(),
-      });
-      this.location.replaceState(this.router.serializeUrl(url), '', this.location.getState());
-    }
-  }
-
-  protected quantityFor(ticketTypeId: string): number {
-    return this.quantities()[ticketTypeId] ?? 0;
-  }
-
-  protected updateBuyerName(value: string): void {
-    this.buyerName.set(value);
-  }
-
-  protected updateBuyerEmail(value: string): void {
-    this.buyerEmail.set(value);
-  }
-
-  protected updateBuyerPhone(value: string): void {
-    this.buyerPhone.set(value);
+    if (!id || !this.selection.update(change)) return;
+    const url = this.router.createUrlTree(['/checkout', id], { queryParams: this.returnParams() });
+    this.location.replaceState(this.router.serializeUrl(url), '', this.location.getState());
   }
 
   protected updatePaymentMethod(method: PaymentOption): void {
@@ -208,28 +140,12 @@ export class CheckoutPage {
     this.paymentMethod.set(method);
   }
 
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency);
+  protected readonly formatMoney = formatMoneyEsVe;
+
+  protected patchContact(change: Partial<BuyerContact>) {
+    this.contact.update((contact) => ({ ...contact, ...change }));
   }
 
-  protected updatePaymentReference(value: string): void {
-    this.paymentReference.set(value);
-  }
-
-  protected displayError(errorMessage: string | null): string | null {
-    return this.submitted() ? errorMessage : null;
-  }
-
-  private focusAfterRender(selector: string): void {
-    afterNextRender(
-      () => {
-        const target = this.host.nativeElement.querySelector<HTMLElement>(selector);
-        target?.focus({ preventScroll: true });
-        target?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
-  }
   protected retry(): void {
     const id = this.routeParams()?.get('eventId');
     const query = this.routeQueryParams();
@@ -240,7 +156,7 @@ export class CheckoutPage {
     this.submitted.set(true);
     const eventDetail = this.eventDetail();
 
-    if (!eventDetail || this.selectedCount() === 0 || !this.isFormValid() || this.processing()) {
+    if (!eventDetail || !this.selection.count() || !this.isFormValid() || this.processing()) {
       if (!this.isFormValid()) {
         this.focusAfterRender('input[aria-invalid=true]');
       }
@@ -259,19 +175,13 @@ export class CheckoutPage {
       const order = await this.checkoutRepository.createOrder({
         eventId: eventDetail.event.id,
         userId: this.auth.currentUser().id,
-        holdId: Object.values(this.seats()).some((list) => list?.length)
+        holdId: this.selection.orderItems().some((item) => item.seats?.length)
           ? this.hold.id()
           : undefined,
-        buyerName: this.buyerName().trim(),
-        buyerEmail: this.buyerEmail().trim(),
-        buyerPhone: this.buyerPhone().trim(),
-        items: eventDetail.ticketTypes
-          .map((ticketType) => ({
-            quantity: this.quantities()[ticketType.id] ?? 0,
-            ticketTypeId: ticketType.id,
-            seats: this.seats()[ticketType.id],
-          }))
-          .filter((item) => item.quantity > 0),
+        buyerName: this.contact().name.trim(),
+        buyerEmail: this.contact().email.trim(),
+        buyerPhone: this.contact().phone.trim(),
+        items: this.selection.orderItems(),
       });
 
       const payment = await this.checkoutRepository.payOrder({
@@ -310,8 +220,7 @@ export class CheckoutPage {
     this.inventoryNotice.set('');
     this.paymentReference.set('');
     this.submitted.set(false);
-    this.seats.set({});
-    this.quantities.set({});
+    this.selection.reset();
 
     try {
       const detail = await this.eventsRepository.getEventById(eventId);
@@ -321,12 +230,10 @@ export class CheckoutPage {
         return;
       }
 
-      if (eventDetail && new Set(eventDetail.ticketTypes.map((t) => t.currency)).size > 1) {
+      const currencyError = eventDetail && ticketCurrencyError(eventDetail.ticketTypes);
+      if (currencyError) {
         this.eventDetail.set(null);
-        this.pageState.setError(
-          requestId,
-          'La venta está pausada porque hay entradas en distintas monedas. Contacta al organizador.',
-        );
+        this.pageState.setError(requestId, currencyError);
         return;
       }
       this.eventDetail.set(eventDetail);
@@ -335,18 +242,15 @@ export class CheckoutPage {
         return;
       }
 
-      const seats = this.hold.open(eventId, seatsFromUrl(eventDetail.ticketTypes, queryParams));
-      this.seats.set(seats);
-      const restored = selectionFromUrl(eventDetail.ticketTypes, queryParams, seats);
+      this.selection.restore(queryParams);
       const filters = catalogFilters(queryParams);
       const requested = queryParams.keys.filter((key) => !Object.hasOwn(filters, key));
       if (requested.length) {
-        this.quantities.set(restored);
+        const restored = this.selection.params();
         if (
           requested.some(
-            (id) =>
-              !Object.hasOwn(restored, id) ||
-              (!seats[id] && Number(queryParams.get(id)) !== restored[id]),
+            (key) =>
+              !Object.hasOwn(restored, key) || String(restored[key]) !== queryParams.get(key),
           )
         ) {
           this.editing.set(true);
@@ -356,14 +260,11 @@ export class CheckoutPage {
         }
         return;
       }
-      const firstAvailableTicketType = eventDetail.ticketTypes.find(
-        (ticketType) =>
-          ticketType.status === 'active' && ticketType.quantityTotal > ticketType.quantitySold,
-      );
-
-      this.editing.set(!firstAvailableTicketType || !!firstAvailableTicketType.seatsPerRow);
-      if (firstAvailableTicketType && !firstAvailableTicketType.seatsPerRow) {
-        this.quantities.set({ [firstAvailableTicketType.id]: 1 });
+      const first = eventDetail.ticketTypes.find((type) => availableQuantity(type) > 0);
+      if (first && !first.seatsPerRow) {
+        this.selection.update({ id: first.id, value: 1 });
+      } else {
+        this.editing.set(true);
       }
     } catch {
       if (this.pageState.isCurrent(requestId)) {

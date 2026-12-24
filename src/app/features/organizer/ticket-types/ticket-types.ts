@@ -223,9 +223,7 @@ export class TicketTypes {
     return this.formatMoney(ticketType.paidRevenue ?? 0, ticketType.currency);
   }
 
-  protected formatMoney(value: number, currency: Currency): string {
-    return formatMoneyEsVe(value, currency);
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected async save(): Promise<void> {
     this.submitted.set(true);

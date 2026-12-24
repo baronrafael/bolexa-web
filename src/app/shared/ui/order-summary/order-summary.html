@@ -31,15 +31,20 @@
   <div class="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
     <div class="flex flex-wrap gap-x-3 justify-between text-slate-300">
       <span>{{ labels.subtotal }}</span>
-      <span>{{ formatMoney(subtotal()) }}</span>
+      <span>{{ formatMoney(totals().subtotal) }}</span>
     </div>
     <div class="flex flex-wrap gap-x-3 justify-between text-slate-300">
-      <span>{{ labels.fees }} ({{ rate }} %)</span>
-      <span>{{ formatMoney(fees()) }}</span>
+      <span
+        >{{ labels.fees }}
+        @if (rate() !== null) {
+          ({{ rate() }} %)
+        }
+      </span>
+      <span>{{ formatMoney(totals().fees) }}</span>
     </div>
     <div class="flex flex-wrap gap-x-3 justify-between text-lg font-black text-white">
       <span>{{ labels.total }}</span>
-      <span>{{ formatMoney(total()) }}</span>
+      <span>{{ formatMoney(totals().total) }}</span>
     </div>
   </div>
 </section>

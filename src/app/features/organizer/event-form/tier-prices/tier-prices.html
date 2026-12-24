@@ -1,0 +1,14 @@
+@for (type of types(); track $index) {
+  <p>
+    <span
+      >{{ type.name.trim() || 'Sin nombre' }}
+      @if (detailed()) {
+        · {{ type.quantityTotal }} cupos ·
+        {{ statusLabels[type.quantityTotal <= type.quantitySold ? 'sold_out' : type.status] }}
+      } @else if (!available(type)) {
+        · Sin venta
+      }
+    </span>
+    <strong>{{ priceValid(type.price) ? money(type.price, type.currency) : '—' }}</strong>
+  </p>
+}

@@ -1,5 +1,7 @@
 import type { TicketType } from './models';
 
+export type Seats = Partial<Record<string, string[]>>;
+
 export function rowName(index: number): string {
   let label = '';
   for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26))

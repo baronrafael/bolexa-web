@@ -1,3 +1,4 @@
+import { availableQuantity } from '../../data-access/event-rules';
 import { appLabels } from '../../core/content/app-labels';
 import { EventDetail, TicketType } from '../../data-access/models';
 import { normalizeSearch } from './normalize-search';
@@ -20,9 +21,7 @@ export function matchesEvent(detail: EventDetail, query: string): boolean {
 }
 
 export function lowestAvailable(types: TicketType[]) {
-  return types
-    .filter((t) => t.status === 'active' && t.quantitySold < t.quantityTotal)
-    .sort((a, b) => a.price - b.price)[0];
+  return types.filter((type) => availableQuantity(type) > 0).sort((a, b) => a.price - b.price)[0];
 }
 
 export function eventCover(url: string | undefined, width: number) {

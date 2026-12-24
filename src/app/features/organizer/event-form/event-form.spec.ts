@@ -49,6 +49,52 @@ describe('Event editor', () => {
       startsAt: new Date(Date.now() + 86400000).toISOString(),
     };
   });
+  it('links each field to an error only while the message exists', async () => {
+    const harness = await RouterTestingHarness.create('/new');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => expect(page.querySelector('form')).toBeTruthy());
+    const title = page.querySelector<HTMLInputElement>('input[required]')!;
+    expect(page.querySelector('form [aria-describedby]')).toBeNull();
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    await harness.fixture.whenStable();
+    expect(title.getAttribute('aria-describedby')).toBe('title-error');
+    expect(page.querySelector('#title-error')?.textContent).toContain('título');
+    for (const el of page.querySelectorAll('form [aria-describedby]')) {
+      expect(page.querySelector('#' + el.getAttribute('aria-describedby'))).toBeTruthy();
+    }
+    title.value = 'Una noche en Caracas';
+    title.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    expect(title.hasAttribute('aria-describedby')).toBe(false);
+    expect(page.querySelector('#title-error')).toBeNull();
+    expect(page.querySelector('app-event-preview h3')?.textContent).toContain(title.value);
+  });
+  it('keeps draft prices, availability and the seat preview in sync without saving', async () => {
+    const harness = await RouterTestingHarness.create('/new');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => expect(page.querySelector('app-ticket-tier-editor')).toBeTruthy());
+    const before = db.snapshot();
+    const tier = page.querySelector('app-ticket-tier-editor')!;
+    const price = tier.querySelector<HTMLInputElement>('input[inputmode=decimal]')!;
+    price.value = '19.95';
+    price.dispatchEvent(new Event('input'));
+    tier.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await harness.fixture.whenStable();
+    const preview = page.querySelector('app-event-preview')!;
+    expect(preview.textContent).toContain('19,95');
+    expect(tier.querySelector('app-seat-grid')).toBeTruthy();
+    const status = tier.querySelector('select')!;
+    status.value = 'paused';
+    status.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    expect(preview.textContent).toContain('Sin venta');
+    expect(page.querySelector('dialog app-tier-prices')?.textContent).toContain('19,95');
+    tier.querySelector<HTMLButtonElement>('button')!.click();
+    await harness.fixture.whenStable();
+    expect(page.querySelector('app-ticket-tier-editor')).toBeNull();
+    expect(preview.textContent).not.toContain('19,95');
+    expect(db.snapshot()).toEqual(before);
+  });
   it('previews the recorded layout and reorders it without changing inventory', async () => {
     const harness = await RouterTestingHarness.create('/edit/event-caracas-music-fest#zones');
     const page = harness.routeNativeElement!;

@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+test('editing a purchase keeps quantities, totals and filters after reload and back', async ({
+  page,
+}) => {
+  await page.goto('/events/caracas-music-fest?city=Caracas');
+  const add = (name: string) => page.getByRole('button', { name: 'Agregar entrada ' + name });
+  await add('General').click();
+  await add('VIP').click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  const summary = page.locator('app-order-summary');
+  await expect(summary).toContainText('118,80');
+  await page.getByText(/2 entradas · Editar selección/).click();
+  await add('General').click();
+  await expect(summary).toContainText('156,60');
+  await expect(summary).toContainText('11,60');
+  await page.reload();
+  await expect(page.getByText(/3 entradas · Editar selección/)).toBeVisible();
+  await expect(summary).toContainText('156,60');
+  await page.getByRole('link', { name: /Volver al evento/ }).click();
+  await expect(page.locator('app-ticket-options output')).toHaveText(['2', '1']);
+  await expect(summary).toContainText('156,60');
+  await expect(page.locator('a[href="/events?city=Caracas"]')).toBeVisible();
+});
+
+test('organizer edits two tiers, reorders zones and publishes the reviewed event', async ({
+  page,
+}) => {
+  await page.goto('/sell');
+  await page.getByRole('button', { name: 'Crear evento' }).click();
+  const form = page.locator('app-event-form form');
+  await form.getByRole('textbox', { name: 'Título' }).fill('Ensayo en Caracas');
+  await form.getByRole('textbox', { name: 'Descripción' }).fill('Evento de prueba del editor.');
+  await form.getByRole('combobox', { name: 'Lugar' }).selectOption({ index: 1 });
+  await form.getByRole('spinbutton', { name: /Precio/ }).fill('9.50');
+  await form.getByRole('button', { name: /Agregar tipo de entrada/ }).click();
+  const second = form.getByRole('group', { name: 'Entrada 2' });
+  await expect(second.getByRole('textbox', { name: 'Nombre' })).toBeFocused();
+  await second.getByRole('textbox', { name: 'Nombre' }).fill('Balcón');
+  await second.getByRole('spinbutton', { name: /Precio/ }).fill('15.25');
+  await form.getByRole('checkbox', { name: 'Plano por zonas' }).check();
+  await form.getByRole('button', { name: 'Acercar al escenario Balcón' }).click();
+  const prices = page.locator('#preview app-tier-prices p');
+  await expect(prices).toHaveText([/Balcón.*15,25/s, /General.*9,50/s]);
+  await form.getByRole('button', { name: 'Revisar y publicar' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('app-tier-prices p')).toHaveText([
+    /Balcón.*15,25/s,
+    /General.*9,50/s,
+  ]);
+  await dialog.getByRole('button', { name: 'Publicar evento' }).click();
+  await expect(page.getByRole('heading', { name: 'Ensayo en Caracas' })).toBeFocused();
+  await page.getByRole('link', { name: 'Ver en cartelera' }).click();
+  await expect(page.locator('app-ticket-options article')).toHaveText([
+    /Balcón.*15,25/s,
+    /General.*9,50/s,
+  ]);
+  await expect(page.getByRole('button', { name: /Agregar entrada|Favorito:/ })).toHaveCount(0);
+});

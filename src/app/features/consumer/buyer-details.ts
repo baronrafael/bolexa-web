@@ -27,7 +27,15 @@ export function checkoutDefaults(user: User) {
   return profile.prefillContact ? profile : { ...profile, name: '', email: '', phone: '' };
 }
 
-export function contactErrors(name: string, email: string, phone: string) {
+export interface BuyerContact {
+  name: string;
+  email: string;
+  phone: string;
+}
+
+export type BuyerContactErrors = Record<keyof BuyerContact, string | null>;
+
+export function contactErrors({ name, email, phone }: BuyerContact): BuyerContactErrors {
   const messages = appLabels.checkout.validation;
   const address = email.trim();
   const tel = phone.trim();

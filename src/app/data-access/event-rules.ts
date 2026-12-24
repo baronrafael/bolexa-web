@@ -1,3 +1,4 @@
+import type { TicketType } from './models';
 import { validSeats } from './seating';
 import type {
   SaveTicketTypeInput,
@@ -9,6 +10,12 @@ export type TicketDraft = SaveTicketTypeInput & {
   seatsPerRow?: number;
   soldSeats?: string[];
 };
+
+export function availableQuantity(
+  type: Pick<TicketType, 'quantityTotal' | 'quantitySold' | 'status'>,
+): number {
+  return type.status === 'active' ? Math.max(0, type.quantityTotal - type.quantitySold) : 0;
+}
 
 export function validCover(value: string) {
   if (!value.trim()) return true;
@@ -29,15 +36,16 @@ export function validPrice(value: number) {
   );
 }
 
+export function validSeatWidth(width: number | undefined): boolean {
+  return width !== undefined && Number.isSafeInteger(width) && width >= 1 && width <= 24;
+}
+
 export function inventoryError(types: TicketDraft[], capacity?: number): string {
   const names = new Set<string>();
   for (const [index, type] of types.entries()) {
     const name = type.name.trim().toLocaleLowerCase('es');
     const prefix = 'Entrada ' + (index + 1) + ' · ';
-    if (
-      type.seatsPerRow !== undefined &&
-      (!Number.isSafeInteger(type.seatsPerRow) || type.seatsPerRow < 1 || type.seatsPerRow > 24)
-    )
+    if (type.seatsPerRow !== undefined && !validSeatWidth(type.seatsPerRow))
       return prefix + 'Usa entre 1 y 24 butacas por fila.';
     if (
       type.seatsPerRow &&
@@ -103,9 +111,7 @@ export function eventErrors(
       (input.showZoneMap && types.length < 2
         ? 'Agrega al menos dos zonas o desactiva el plano.'
         : '') ||
-      (publish &&
-      !alreadyPublished &&
-      !types.some((t) => t.status === 'active' && t.quantityTotal > t.quantitySold)
+      (publish && !alreadyPublished && !types.some((type) => availableQuantity(type) > 0)
         ? 'Agrega al menos una entrada activa con cupos disponibles para publicar.'
         : ''),
   };

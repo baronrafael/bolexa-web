@@ -151,7 +151,12 @@
     } @else if (filteredEvents().length > 0) {
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         @for (eventDetail of filteredEvents(); track eventDetail.event.id) {
-          <app-event-card (opened)="preferences.remember(query())" [eventDetail]="eventDetail" />
+          <app-event-card
+            [favorite]="favorites.stateFor(eventDetail.event.id)"
+            (favoriteToggle)="favorites.toggle(eventDetail.event.id)"
+            (opened)="preferences.remember(query())"
+            [eventDetail]="eventDetail"
+          />
         }
       </div>
     } @else {

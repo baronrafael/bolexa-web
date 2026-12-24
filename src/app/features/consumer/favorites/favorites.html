@@ -26,7 +26,8 @@
           <app-event-card
             [eventDetail]="detail"
             [filters]="{ from: 'favorites' }"
-            (removed)="remember(detail.event)"
+            [favorite]="true"
+            (favoriteToggle)="remove(detail.event)"
           />
         }
       </div>

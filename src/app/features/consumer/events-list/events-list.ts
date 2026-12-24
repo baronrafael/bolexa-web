@@ -1,3 +1,5 @@
+import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
+import { availableQuantity } from '../../../data-access/event-rules';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
 import {
@@ -30,6 +32,7 @@ export class EventsList {
   protected readonly preferences = inject(DiscoveryPreferences);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly favorites = inject(FavoritesRepository);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly eventsResource = resource({
     loader: () => this.eventsRepository.listEvents(),
@@ -110,9 +113,7 @@ export class EventsList {
       return (
         matchesEvent(eventDetail, query) &&
         (!this.availableOnly() ||
-          eventDetail.ticketTypes.some(
-            (t) => t.status === 'active' && t.quantitySold < t.quantityTotal,
-          )) &&
+          eventDetail.ticketTypes.some((type) => availableQuantity(type) > 0)) &&
         (selectedCategory === 'all' || eventDetail.event.category === selectedCategory) &&
         (selectedCity === 'all' || eventDetail.venue.city === selectedCity) &&
         this.matchesDateFilter(eventDetail, selectedDate)

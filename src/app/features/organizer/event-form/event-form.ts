@@ -1,5 +1,9 @@
-import { SeatGrid } from '../../../shared/ui/seat-grid/seat-grid';
-import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { mappedTiers } from '../../../shared/ui/zone-map/zone-map';
+import { EventPreview } from './event-preview/event-preview';
+import { TicketTierEditor } from './ticket-tier-editor/ticket-tier-editor';
+import { TierPrices } from './tier-prices/tier-prices';
+import { ZoneEditor } from './zone-editor/zone-editor';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,27 +12,19 @@ import {
   inject,
   signal,
   ElementRef,
-  Injector,
-  afterNextRender,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import {
-  Currency,
-  Event,
-  EventCategory,
-  Venue,
-  TicketTypeStatus,
-} from '../../../data-access/models';
+import { Currency, Event, EventCategory, Venue } from '../../../data-access/models';
 import {
   OrganizerRepository,
   SaveOrganizerEventInput,
 } from '../../../data-access/repositories/organizer-repository';
-import { eventErrors, TicketDraft, validCover, validPrice } from '../../../data-access/event-rules';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { eventErrors, TicketDraft, validCover } from '../../../data-access/event-rules';
+import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, LoadingState, ErrorState } from '../../../shared/ui';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
@@ -65,8 +61,10 @@ function values(event?: Event) {
 @Component({
   selector: 'app-event-form',
   imports: [
-    SeatGrid,
-    ZoneMap,
+    EventPreview,
+    TicketTierEditor,
+    TierPrices,
+    ZoneEditor,
     EmptyState,
     LoadingState,
     ErrorState,
@@ -85,7 +83,7 @@ export class EventForm {
   private readonly params = toSignal(this.route.paramMap);
   private readonly page = createAsyncPageState();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
+  private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly eventId = computed(() => this.params()?.get('eventId') ?? null);
   protected readonly loading = this.page.loading;
   protected readonly error = this.page.errorMessage;
@@ -101,9 +99,6 @@ export class EventForm {
   protected readonly form = signal(values());
   protected readonly types = signal<TicketDraft[]>([]);
   protected readonly showZoneMap = signal(false);
-  protected readonly previewZones = computed(() =>
-    this.types().map((t, i) => ({ ...t, id: t.id ?? 'draft-' + i, name: t.name.trim() })),
-  );
   protected readonly currency = signal<Currency>('USD');
   protected readonly locked = computed(() => this.types().some((t) => !!t.id));
   protected readonly venues = signal<Venue[]>([]);
@@ -114,10 +109,6 @@ export class EventForm {
   protected readonly categories = Object.keys(
     appLabels.shared.eventCard.categories,
   ) as EventCategory[];
-  protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
-  protected readonly money = formatMoneyEsVe;
-  protected readonly priceValid = validPrice;
-  protected readonly countValid = Number.isSafeInteger;
   protected readonly failedImage = signal('');
   protected readonly cover = computed(() => {
     const url = this.form().coverImageUrl.trim();
@@ -127,12 +118,6 @@ export class EventForm {
     const start = isoTime(this.form().startsAt);
     return start ? formatDateEsVe(start) : 'Fecha por definir';
   });
-  protected readonly total = computed(() =>
-    this.types().reduce(
-      (sum, t) => sum + (Number.isSafeInteger(t.quantityTotal) ? t.quantityTotal : 0),
-      0,
-    ),
-  );
   protected readonly input = computed<SaveOrganizerEventInput>(() => ({
     ...this.form(),
     showZoneMap: this.showZoneMap(),
@@ -143,6 +128,7 @@ export class EventForm {
   protected readonly errors = computed(() =>
     eventErrors(this.input(), this.types(), this.venue()?.capacity, this.published()),
   );
+  protected readonly hasErrors = computed(() => Object.values(this.errors()).some(Boolean));
   private readonly baseline = signal('');
   private readonly snapshot = computed(() =>
     JSON.stringify([this.form(), this.types(), this.currency(), this.showZoneMap()]),
@@ -196,7 +182,7 @@ export class EventForm {
       );
       this.currency.set(detail?.ticketTypes[0]?.currency ?? 'USD');
       this.baseline.set(this.snapshot());
-      if (this.route.snapshot.fragment === 'zones') this.focus('#zones');
+      if (this.route.snapshot.fragment === 'zones') this.focusAfterRender('#zones');
     } catch {
       this.page.setError(request, 'No pudimos cargar los datos del evento.');
     } finally {
@@ -226,9 +212,9 @@ export class EventForm {
     this.failure.set('');
     this.types.update((types) => types.map((t, i) => (i === index ? { ...t, ...change } : t)));
   }
-  protected setStatus(index: number, value: string) {
-    const status = this.statuses.find((s) => s === value);
-    if (status) this.tier(index, { status });
+  protected setZoneMap(enabled: boolean) {
+    this.showZoneMap.set(enabled);
+    this.failure.set('');
   }
   protected moveZone(index: number, step: number) {
     const next = index + step;
@@ -237,14 +223,14 @@ export class EventForm {
     [tiers[index], tiers[next]] = [tiers[next], tiers[index]];
     this.types.set(tiers);
     this.failure.set('');
-    this.focus('#zone-position-' + next);
+    this.focusAfterRender('#zone-position-' + next);
   }
   protected addTier() {
     this.types.update((types) => [
       ...types,
       { ...newTier(this.currency()), name: types.length ? '' : 'General' },
     ]);
-    this.focus('#tier-' + (this.types().length - 1));
+    this.focusAfterRender('#tier-' + (this.types().length - 1));
   }
   protected removeTier(index: number) {
     if (!this.types()[index]?.id) this.types.update((types) => types.filter((_, i) => i !== index));
@@ -260,16 +246,6 @@ export class EventForm {
     target?.focus({ preventScroll: true });
     target?.scrollIntoView?.({ block: 'start' });
   }
-  private focus(selector: string) {
-    afterNextRender(
-      () => {
-        const el = this.host.nativeElement.querySelector<HTMLElement>(selector);
-        el?.focus({ preventScroll: true });
-        el?.scrollIntoView?.({ block: 'center' });
-      },
-      { injector: this.injector },
-    );
-  }
   protected review(dialog: HTMLDialogElement) {
     if (this.validate('published')) dialog.showModal();
   }
@@ -277,8 +253,8 @@ export class EventForm {
     this.submitted.set(true);
     this.failure.set('');
     this.target.set(status);
-    if (Object.values(this.errors()).some(Boolean)) {
-      this.focus('[aria-invalid="true"], #inventory-error');
+    if (this.hasErrors()) {
+      this.focusAfterRender('[aria-invalid="true"], #inventory-error');
       return false;
     }
     return true;
@@ -291,12 +267,12 @@ export class EventForm {
       const result = await this.repo.saveEvent(org, this.eventId(), this.input(), this.types());
       this.persisted.set(this.repo.lastSavePersisted());
       this.saved.set(result);
-      this.focus('#result');
+      this.focusAfterRender('#result');
     } catch (error) {
       this.failure.set(
         error instanceof Error ? error.message : 'No se pudo guardar. Vuelve a intentarlo.',
       );
-      this.focus('#save-error');
+      this.focusAfterRender('#save-error');
     } finally {
       this.saving.set(false);
     }

@@ -74,9 +74,7 @@ export class Dashboard {
     });
   }
 
-  protected formatMoney(value: number, currency = 'USD'): string {
-    return formatMoneyEsVe(value, currency);
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected retryLoad(): void {
     const organizerId = this.organizerId();

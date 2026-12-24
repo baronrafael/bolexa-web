@@ -125,6 +125,8 @@
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           @for (detail of preview(); track detail.event.id) {
             <app-event-card
+              [favorite]="favorites.stateFor(detail.event.id)"
+              (favoriteToggle)="favorites.toggle(detail.event.id)"
               (opened)="preferences.remember(query())"
               [filters]="params()"
               [eventDetail]="detail"

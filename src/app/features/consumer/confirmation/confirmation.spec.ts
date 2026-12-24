@@ -45,6 +45,14 @@ describe('Order confirmation', () => {
     expect(page.textContent).toContain('75,60');
     expect(page.textContent).not.toContain(createInitialMockDatabase().tickets[0].qrCode);
   });
+  it('uses the saved order totals without advertising today’s fee on an older order', async () => {
+    const page = await open({ subtotal: 65, fees: 3.25, total: 68.25 });
+    const summary = page.querySelector('app-order-summary')!.textContent;
+    expect(summary).toContain('65,00');
+    expect(summary).toContain('3,25');
+    expect(summary).toContain('68,25');
+    expect(summary).not.toContain('8 %');
+  });
   it('withholds ticket links while the order is in review', async () => {
     const page = await open({ status: 'manual_review' });
     expect(page.textContent).toContain('El pago está en revisión');

@@ -1,18 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  ElementRef,
-  afterNextRender,
-  Injector,
-} from '@angular/core';
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { UserRole } from '../../../data-access/models';
-import { CheckoutBuyerForm } from '../checkout-page/components/checkout-buyer-form/checkout-buyer-form';
+import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
 import { contactErrors, paymentOptions, profileValues } from '../buyer-details';
 
 type BuyerProfile = ReturnType<typeof profileValues>;
@@ -22,15 +14,14 @@ function sameProfile(a: BuyerProfile, b: BuyerProfile) {
 @Component({
   selector: 'app-profile',
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
-  imports: [RouterLink, CheckoutBuyerForm],
+  imports: [RouterLink, BuyerContactFields],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Profile {
   private readonly auth = inject(MockAuth);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
+  private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly labels = appLabels;
   protected readonly user = this.auth.currentUser;
   protected readonly area = computed(() => this.auth.defaultRouteForRole(this.user().role));
@@ -59,9 +50,9 @@ export class Profile {
     computation: (): string => '',
   });
   protected readonly errors = computed(() => {
-    const { name, email, phone } = this.draft();
-    const errors = contactErrors(name, email, phone);
-    return !errors.email && this.auth.isEmailTaken(email)
+    const draft = this.draft();
+    const errors = contactErrors(draft);
+    return !errors.email && this.auth.isEmailTaken(draft.email)
       ? { ...errors, email: this.labels.profile.duplicate }
       : errors;
   });
@@ -88,16 +79,7 @@ export class Profile {
     if (!this.dirty() || this.user().role !== 'consumer') return;
     this.submitted.set(true);
     if (Object.values(this.errors()).some(Boolean)) {
-      afterNextRender(
-        () => {
-          const input = this.host.nativeElement.querySelector<HTMLInputElement>(
-            'input[aria-invalid=true]',
-          );
-          input?.focus({ preventScroll: true });
-          input?.scrollIntoView?.({ block: 'center' });
-        },
-        { injector: this.injector },
-      );
+      this.focusAfterRender('input[aria-invalid=true]');
       return;
     }
     const { prefillContact, paymentMethod, ...contact } = this.draft();

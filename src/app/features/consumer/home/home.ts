@@ -1,3 +1,4 @@
+import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { EventCover } from '../../../shared/ui/event-cover';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
@@ -48,6 +49,7 @@ export class Home {
     this.preferences.remember(this.query());
     void this.router.navigate(['/events'], { queryParams: this.params() });
   }
+  protected readonly favorites = inject(FavoritesRepository);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly eventsResource = resource({
     loader: () => this.eventsRepository.listEvents(),

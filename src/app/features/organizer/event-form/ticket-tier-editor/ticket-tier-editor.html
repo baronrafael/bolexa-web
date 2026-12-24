@@ -1,0 +1,115 @@
+@let type = ticket();
+@let i = index();
+<fieldset class="tier panel">
+  <legend class="sr-only">Entrada {{ i + 1 }}</legend>
+  <div class="flex justify-between items-center gap-2">
+    <h3 class="font-bold">Entrada {{ i + 1 }}</h3>
+    @if (!type.id) {
+      <button type="button" class="text-link text-sm min-h-11" (click)="removed.emit()">
+        Quitar
+      </button>
+    } @else {
+      <span class="text-muted text-sm">{{ type.quantitySold }} cupos ocupados</span>
+    }
+  </div>
+  <label class="form-control"
+    ><span class="label-text">Nombre</span>
+    <input
+      class="input"
+      [id]="'tier-' + i"
+      #name
+      [value]="type.name"
+      placeholder="Ej. General o VIP"
+      (input)="edited.emit({ name: name.value })"
+      [attr.aria-invalid]="submitted() && !type.name.trim()"
+  /></label>
+  <div class="grid grid-cols-2 gap-3">
+    <label class="form-control"
+      ><span class="label-text">Precio ({{ type.currency }})</span>
+      <input
+        class="input"
+        type="number"
+        min="0"
+        step="0.01"
+        inputmode="decimal"
+        #price
+        [value]="type.price"
+        (input)="edited.emit({ price: price.valueAsNumber })"
+        [attr.aria-invalid]="submitted() && !priceValid(type.price)"
+    /></label>
+    <label class="form-control"
+      ><span class="label-text">Cupos totales</span>
+      <input
+        class="input"
+        type="number"
+        min="1"
+        step="1"
+        inputmode="numeric"
+        #quantity
+        [readOnly]="!!type.seatsPerRow && type.quantitySold > 0"
+        [value]="type.quantityTotal"
+        (input)="edited.emit({ quantityTotal: quantity.valueAsNumber })"
+        [attr.aria-invalid]="
+          submitted() &&
+          (!countValid(type.quantityTotal) ||
+            type.quantityTotal < 1 ||
+            type.quantityTotal < type.quantitySold)
+        "
+    /></label>
+  </div>
+  <label class="flex items-center gap-3 min-h-11 font-semibold">
+    <input
+      type="checkbox"
+      class="toggle toggle-primary"
+      #numbered
+      [checked]="type.seatsPerRow !== undefined"
+      [disabled]="type.quantitySold > 0"
+      (change)="edited.emit({ seatsPerRow: numbered.checked ? 6 : undefined })"
+    />Butacas numeradas
+  </label>
+  @if (type.quantitySold > 0) {
+    <p class="text-sm text-muted">La distribución se conserva porque ya hay ventas.</p>
+  }
+  @if (type.seatsPerRow !== undefined) {
+    <label class="form-control"
+      ><span class="label-text">Butacas por fila</span>
+      <input
+        class="input"
+        type="number"
+        min="1"
+        max="24"
+        step="1"
+        #width
+        [readOnly]="type.quantitySold > 0"
+        [value]="type.seatsPerRow"
+        [attr.aria-invalid]="submitted() && !validWidth()"
+        (input)="edited.emit({ seatsPerRow: width.valueAsNumber })"
+      />
+    </label>
+    @if (validWidth()) {
+      @if (countValid(type.quantityTotal) && type.quantityTotal > 0 && priceValid(type.price)) {
+        <app-seat-grid [type]="type" [preview]="true" />
+      }
+    } @else {
+      <small>Usa entre 1 y 24 butacas por fila.</small>
+    }
+  }
+  <label class="form-control"
+    ><span class="label-text">Estado de venta</span>
+    <select class="select" #status (change)="setStatus(status.value)">
+      @for (s of statuses; track s) {
+        <option [value]="s" [selected]="type.status === s">
+          {{ statusLabels[s] }}
+        </option>
+      }
+    </select></label
+  >
+  <label class="form-control"
+    ><span class="label-text">Beneficios (opcional)</span
+    ><input
+      class="input"
+      #benefit
+      [value]="type.description ?? ''"
+      (input)="edited.emit({ description: benefit.value })"
+  /></label>
+</fieldset>

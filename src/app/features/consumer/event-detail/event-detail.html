@@ -15,6 +15,9 @@
       </button>
     </div>
   } @else if (eventDetail(); as detail) {
+    @let totals = selection.totals();
+    @let count = selection.count();
+    @let amount = formatMoney(totals.total, totals.currency);
     <a
       class="back"
       [routerLink]="fromFavorites() ? '/favorites' : '/events'"
@@ -25,7 +28,11 @@
     >
     <div class="layout">
       <header class="poster">
-        <app-favorite-button [eventId]="detail.event.id" [title]="detail.event.title" />
+        <app-favorite-button
+          [title]="detail.event.title"
+          [saved]="favorites.stateFor(detail.event.id)"
+          (toggleRequested)="favorites.toggle(detail.event.id)"
+        />
         <img [appEventCover]="cover()" alt="" fetchpriority="high" />
         <div class="poster-content">
           <p class="eyebrow flex items-center gap-3">
@@ -51,16 +58,20 @@
       </header>
 
       @if (canPurchase() && zones().length) {
-        <app-zone-map [tiers]="zones()" [quantities]="quantities()" (add)="chooseZone($event)" />
+        <app-zone-map
+          [tiers]="zones()"
+          [quantities]="selection.quantities()"
+          (add)="chooseZone($event)"
+        />
       }
       <section class="purchase panel" aria-labelledby="tickets-heading">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 #ticketsHeading tabindex="-1" id="tickets-heading" class="text-2xl font-bold">
             {{ canPurchase() ? labels.eventDetail.tickets : labels.eventDetail.ticketsReadOnly }}
           </h2>
-          @if (selectedCount()) {
+          @if (count) {
             <span class="text-sm font-semibold text-link"
-              >{{ selectedCount() }} {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}</span
+              >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}</span
             >
           }
         </div>
@@ -69,27 +80,12 @@
             Al precio de las entradas se suma un {{ feePercent }} % de servicio.
           </p>
         }
-        <div class="grid gap-3">
-          @for (type of detail.ticketTypes; track type.id) {
-            @if (type.seatsPerRow && canPurchase()) {
-              <app-seat-grid
-                [held]="hold.blocked()[type.id] ?? []"
-                tabindex="-1"
-                [attr.id]="'seats-' + type.id"
-                [type]="type"
-                [selected]="seats()[type.id] ?? []"
-                (changeSeats)="selectSeats(type.id, $event)"
-              />
-            } @else {
-              <app-ticket-type-selector
-                [ticketType]="type"
-                [quantity]="quantityFor(type.id)"
-                [readOnly]="!canPurchase()"
-                (quantityChange)="updateQuantity(type.id, $event)"
-              />
-            }
-          }
-        </div>
+        <app-ticket-options
+          [options]="selection.options()"
+          [held]="hold.blocked()"
+          [readOnly]="!canPurchase()"
+          (selectionChange)="updateSelection($event)"
+        />
         @if (!canPurchase()) {
           <div class="mt-5 text-sm leading-6 text-muted">
             <h3 class="font-bold text-white">{{ labels.eventDetail.purchaseRestrictedTitle }}</h3>
@@ -101,8 +97,8 @@
             [class.expanded]="showingBreakdown()"
             (keydown.escape)="closeBreakdown($event)"
           >
-            <app-hold-status [seats]="seats()" />
-            @if (selectedCount()) {
+            <app-hold-status [seats]="selection.seats()" />
+            @if (count) {
               <div class="breakdown" id="selection-summary">
                 <div class="flex items-center justify-between gap-2 mt-2">
                   <h3 class="font-bold">Tu selección</h3>
@@ -114,16 +110,11 @@
                     Vaciar selección
                   </button>
                 </div>
-                <app-order-summary
-                  [compact]="true"
-                  [items]="selectedItems()"
-                  [currency]="currency()"
-                  [fees]="fees()"
-                />
+                <app-order-summary [compact]="true" [items]="selection.items()" [totals]="totals" />
               </div>
             }
             <div class="actions">
-              @if (selectedCount()) {
+              @if (count) {
                 <button
                   type="button"
                   class="mobile-total"
@@ -132,8 +123,8 @@
                   aria-controls="selection-summary"
                 >
                   <span class="flex items-center gap-1 text-xs text-muted"
-                    >Total · {{ selectedCount() }}
-                    {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}
+                    >Total · {{ count }}
+                    {{ count === 1 ? 'entrada' : 'entradas' }}
                     <svg
                       aria-hidden="true"
                       [class.rotate-180]="showingBreakdown()"
@@ -141,7 +132,7 @@
                     >
                       <path d="m6 15 6-6 6 6" /></svg
                   ></span>
-                  <strong class="numeric">{{ formatMoney(total(), currency()) }}</strong>
+                  <strong class="numeric">{{ amount }}</strong>
                   <span class="text-xs text-link">{{
                     showingBreakdown() ? 'Ocultar desglose' : 'Ver desglose'
                   }}</span>
@@ -177,11 +168,11 @@
               }
             </div>
             <p class="sr-only" role="status">
-              {{ selectedCount() }} {{ selectedCount() === 1 ? 'entrada' : 'entradas' }}. Total
-              {{ formatMoney(total(), currency()) }}
+              {{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total
+              {{ amount }}
             </p>
           </div>
-          @if (!selectedCount()) {
+          @if (!count) {
             <p class="mt-4 text-center text-sm text-muted hidden lg:block">
               {{ labels.eventDetail.noTicketsSelected }}
             </p>
@@ -234,7 +225,12 @@
         <h2 id="related-events" class="text-2xl font-bold mb-5">También te puede interesar</h2>
         <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           @for (other of related(); track other.event.id) {
-            <app-event-card [eventDetail]="other" [filters]="{}" />
+            <app-event-card
+              [favorite]="favorites.stateFor(other.event.id)"
+              (favoriteToggle)="favorites.toggle(other.event.id)"
+              [eventDetail]="other"
+              [filters]="{}"
+            />
           }
         </div>
       </section>

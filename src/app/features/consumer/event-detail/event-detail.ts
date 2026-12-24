@@ -1,12 +1,17 @@
+import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { EventCover } from '../../../shared/ui/event-cover';
 import { similarEvents } from '../home/collections';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
-import { SeatGrid } from '../../../shared/ui/seat-grid/seat-grid';
-import { seatLabel } from '../../../data-access/seating';
-import { Seats, seatsFromUrl, selectionFromUrl, catalogFilters } from '../ticket-selection';
+import { TicketOptions } from '../ticket-options/ticket-options';
+import {
+  catalogFilters,
+  createTicketSelection,
+  ticketCurrencyError,
+  type TicketChange,
+} from '../ticket-selection';
 import { eventCover, lowestAvailable } from '../../../shared/search/event-discovery';
 import {
   ElementRef,
@@ -19,25 +24,15 @@ import {
   resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import {
-  PLATFORM_FEE_RATE,
-  calculateOrderTotals,
-} from '../../../data-access/pricing/checkout-pricing';
-import { EventCategory, EventDetail as EventDetailModel } from '../../../data-access/models';
+import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
+import { EventDetail as EventDetailModel } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import {
-  EventCard,
-  EmptyState,
-  LoadingState,
-  OrderSummary,
-  OrderSummaryItem,
-  TicketTypeSelector,
-} from '../../../shared/ui';
+import { EventCard, EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
 
 @Component({
   selector: 'app-event-detail',
@@ -46,14 +41,13 @@ import {
     EventCover,
     EventCard,
     HoldStatus,
-    SeatGrid,
+    TicketOptions,
     ZoneMap,
     FavoriteButton,
     EmptyState,
     LoadingState,
     OrderSummary,
     RouterLink,
-    TicketTypeSelector,
   ],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
@@ -62,6 +56,7 @@ import {
 export class EventDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(MockAuth);
+  protected readonly favorites = inject(FavoritesRepository);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly router = inject(Router);
   private readonly queryParams = toSignal(this.route.queryParamMap);
@@ -72,9 +67,6 @@ export class EventDetail {
   protected readonly showingBreakdown = signal(false);
   protected readonly firstAvailable = computed(() =>
     lowestAvailable(this.eventDetail()?.ticketTypes ?? []),
-  );
-  protected readonly currency = computed(
-    () => this.eventDetail()?.ticketTypes[0]?.currency ?? 'USD',
   );
   protected readonly mapLink = computed(() => {
     const v = this.eventDetail()?.venue;
@@ -103,64 +95,16 @@ export class EventDetail {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
   protected readonly hold = inject(SeatHoldService);
-  protected readonly seats = signal<Seats>({});
-  protected selectSeats(id: string, codes: string[]) {
-    const next = { ...this.seats(), [id]: codes };
-    if (!this.hold.reserve(next)) return;
-    this.seats.set(next);
-    this.updateQuantity(id, codes.length);
-  }
-  protected readonly quantities = signal<Record<string, number>>({});
-  protected readonly selectedItems = computed<OrderSummaryItem[]>(() => {
-    const eventDetail = this.eventDetail();
-
-    if (!eventDetail) {
-      return [];
-    }
-
-    return eventDetail.ticketTypes
-      .map((ticketType) => ({
-        currency: ticketType.currency,
-        label: seatLabel(ticketType.name, this.seats()[ticketType.id]),
-        quantity: this.quantities()[ticketType.id] ?? 0,
-        unitPrice: ticketType.price,
-      }))
-      .filter((item) => item.quantity > 0);
-  });
-  protected readonly totals = computed(() => calculateOrderTotals(this.selectedItems()));
-  protected readonly total = computed(() => this.totals().total);
-  protected readonly fees = computed(() => this.totals().fees);
-  protected readonly selectedCount = computed(() =>
-    this.selectedItems().reduce((total, item) => total + item.quantity, 0),
-  );
+  protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
   protected readonly checkoutLink = computed(() => {
     const eventDetail = this.eventDetail();
 
     return eventDetail ? ['/checkout', eventDetail.event.id] : ['/events'];
   });
-  protected readonly checkoutQueryParams = computed<Params>(() => {
-    const eventDetail = this.eventDetail();
-
-    if (!eventDetail) {
-      return {};
-    }
-
-    return eventDetail.ticketTypes.reduce<Params>(
-      (params, ticketType) => {
-        const available = Math.max(ticketType.quantityTotal - ticketType.quantitySold, 0);
-        const quantity = Math.min(this.quantities()[ticketType.id] ?? 0, available);
-
-        if (ticketType.status === 'active' && quantity > 0) {
-          params[ticketType.id] = ticketType.seatsPerRow
-            ? this.seats()[ticketType.id]?.join(',')
-            : quantity;
-        }
-
-        return params;
-      },
-      { ...this.filters() },
-    );
-  });
+  protected readonly checkoutQueryParams = computed(() => ({
+    ...this.filters(),
+    ...this.selection.params(),
+  }));
   protected readonly eventDate = computed(() => {
     const eventDetail = this.eventDetail();
 
@@ -180,7 +124,7 @@ export class EventDetail {
   protected readonly categoryLabel = computed(() => {
     const category = this.eventDetail()?.event.category;
 
-    return category ? appLabels.shared.eventCard.categories[category as EventCategory] : '';
+    return category ? appLabels.shared.eventCard.categories[category] : '';
   });
 
   constructor() {
@@ -201,25 +145,10 @@ export class EventDetail {
       grid.scrollIntoView?.({ block: 'center' });
       return;
     }
-    if (!this.eventDetail()?.ticketTypes.find((t) => t.id === id)?.seatsPerRow)
-      this.updateQuantity(id, this.quantityFor(id) + 1);
+    this.updateSelection({ id, value: (this.selection.quantities()[id] ?? 0) + 1 });
   }
-  protected updateQuantity(ticketTypeId: string, quantity: number): void {
-    const type = this.eventDetail()?.ticketTypes.find((t) => t.id === ticketTypeId);
-    if (
-      !this.canPurchase() ||
-      !type ||
-      type.status !== 'active' ||
-      !Number.isSafeInteger(quantity) ||
-      quantity < 0 ||
-      quantity > type.quantityTotal - type.quantitySold
-    )
-      return;
-    this.quantities.update((currentQuantities) => ({
-      ...currentQuantities,
-      [ticketTypeId]: quantity,
-    }));
-    this.syncSelection();
+  protected updateSelection(change: TicketChange) {
+    if (this.canPurchase() && this.selection.update(change)) this.syncSelection();
   }
   protected goToTickets(heading: HTMLElement) {
     this.showingBreakdown.set(false);
@@ -228,13 +157,12 @@ export class EventDetail {
   }
   protected clearSelection(focusTarget: HTMLElement) {
     this.hold.reserve({});
-    this.seats.set({});
-    this.quantities.set({});
+    this.selection.reset();
     this.syncSelection();
     this.goToTickets(focusTarget);
   }
   private syncSelection() {
-    if (!this.selectedCount()) this.showingBreakdown.set(false);
+    if (!this.selection.count()) this.showingBreakdown.set(false);
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,
@@ -252,16 +180,7 @@ export class EventDetail {
   protected toggleBreakdown() {
     this.showingBreakdown.update((open) => !open);
   }
-  protected quantityFor(ticketTypeId: string): number {
-    return this.quantities()[ticketTypeId] ?? 0;
-  }
-
-  protected formatMoney(value: number, currency: string): string {
-    return formatMoneyEsVe(value, currency, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
+  protected readonly formatMoney = formatMoneyEsVe;
 
   protected retryLoad(): void {
     const slug = this.routeParams()?.get('eventSlug');
@@ -273,8 +192,7 @@ export class EventDetail {
 
   private async loadEvent(slug: string): Promise<void> {
     const requestId = this.pageState.start();
-    this.seats.set({});
-    this.quantities.set({});
+    this.selection.reset();
     this.showingBreakdown.set(false);
 
     try {
@@ -284,30 +202,15 @@ export class EventDetail {
         return;
       }
 
-      if (eventDetail && new Set(eventDetail.ticketTypes.map((t) => t.currency)).size > 1) {
+      const currencyError = eventDetail && ticketCurrencyError(eventDetail.ticketTypes);
+      if (currencyError) {
         this.eventDetail.set(null);
-        this.pageState.setError(
-          requestId,
-          'La venta está pausada porque hay entradas en distintas monedas. Contacta al organizador.',
-        );
+        this.pageState.setError(requestId, currencyError);
         return;
       }
-      if (eventDetail && this.canPurchase()) {
-        this.seats.set(
-          this.hold.open(
-            eventDetail.event.id,
-            seatsFromUrl(eventDetail.ticketTypes, this.route.snapshot.queryParamMap),
-          ),
-        );
-        this.quantities.set(
-          selectionFromUrl(
-            eventDetail.ticketTypes,
-            this.route.snapshot.queryParamMap,
-            this.seats(),
-          ),
-        );
-      }
       this.eventDetail.set(eventDetail);
+      if (eventDetail && this.canPurchase())
+        this.selection.restore(this.route.snapshot.queryParamMap);
       this.pageState.setNotFound(requestId, !eventDetail);
     } catch {
       if (this.pageState.isCurrent(requestId)) {

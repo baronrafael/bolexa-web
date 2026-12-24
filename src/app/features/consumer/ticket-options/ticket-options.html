@@ -1,0 +1,22 @@
+@for (option of options(); track option.type.id) {
+  @let type = option.type;
+  @if (type.seatsPerRow && !readOnly()) {
+    <app-seat-grid
+      [held]="held()[type.id] ?? []"
+      tabindex="-1"
+      [attr.id]="'seats-' + type.id"
+      [type]="type"
+      [selected]="option.seats ?? []"
+      (changeSeats)="selectionChange.emit({ id: type.id, value: $event })"
+    />
+  } @else {
+    <app-ticket-type-selector
+      [ticketType]="type"
+      [quantity]="option.quantity"
+      [readOnly]="readOnly()"
+      (quantityChange)="selectionChange.emit({ id: type.id, value: $event })"
+    />
+  }
+} @empty {
+  <ng-content />
+}

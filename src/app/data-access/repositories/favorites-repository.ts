@@ -10,6 +10,9 @@ export class FavoritesRepository {
     return new Set(user.role === 'consumer' ? user.favoriteEventIds : []);
   });
   readonly persisted = this.db.lastSavePersisted;
+  stateFor(id: string): boolean | null {
+    return this.auth.hasRole('consumer') ? this.ids().has(id) : null;
+  }
   toggle(id: string) {
     const user = this.auth.currentUser();
     if (user.role !== 'consumer') return;

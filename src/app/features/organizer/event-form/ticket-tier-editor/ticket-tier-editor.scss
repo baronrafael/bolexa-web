@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.tier {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1.15rem;
+}
+small {
+  display: block;
+  color: var(--color-error);
+  font-size: 0.86rem;
+}
+
+@media (max-width: 28rem) {
+  .tier {
+    padding: 0.9rem;
+  }
+  .tier .label-text {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 63.999rem) {
+  :is(input, textarea, select, button) {
+    scroll-margin-top: 4rem;
+  }
+}

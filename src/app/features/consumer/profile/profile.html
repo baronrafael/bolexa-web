@@ -37,17 +37,10 @@
     </aside>
     @if (user().role === 'consumer') {
       <form novalidate (submit)="$event.preventDefault(); save()" class="min-w-0">
-        <app-checkout-buyer-form
-          [labels]="labels.checkout"
-          [buyerName]="draft().name"
-          [buyerEmail]="draft().email"
-          [buyerPhone]="draft().phone"
-          [buyerNameError]="submitted() ? errors().name : null"
-          [buyerEmailError]="submitted() ? errors().email : null"
-          [buyerPhoneError]="submitted() ? errors().phone : null"
-          (buyerNameChange)="patch({ name: $event })"
-          (buyerEmailChange)="patch({ email: $event })"
-          (buyerPhoneChange)="patch({ phone: $event })"
+        <app-buyer-contact-fields
+          [contact]="draft()"
+          [errors]="submitted() ? errors() : null"
+          (edited)="patch($event)"
         />
         <section class="border-y border-line my-6 py-6">
           <h2 class="font-bold text-xl">{{ labels.profile.preferences }}</h2>

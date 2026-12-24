@@ -32,7 +32,9 @@ export class Favorites {
       : [],
   );
   protected readonly removed = signal<Event | null>(null);
-  protected remember(event: Event) {
+  protected remove(event: Event) {
+    if (!this.favorites.ids().has(event.id)) return;
+    this.favorites.toggle(event.id);
     this.removed.set(event);
     this.focus('.undo');
   }

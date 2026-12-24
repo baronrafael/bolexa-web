@@ -1,0 +1,29 @@
+<section class="min-w-0">
+  <h2 class="text-xl font-bold">{{ labels.buyerInfo }}</h2>
+  <div class="mt-5 grid gap-4 sm:grid-cols-2">
+    @for (field of fields; track field.key) {
+      @let error = errors()?.[field.key];
+      @let errorId = 'checkout-' + field.key + '-error';
+      <app-text-field
+        [class]="field.key === 'name' ? 'sm:col-span-2' : ''"
+        [label]="labels.fields[field.key]"
+        [type]="field.type"
+        [name]="'buyer-' + field.key"
+        [autocomplete]="field.autocomplete"
+        [required]="field.required"
+        [placeholder]="labels.placeholders[field.key]"
+        [value]="contact()[field.key]"
+        [invalid]="!!error"
+        [describedBy]="errorId"
+        (valueChange)="update(field.key, $event)"
+      >
+        @if (!field.required) {
+          <span labelHint class="font-normal text-muted">(opcional)</span>
+        }
+        @if (error) {
+          <span [id]="errorId" class="text-sm font-semibold text-error">{{ error }}</span>
+        }
+      </app-text-field>
+    }
+  </div>
+</section>

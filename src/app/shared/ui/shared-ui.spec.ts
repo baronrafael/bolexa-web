@@ -1,3 +1,4 @@
+import { FavoriteButton } from './favorite-button/favorite-button';
 import { StatusBadge } from './status-badge/status-badge';
 import { EmptyState } from './empty-state/empty-state';
 import { ErrorState } from './error-state/error-state';
@@ -11,6 +12,25 @@ import { LoadingState } from './loading-state/loading-state';
 import { TextField } from '../form-fields/text-field';
 
 describe('Shared UI', () => {
+  it('leaves favorite state to the parent and hides the control when unavailable', async () => {
+    const fixture = TestBed.createComponent(FavoriteButton);
+    const toggle = vi.fn();
+    fixture.componentInstance.toggleRequested.subscribe(toggle);
+    fixture.componentRef.setInput('title', 'Caracas Music Fest');
+    fixture.componentRef.setInput('saved', false);
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    button.click();
+    await fixture.whenStable();
+    expect(toggle).toHaveBeenCalledOnce();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    fixture.componentRef.setInput('saved', true);
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    fixture.componentRef.setInput('saved', null);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+  });
   it('distinguishes pending and paid orders with text and decorative icons', () => {
     const fixture = TestBed.createComponent(StatusBadge);
     const page: HTMLElement = fixture.nativeElement;

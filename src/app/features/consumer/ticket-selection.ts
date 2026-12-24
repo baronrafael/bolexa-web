@@ -1,37 +1,26 @@
-import { validSeats } from '../../data-access/seating';
-import { ParamMap, Params } from '@angular/router';
-import { TicketType } from '../../data-access/models';
+import { computed, signal, type Signal } from '@angular/core';
+import type { ParamMap, Params } from '@angular/router';
+import { availableQuantity } from '../../data-access/event-rules';
+import type { CreateOrderInput, EventDetail, TicketType } from '../../data-access/models';
+import { calculateOrderTotals } from '../../data-access/pricing/checkout-pricing';
+import { seatLabel, type Seats, validSeats } from '../../data-access/seating';
+import type { SeatHoldService } from './seat-hold';
 
-export type Seats = Partial<Record<string, string[]>>;
-export function seatsFromUrl(types: TicketType[], params: ParamMap): Seats {
-  const result: Seats = {};
-  for (const t of types) {
-    const codes = params.get(t.id)?.split(',');
-    if (
-      t.seatsPerRow &&
-      t.status === 'active' &&
-      codes?.length &&
-      codes.length <= t.quantityTotal - t.quantitySold &&
-      validSeats(t, codes, codes.length)
-    )
-      result[t.id] = codes;
-  }
-  return result;
+export interface TicketOption {
+  type: TicketType;
+  quantity: number;
+  seats?: string[];
 }
 
-export function selectionFromUrl(
-  types: TicketType[],
-  params: ParamMap,
-  seats = seatsFromUrl(types, params),
-): Record<string, number> {
-  const quantities: Record<string, number> = {};
-  for (const type of types) {
-    const count = type.seatsPerRow ? (seats[type.id]?.length ?? 0) : Number(params.get(type.id));
-    const left = type.quantityTotal - type.quantitySold;
-    if (type.status === 'active' && left > 0 && Number.isSafeInteger(count) && count > 0)
-      quantities[type.id] = Math.min(count, left);
-  }
-  return quantities;
+export interface TicketChange {
+  id: string;
+  value: number | string[];
+}
+
+export function ticketCurrencyError(types: TicketType[]): string | null {
+  return types.some((type) => type.currency !== types[0].currency)
+    ? 'La venta está pausada porque hay entradas en distintas monedas. Contacta al organizador.'
+    : null;
 }
 
 export function catalogFilters(params: ParamMap | undefined): Params {
@@ -41,4 +30,111 @@ export function catalogFilters(params: ParamMap | undefined): Params {
   }
   if (params?.get('from') === 'favorites') result['from'] = 'favorites';
   return result;
+}
+
+function canSelectSeats(type: TicketType, codes: string[]): boolean {
+  return (
+    !!type.seatsPerRow &&
+    codes.length <= availableQuantity(type) &&
+    validSeats(type, codes, codes.length)
+  );
+}
+
+// Each page owns its selection. Only the seat hold survives the trip to checkout.
+export function createTicketSelection(
+  detail: Signal<EventDetail | null>,
+  hold: Pick<SeatHoldService, 'open' | 'reserve'>,
+) {
+  const general = signal<Record<string, number>>({});
+  const seats = signal<Seats>({});
+  const options = computed<TicketOption[]>(() =>
+    (detail()?.ticketTypes ?? []).map((type) => ({
+      type,
+      seats: seats()[type.id],
+      quantity: type.seatsPerRow ? (seats()[type.id]?.length ?? 0) : (general()[type.id] ?? 0),
+    })),
+  );
+  const selected = computed(() => options().filter(({ quantity }) => quantity > 0));
+  const items = computed(() =>
+    selected().map(({ type, quantity, seats }) => ({
+      currency: type.currency,
+      label: seatLabel(type.name, seats),
+      quantity,
+      unitPrice: type.price,
+    })),
+  );
+  const totals = computed(() => calculateOrderTotals(items(), detail()?.ticketTypes[0]?.currency));
+  const count = computed(() => selected().reduce((sum, item) => sum + item.quantity, 0));
+  const quantities = computed(() =>
+    Object.fromEntries(selected().map(({ type, quantity }) => [type.id, quantity])),
+  );
+  const params = computed<Params>(() =>
+    Object.fromEntries(
+      selected().map(({ type, quantity, seats }) => [type.id, seats?.join(',') ?? quantity]),
+    ),
+  );
+  const orderItems = computed<CreateOrderInput['items']>(() =>
+    selected().map(({ type, quantity, seats }) => ({ ticketTypeId: type.id, quantity, seats })),
+  );
+
+  function reset() {
+    general.set({});
+    seats.set({});
+  }
+
+  function update({ id, value }: TicketChange): boolean {
+    const type = detail()?.ticketTypes.find((type) => type.id === id);
+    if (!type || type.status !== 'active') return false;
+    if (Array.isArray(value)) {
+      if (!canSelectSeats(type, value)) return false;
+      const next = { ...seats(), [id]: value };
+      if (!hold.reserve(next)) return false;
+      seats.set(next);
+    } else {
+      if (
+        type.seatsPerRow ||
+        !Number.isSafeInteger(value) ||
+        value < 0 ||
+        value > availableQuantity(type)
+      )
+        return false;
+      general.update((current) => ({ ...current, [id]: value }));
+    }
+    return true;
+  }
+
+  function restore(query: ParamMap) {
+    const event = detail();
+    if (!event) return;
+    const tickets: Record<string, number> = {};
+    const numbered: Seats = {};
+    for (const type of event.ticketTypes) {
+      const raw = query.get(type.id);
+      const limit = availableQuantity(type);
+      if (!raw || !limit) continue;
+      if (type.seatsPerRow) {
+        const codes = raw.split(',');
+        if (canSelectSeats(type, codes)) numbered[type.id] = codes;
+      } else {
+        const count = Number(raw);
+        if (Number.isSafeInteger(count) && count > 0) tickets[type.id] = Math.min(count, limit);
+      }
+    }
+    general.set(tickets);
+    seats.set(hold.open(event.event.id, numbered));
+  }
+
+  return {
+    options,
+    seats: seats.asReadonly(),
+    quantities,
+    items,
+    count,
+    totals,
+    params,
+    orderItems,
+    update,
+    reset,
+    restore,
+  };
 }

@@ -10,4 +10,3 @@ export * from './scan-result-panel/scan-result-panel';
 export * from './search-input/search-input';
 export * from './status-badge/status-badge';
 export * from './ticket-type-selector/ticket-type-selector';
-export * from './ui-classes';

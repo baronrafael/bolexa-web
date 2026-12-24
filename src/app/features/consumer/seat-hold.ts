@@ -1,7 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { MockAuth } from '../../core/auth/mock-auth';
-import type { Seats } from './ticket-selection';
+import type { Seats } from '../../data-access/seating';
 
 const fallback = crypto.randomUUID();
 function tabKey() {

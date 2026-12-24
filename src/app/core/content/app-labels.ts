@@ -675,15 +675,6 @@ export const appLabels = {
     notFoundDescription: 'Comprueba que el evento esté publicado o elige otro.',
     loadingTitle: 'Cargando la asistencia',
   },
-  routePlaceholder: {
-    defaults: {
-      eyebrow: 'Bolexa',
-      title: 'Pantalla en progreso',
-      description: 'Esta sección todavía no está disponible.',
-      primaryLink: '/',
-      primaryLabel: 'Volver al inicio',
-    },
-  },
   profile: {
     title: 'Mi perfil',
     description:
