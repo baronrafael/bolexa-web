@@ -41,12 +41,15 @@ describe('CheckoutPage validation', () => {
     TestBed.inject(MockAuth).switchRole('consumer');
   });
 
-  it('updates the mobile total and included fee after editing the selection', async () => {
+  it('loads the editor on demand and updates the shared total and service fee', async () => {
     const { fixture } = await setupCheckout();
     const page: HTMLElement = fixture.nativeElement;
-    const preview = () => page.querySelector('.price-preview')!.textContent;
+    const preview = () => page.querySelector('app-order-summary')!.textContent;
     expect(preview()).toContain('10,80');
     expect(preview()).toContain('0,80');
+    expect(page.querySelector('app-ticket-options')).toBeNull();
+    page.querySelector('summary')!.click();
+    await vi.waitFor(() => expect(page.querySelector('app-ticket-options')).toBeTruthy());
     page.querySelector<HTMLButtonElement>('button[aria-label="Agregar entrada General"]')!.click();
     await fixture.whenStable();
     expect(preview()).toContain('21,60');

@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (width < 64rem) {
+  :host(.with-mobile-total) .grand-total {
+    display: none;
+  }
+}

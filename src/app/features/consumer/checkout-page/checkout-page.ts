@@ -131,8 +131,18 @@ export class CheckoutPage {
   protected updateSelection(change: TicketChange): void {
     const id = this.eventDetail()?.event.id;
     if (!id || !this.selection.update(change)) return;
-    const url = this.router.createUrlTree(['/checkout', id], { queryParams: this.returnParams() });
+    // An explicitly emptied cart must survive reloads. A direct link has its own default.
+    const queryParams = this.selection.count()
+      ? this.returnParams()
+      : { ...this.returnParams(), selection: 'empty' };
+    const url = this.router.createUrlTree(['/checkout', id], { queryParams });
     this.location.replaceState(this.router.serializeUrl(url), '', this.location.getState());
+  }
+
+  protected finishEditing(toggle: HTMLElement) {
+    this.editing.set(false);
+    toggle.focus({ preventScroll: true });
+    toggle.scrollIntoView?.({ block: 'start' });
   }
 
   protected updatePaymentMethod(method: PaymentOption): void {
@@ -243,6 +253,10 @@ export class CheckoutPage {
       }
 
       this.selection.restore(queryParams);
+      if (queryParams.get('selection') === 'empty' && !this.selection.count()) {
+        this.editing.set(true);
+        return;
+      }
       const filters = catalogFilters(queryParams);
       const requested = queryParams.keys.filter((key) => !Object.hasOwn(filters, key));
       if (requested.length) {

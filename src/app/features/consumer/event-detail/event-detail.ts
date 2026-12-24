@@ -131,14 +131,10 @@ export class EventDetail {
   }
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  protected chooseZone(id: string) {
+  protected showSeats(id: string) {
     const grid = this.host.nativeElement.ownerDocument.getElementById('seats-' + id);
-    if (grid) {
-      grid.focus({ preventScroll: true });
-      grid.scrollIntoView?.({ block: 'center' });
-      return;
-    }
-    this.updateSelection({ id, value: (this.selection.quantities()[id] ?? 0) + 1 });
+    grid?.focus({ preventScroll: true });
+    grid?.scrollIntoView?.({ block: 'start' });
   }
   protected updateSelection(change: TicketChange) {
     if (this.canPurchase() && this.selection.update(change)) this.syncSelection();

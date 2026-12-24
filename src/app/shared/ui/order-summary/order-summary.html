@@ -11,21 +11,25 @@
   @if (items().length === 0) {
     <p class="mt-4 text-sm text-muted">{{ labels.empty }}</p>
   } @else {
-    <div class="mt-5 grid gap-4">
+    <ul class="mt-4 grid gap-3">
       @for (item of items(); track $index) {
-        <div class="flex flex-wrap items-start justify-between gap-2 text-sm">
-          <div>
-            <p class="font-semibold text-white">{{ item.label }}</p>
-            <p class="text-muted">
-              {{ item.quantity }} × {{ formatMoney(item.unitPrice, item.currency) }}
+        <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm">
+          <div class="min-w-0 flex-[1_1_8rem]">
+            <p class="font-semibold">
+              <span class="text-link">{{ item.quantity }} ×</span> {{ item.label }}
             </p>
+            @if (item.quantity > 1) {
+              <p class="mt-1 text-muted">
+                {{ formatMoney(item.unitPrice, item.currency) }} por entrada
+              </p>
+            }
           </div>
           <p class="font-bold text-base-content">
             {{ formatMoney(item.quantity * item.unitPrice, item.currency) }}
           </p>
-        </div>
+        </li>
       }
-    </div>
+    </ul>
   }
 
   <div class="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
@@ -42,7 +46,7 @@
       </span>
       <span>{{ formatMoney(totals().fees) }}</span>
     </div>
-    <div class="flex flex-wrap gap-x-3 justify-between text-lg font-black text-white">
+    <div class="grand-total flex flex-wrap gap-x-3 justify-between text-xl font-extrabold">
       <span>{{ labels.total }}</span>
       <span>{{ formatMoney(totals().total) }}</span>
     </div>

@@ -1,6 +1,12 @@
 <main class="page max-w-7xl pb-36 pt-4 lg:pb-16 lg:pt-6">
   @if (loading()) {
-    <app-loading-state [title]="labels.eventDetail.loadingTitle" [rows]="5" />
+    <div class="mb-3 flex h-11 items-center" aria-hidden="true">
+      <div class="skeleton h-4 w-36"></div>
+    </div>
+    <div class="layout">
+      <div class="poster skeleton" aria-hidden="true"></div>
+      <app-loading-state [title]="labels.eventDetail.loadingTitle" [rows]="4" />
+    </div>
   } @else if (errorMessage(); as message) {
     <app-empty-state
       actionLink="/events"
@@ -64,7 +70,9 @@
         <app-zone-map
           [tiers]="zones()"
           [quantities]="selection.quantities()"
-          (add)="chooseZone($event)"
+          [held]="hold.blocked()"
+          (showSeats)="showSeats($event)"
+          (quantityChange)="updateSelection($event)"
         />
       }
       <section class="purchase panel" aria-labelledby="tickets-heading">
@@ -115,7 +123,12 @@
                     Vaciar selección
                   </button>
                 </div>
-                <app-order-summary [compact]="true" [items]="selection.items()" [totals]="totals" />
+                <app-order-summary
+                  class="with-mobile-total"
+                  [compact]="true"
+                  [items]="selection.items()"
+                  [totals]="totals"
+                />
               </div>
             }
             <div class="actions">
@@ -158,6 +171,7 @@
                 <p class="empty-price">
                   <span class="text-sm text-muted">Desde </span
                   ><strong class="numeric">{{ formatMoney(first.price, first.currency) }}</strong>
+                  <span class="text-xs text-muted lg:hidden">+ {{ feePercent }} % de servicio</span>
                 </p>
                 <button
                   type="button"

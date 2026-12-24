@@ -8,6 +8,8 @@ import qrcode from 'qrcode-generator';
 // Use a fixed image for repeatable CPU comparisons or measure actual CDN delivery.
 const args = process.argv.slice(2);
 const realImages = args.includes('--real-images');
+const check = args.includes('--check');
+const photoLimits = { Portada: 100, Evento: 60, Compra: 20 };
 const root = args.find((arg) => !arg.startsWith('--')) ?? 'dist/bolexa-web/browser';
 const fixtures = [
   ['Portada', '/', '.spotlight h1'],
@@ -213,7 +215,29 @@ try {
     realImages ? 'Fotos reales.' : 'Portadas locales.',
   );
   console.table(report);
-  console.table([await median(() => journey(browser))]);
+  const navigation = await median(() => journey(browser));
+  console.table([navigation]);
+  if (check) {
+    const failures = [];
+    for (const [name, metrics] of Object.entries(report)) {
+      for (const [metric, max] of Object.entries({
+        'FCP (ms)': 1800,
+        'LCP (ms)': 2500,
+        Desplazamiento: 0.05,
+        ...(realImages ? { 'Fotos (kB)': photoLimits[name] } : {}),
+      })) {
+        if (!Number.isFinite(metrics[metric]) || metrics[metric] > max)
+          failures.push(`${name} · ${metric} = ${metrics[metric]} > ${max}`);
+      }
+    }
+    for (const [step, ms] of Object.entries(navigation)) {
+      if (ms > 400) failures.push(`${step} = ${ms} > 400`);
+    }
+    if (failures.length) {
+      console.error('Se superaron los límites de rendimiento', failures);
+      process.exitCode = 1;
+    } else console.log('Rendimiento dentro de los límites.');
+  }
   const tasks = [];
   for (let i = 0; i < 3; i++) tasks.push(await scan(browser));
   console.log(

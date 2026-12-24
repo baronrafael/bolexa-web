@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://images.unsplash.com/**', (route) => route.abort());
+});
+
+test('the zone map edits the same quantities as the list and the receipt', async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto('/events/caracas-music-fest?city=Caracas');
+  const map = page.getByRole('region', { name: 'Elige tu zona' });
+  const vip = map.getByRole('button', { name: /VIP.*Añadir una entrada/ });
+  const general = map.getByRole('button', { name: /General.*Añadir una entrada/ });
+  if (hasTouch) await vip.tap();
+  else await vip.press('Enter');
+  await general.click();
+  await expect(page.locator('app-ticket-options output')).toHaveText(['1', '1']);
+  const remove = map.getByRole('button', { name: 'Restar una entrada de VIP' });
+  await remove.press('Enter');
+  await expect(vip).toBeFocused();
+  await expect(page.locator('app-ticket-options output')).toHaveText(['1', '0']);
+  await expect(page).toHaveURL(/tt-cmf-general=1/);
+  await expect(page).not.toHaveURL(/tt-cmf-vip/);
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  const checkout = page.locator('app-checkout-page');
+  await expect(checkout.locator('app-checkout-actions')).toBeVisible();
+  await expect(checkout.locator('app-ticket-options')).toHaveCount(0);
+  const summary = checkout.locator('app-order-summary');
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText('1 × General');
+  await expect(summary).toContainText('37,80');
+  await expect(summary).not.toContainText('VIP');
+  if (hasTouch) {
+    const box = await summary.boundingBox();
+    const contact = await page.locator('app-buyer-contact-fields').boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(contact!.y);
+  }
+});
+
+test('removing the last ticket survives a reload and the buyer can recover', async ({ page }) => {
+  await page.goto('/checkout/event-caracas-music-fest?city=Caracas&tt-cmf-general=1');
+  const edit = page.locator('.booking summary');
+  await edit.press('Enter');
+  await page.getByRole('button', { name: 'Quitar entrada General' }).click();
+  const pay = page.getByRole('button', { name: /Simular pago aprobado/ });
+  await expect(pay).toBeDisabled();
+  await page.reload();
+  await expect(page.locator('app-ticket-options output')).toHaveText(['0', '0']);
+  await expect(pay).toBeDisabled();
+  await expect(page.getByText(/La disponibilidad cambió/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Agregar entrada VIP' }).click();
+  await page.getByRole('button', { name: /Listo.*81,00/ }).click();
+  await expect(edit).toBeFocused();
+  await expect(edit).toContainText('1 entrada · Editar selección');
+  await expect(pay).toBeEnabled();
+  await expect(page).not.toHaveURL(/selection=empty/);
+  await page.getByRole('link', { name: /Volver al evento/ }).click();
+  await expect(page.locator('app-event-detail app-ticket-options output')).toHaveText(['0', '1']);
+  await expect(page).toHaveURL(/city=Caracas/);
+});
+
+test('a late row opens on the selected seat and is carried through confirmation', async ({
+  page,
+}) => {
+  await page.goto('/events/noches-de-stand-up');
+  await page.getByRole('button', { name: /Platea.*Ver butacas/ }).click();
+  const grid = page.locator('app-seat-grid');
+  await expect(grid).toBeFocused();
+  const range = grid.getByText('Filas A – D');
+  await expect(range).toBeVisible();
+  expect(
+    await range.evaluate(
+      (el) => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
+    ),
+  ).toBe(true);
+  await page.getByRole('button', { name: 'Filas siguientes' }).click();
+  const seat = page.getByRole('button', { name: 'Fila E, butaca 2' });
+  await seat.click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.locator('app-checkout-page app-order-summary')).toContainText('Platea · E2');
+  await page.locator('.booking summary').click();
+  await expect(seat).toHaveAttribute('aria-pressed', 'true');
+  await seat.press('Escape');
+  await expect(page.locator('.booking summary')).toBeFocused();
+  await page.getByRole('button', { name: /Usar referencia/ }).click();
+  await page.getByRole('button', { name: /Simular pago aprobado/ }).click();
+  await expect(page.getByRole('link', { name: /Butaca E2.*Ver entrada QR/ })).toBeVisible();
+  await expect(page.locator('app-confirmation app-order-summary')).toContainText('Platea · E2');
+});
+
+test('other buyers see the same remaining capacity in the map and seat grid', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/checkout/event-noches-stand-up?tt-standup-platea=B1');
+  await expect(page.getByRole('timer')).toBeVisible();
+  const second = await context.newPage();
+  await second.route('https://images.unsplash.com/**', (route) => route.abort());
+  await second.goto('/events/noches-de-stand-up');
+  const zone = second.locator('app-zone-map').getByRole('button', { name: /Platea/ });
+  const grid = second.locator('app-seat-grid');
+  await expect(zone).toContainText('28 disponibles');
+  await expect(grid).toContainText('28 disponibles');
+  await expect(grid.getByRole('button', { name: 'Fila B, butaca 1, reservada' })).toBeDisabled();
+  await page.locator('.booking summary').click();
+  await page.getByRole('button', { name: 'Quitar butaca B1' }).click();
+  await expect(zone).toContainText('29 disponibles');
+  await expect(grid).toContainText('29 disponibles');
+  await expect(grid.getByRole('button', { name: 'Fila B, butaca 1' })).toBeEnabled();
+});

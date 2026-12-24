@@ -32,6 +32,7 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 - The editor walkthrough creates two ticket types, changes their order and checks the prices in the preview, confirmation dialog and published demo listing.
 - The [design system](design-system/bolexa/MASTER.md) tests check 200% text, keyboard navigation, focus on invalid fields and reduced motion. The scanner tests cover both the worker and the fallback when workers are blocked.
 - The rendering tests check which posters load before scrolling, the checkout thumbnail, keyboard focus and page transitions during ticket selection.
+- The purchase tests cover adding and removing tickets on the map, restoring an explicitly emptied basket, editing a seat past the first four rows and checking its number on the receipt.
 
 These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
 
@@ -44,6 +45,16 @@ The script serves the build on loopback with gzip compression. It takes the medi
 The navigation check focuses each link for 700 ms before clicking. It measures the time from the click to the first animation frame with ticket options or checkout controls in the DOM. A separate check reads a sample QR three times and reports the longest main thread task per read. Zero means no task reached 50 ms. These lab measurements exclude backend latency. Only development builds simulate the delay on mock reads.
 
 Use `npm run build` for deployment. The [postbuild script](scripts/route-preloads.mjs) reads Angular's build statistics and adds module preload hints for the requested home, event or checkout page. Publish only `dist/bolexa-web/browser`. [Angular build budgets](angular.json) also check uncompressed initial assets and global CSS on every production build.
+
+Production builds enforce limits on the static JS and global CSS for each entry. Each file counts once, including the shared shell. Images, fonts and modules loaded after interaction are excluded. The build also checks that checkout loads the ticket editor on demand.
+
+| Page     | Compressed JS and CSS | Requests |
+| -------- | --------------------: | -------: |
+| Home     |                140 kB |       32 |
+| Event    |                147 kB |       35 |
+| Checkout |                141 kB |       36 |
+
+Run `npm run perf:check` on an idle machine for browser timing checks. The script exits with an error if the median first paint of content exceeds 1.8 s, largest contentful paint exceeds 2.5 s, layout shift exceeds 0.05 or either navigation takes over 400 ms. To include photo budgets, use `npm run perf -- --check --real-images` with network access. Limits are 100 kB for home, 60 kB for event details and 20 kB for checkout.
 
 ## Frontend responsibilities
 

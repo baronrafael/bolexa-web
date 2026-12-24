@@ -8,6 +8,13 @@ export function rowName(index: number): string {
     label = String.fromCharCode(65 + ((n - 1) % 26)) + label;
   return label;
 }
+export function seatPosition(code: string) {
+  const match = /^([A-Z]+)([1-9]\d*)$/.exec(code);
+  if (!match) return null;
+  let row = 0;
+  for (const letter of match[1]) row = row * 26 + letter.charCodeAt(0) - 64;
+  return { row: row - 1, number: Number(match[2]) };
+}
 export function validSeats(
   type: Pick<TicketType, 'soldSeats' | 'seatsPerRow' | 'quantityTotal'>,
   seats: string[],
@@ -18,12 +25,9 @@ export function validSeats(
   if (seats.length !== quantity || new Set(seats).size !== quantity) return false;
   const taken = new Set(type.soldSeats);
   return seats.every((code) => {
-    const match = /^([A-Z]+)([1-9]\d*)$/.exec(code);
-    if (!match || taken.has(code)) return false;
-    let row = 0;
-    for (const letter of match[1]) row = row * 26 + letter.charCodeAt(0) - 64;
-    const col = Number(match[2]);
-    return col <= width && (row - 1) * width + col <= type.quantityTotal;
+    const seat = seatPosition(code);
+    if (!seat || taken.has(code)) return false;
+    return seat.number <= width && seat.row * width + seat.number <= type.quantityTotal;
   });
 }
 export function seatLabel(name: string, seats?: string[]) {

@@ -42,6 +42,12 @@ La barra de compra usa `bottom-bar` y respeta el área segura inferior. El conte
 
 Comprueba teclado, movimiento reducido, títulos largos y anchos de 320 a 1440 px con el texto al 100 % y al 200 %. Ejecuta `npm test -- --watch=false` y `npm run test:e2e`.
 
+## Selección y compra
+
+El [plano](../../src/app/shared/ui/zone-map/zone-map.ts) y la lista muestran la misma [selección](../../src/app/features/consumer/ticket-selection.ts). En las zonas sin numerar se puede sumar o restar sin salir del plano. Las zonas numeradas llevan el foco a las butacas. Distingue los estados de disponibilidad con texto además del color y respeta la preferencia de movimiento reducido.
+
+Usa [app-order-summary](../../src/app/shared/ui/order-summary/order-summary.ts) para compartir cantidades, butacas, servicio y total entre evento, compra y confirmación. En la compra móvil, presenta el desglose antes de los datos de contacto. En escritorio, mantenlo junto al formulario. Carga el editor al abrirlo y devuelve el foco a su control al terminar.
+
 ## Rendimiento
 
 Importa cada componente desde su archivo para mantener la carga por ruta. Los tres estados de página se pueden importar juntos desde `shared/ui/page-states`. Activa solo los módulos de daisyUI necesarios en el tema.

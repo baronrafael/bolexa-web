@@ -79,6 +79,8 @@ describe('Event ticket selection', () => {
     expect(content()).toContain('VIP · A1, C1');
     await click('a[href^="/checkout"]');
     expect(content()).toContain('VIP · A1, C1');
+    await click('summary');
+    await vi.waitFor(() => expect(page().querySelector('app-seat-grid')).toBeTruthy());
     await click('[aria-label="Quitar butaca A1"]');
     await click('a[href^="/events/"]');
     expect(page().querySelectorAll('app-seat-grid [aria-pressed=true]')).toHaveLength(1);
@@ -112,6 +114,18 @@ describe('Event ticket selection', () => {
     expect(content()).toContain('Límite alcanzado');
     await click('[aria-label="Quitar entrada VIP"]');
     expect(page().querySelector('app-zone-map button:enabled')).toBeTruthy();
+  });
+  it('keeps numbered zones editable after choosing their last available seat', async () => {
+    const vip = detail.ticketTypes[1];
+    Object.assign(vip, { quantityTotal: 2, quantitySold: 1, seatsPerRow: 2, soldSeats: ['A2'] });
+    await open();
+    await click('[aria-label="Fila A, butaca 1"]');
+    const zone = 'app-zone-map button[aria-controls="seats-' + vip.id + '"]';
+    expect(page().querySelector<HTMLButtonElement>(zone)?.disabled).toBe(false);
+    await click(zone);
+    expect(document.activeElement?.id).toBe('seats-' + vip.id);
+    await click('[aria-label="Fila A, butaca 1"]');
+    expect(page().querySelector('app-zone-map .count, a[href^="/checkout"]')).toBeNull();
   });
   it('keeps the list without a diagram when the venue changes', async () => {
     detail.event.venueId = 'other';
@@ -172,6 +186,7 @@ describe('Event ticket selection', () => {
     detail.ticketTypes.shift();
     await click('a[href^="/checkout"]');
     expect(content()).toContain('La disponibilidad cambió');
+    await vi.waitFor(() => expect(page().querySelector('output')).toBeTruthy());
     expect(page().querySelector('output')?.textContent.trim()).toBe('0');
   });
   it('hides purchase controls for organizers', async () => {

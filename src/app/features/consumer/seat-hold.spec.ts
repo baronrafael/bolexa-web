@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SeatHoldService } from './seat-hold';
-import { bestBlock } from '../../data-access/seating';
+import { bestBlock, rowName, seatPosition } from '../../data-access/seating';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { validateSelection } from '../../data-access/repositories/order-fulfillment';
 
@@ -37,6 +37,12 @@ describe('Seat suggestions and temporary holds', () => {
     expect(bestBlock(8, 6, new Set(['A2', 'A4', 'A6']), 3)).toBeNull();
     expect(bestBlock(8, 6, new Set(['A2', 'A4', 'A6']), 2)?.codes).toEqual(['B1', 'B2']);
     expect(bestBlock(12, 6, new Set(), 1)?.codes).toEqual(['A3']);
+  });
+  it('restores numbered seats across single and multi-letter rows', () => {
+    for (const row of [0, 5, 25, 26, 701, 702]) {
+      expect(seatPosition(rowName(row) + '12')).toEqual({ row, number: 12 });
+    }
+    for (const code of ['A0', '1', 'a5', 'C04', 'AA']) expect(seatPosition(code)).toBeNull();
   });
   it('persists a fixed deadline, rechecks it on submit and releases the block on expiry', () => {
     vi.useFakeTimers();

@@ -6,9 +6,10 @@ import {
   linkedSignal,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { TicketDraft } from '../../../data-access/event-rules';
-import { bestBlock, rowName } from '../../../data-access/seating';
+import { bestBlock, rowName, seatPosition } from '../../../data-access/seating';
 import { formatMoneyEsVe } from '../../formatting/formatters';
 import { ticketAvailability } from '../ticket-type-selector/availability';
 
@@ -46,14 +47,20 @@ export class SeatGrid {
   readonly preview = input(false);
   readonly changeSeats = output<string[]>();
   protected readonly money = formatMoneyEsVe;
-  protected readonly stock = computed(() => ticketAvailability(this.type()));
+  protected readonly stock = computed(() => ticketAvailability(this.type(), this.held().length));
   protected readonly width = computed(() => this.type().seatsPerRow ?? 1);
   protected readonly rowCount = computed(() => Math.ceil(this.type().quantityTotal / this.width()));
-  protected readonly start = linkedSignal({ source: this.rowCount, computation: () => 0 });
+  // Open at the restored seat, then leave pagination under the buyer's control.
+  protected readonly start = linkedSignal(() => {
+    const rows = this.rowCount();
+    const seat = seatPosition(untracked(this.selected).at(-1) ?? '');
+    return seat && seat.row < rows ? Math.floor(seat.row / 4) * 4 : 0;
+  });
   protected readonly rows = computed(() => {
     const width = this.width(),
       start = this.start(),
-      taken = new Set(this.type().soldSeats);
+      taken = new Set(this.type().soldSeats),
+      held = new Set(this.held());
     return Array.from({ length: Math.min(4, this.rowCount() - start) }, (_, offset) => {
       const index = start + offset,
         label = rowName(index);
@@ -67,7 +74,7 @@ export class SeatGrid {
               code,
               number: i + 1,
               taken: taken.has(code),
-              held: this.held().includes(code),
+              held: held.has(code),
             };
           },
         ),

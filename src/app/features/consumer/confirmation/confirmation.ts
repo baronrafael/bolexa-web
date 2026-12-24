@@ -11,6 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventDetail, Order, OrderItem, PaymentMethod, Ticket } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
+import { seatLabel } from '../../../data-access/seating';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { CheckoutEventSummary } from '../checkout-page/components/checkout-event-summary/checkout-event-summary';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
@@ -47,7 +48,7 @@ export class Confirmation {
   });
   protected readonly items = computed(() =>
     this.orderItems().map((item) => ({
-      label: this.ticketTypeName(item.ticketTypeId),
+      label: seatLabel(this.ticketTypeName(item.ticketTypeId), item.seats),
       currency: item.currency,
       quantity: item.quantity,
       unitPrice: item.unitPrice,

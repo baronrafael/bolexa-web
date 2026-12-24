@@ -2,7 +2,7 @@
   display: block;
   container-type: inline-size;
   min-width: 0;
-  scroll-margin-block: 6rem 9rem;
+  scroll-margin-block: 1rem 9rem;
 }
 section {
   border: 1px solid var(--color-line);
@@ -25,7 +25,8 @@ section {
 }
 .seats {
   overflow: auto;
-  padding: 0.2rem;
+  padding: 0.25rem;
+  scroll-padding-inline-start: 2rem;
   scrollbar-width: thin;
 }
 .row {
@@ -51,22 +52,25 @@ button {
   min-height: 44px;
   cursor: pointer;
 }
-.row button {
-  border: 1px solid #5389bb;
+.row button,
+.key span::before {
+  border: 1px solid var(--color-link);
   border-bottom-width: 4px;
   border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
-  color: #bae1ff;
+  color: var(--color-link);
   background: var(--surface-selected);
   font-size: 0.83rem;
 }
 .row button[aria-pressed='true'],
+.key .picked::before,
 .remove {
   background: var(--color-primary);
   color: var(--color-primary-content);
 }
-.row button.taken {
+.row button.taken,
+.key span:last-child::before {
   color: var(--color-muted);
-  background: #242c3c;
+  background: var(--color-line);
   border-color: var(--color-line-strong);
 }
 button:disabled {
@@ -75,11 +79,30 @@ button:disabled {
 .row button:enabled:hover {
   border-color: white;
 }
-.page {
-  font-size: 1.25rem;
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  padding-block: 0.4rem;
+}
+.pagination button {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-control);
   color: var(--color-link);
 }
-.page:disabled {
+.pagination svg {
+  width: 1.25rem;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.pagination button:disabled {
   opacity: 0.35;
 }
 .key {
@@ -90,11 +113,27 @@ button:disabled {
   color: var(--color-muted);
   margin-top: 0.6rem;
 }
-.key span:first-child {
-  color: #bae1ff;
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
-.key span:nth-child(2):not(:last-child) {
-  color: var(--color-link);
+.key span::before {
+  content: '';
+  width: 0.8rem;
+  height: 0.8rem;
+  border-bottom-width: 2px;
+  border-radius: 0.25rem 0.25rem 0.15rem 0.15rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row button {
+    transition:
+      background-color var(--duration-ui),
+      scale var(--duration-ui) var(--ease-interface);
+  }
+  .row button:enabled:active {
+    scale: 0.9;
+  }
 }
 .remove {
   border-radius: 0.55rem;

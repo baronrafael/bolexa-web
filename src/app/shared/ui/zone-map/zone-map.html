@@ -7,30 +7,60 @@
       preview()
         ? 'Así se verán las zonas, los precios y los cupos disponibles.'
         : numbered()
-          ? 'Elige una zona numerada para ver sus butacas. En las demás, cada toque suma una entrada.'
-          : 'Plano orientativo. Cada toque suma una entrada.'
+          ? 'Toca una zona para elegir butacas o sumar una entrada sin numerar.'
+          : 'Toca una zona para añadir una entrada.'
     }}
   </p>
-  <div class="floor">
+  <div class="floor numeric">
     <div class="stage">Escenario</div>
     @for (zone of zones(); track zone.id) {
-      <button
-        type="button"
-        [disabled]="preview() || zone.disabled"
-        [class.unavailable]="zone.disabled"
+      <div
+        class="zone"
         [class.selected]="zone.count > 0"
-        (click)="add.emit(zone.id)"
+        [class.unavailable]="zone.disabled && !zone.count"
       >
-        <span class="name">{{ zone.name }} · {{ zone.price }}</span>
-        <span class="stock">{{ zone.stock }}{{ zone.numbered ? ' · Ver butacas' : '' }}</span>
-        @if (zone.count) {
-          <span class="count"><span class="sr-only">Seleccionadas </span>×{{ zone.count }}</span>
+        <button
+          #target
+          class="area"
+          type="button"
+          [disabled]="preview() || zone.disabled"
+          [attr.aria-controls]="!preview() && zone.numbered ? 'seats-' + zone.id : null"
+          (click)="
+            zone.numbered
+              ? showSeats.emit(zone.id)
+              : quantityChange.emit({ id: zone.id, value: zone.count + 1 })
+          "
+        >
+          <span class="name"
+            >{{ zone.name }}
+            @if (zone.count) {
+              <span class="count"
+                ><span class="sr-only">Seleccionadas </span>×{{ zone.count }}</span
+              >
+            }
+          </span>
+          <span class="stock">{{ zone.price }} · {{ zone.stock }}</span>
+          @if (!preview() && !zone.disabled) {
+            <span class="sr-only">{{ zone.numbered ? 'Ver butacas' : 'Añadir una entrada' }}</span>
+            <span class="action">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path [attr.d]="zone.numbered ? 'M5 12h14m-6-6 6 6-6 6' : 'M5 12h14M12 5v14'" />
+              </svg>
+            </span>
+          }
+        </button>
+        @if (zone.count && !zone.numbered && !preview()) {
+          <button
+            type="button"
+            class="action minus"
+            [attr.aria-label]="'Restar una entrada de ' + zone.name"
+            (click)="remove(zone.id, zone.count, target)"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14" /></svg>
+          </button>
         }
-        @if (!preview() && !zone.disabled) {
-          <span class="sr-only">{{ zone.numbered ? 'Ver butacas' : 'Añadir una entrada' }}</span
-          ><span aria-hidden="true" class="plus">{{ zone.numbered ? '↓' : '+' }}</span>
-        }
-      </button>
+      </div>
     }
+    <span class="text-xs text-muted">Plano orientativo</span>
   </div>
 </section>

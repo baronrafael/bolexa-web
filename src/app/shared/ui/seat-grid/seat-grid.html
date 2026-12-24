@@ -63,34 +63,32 @@
     }
   </div>
   @if (rowCount() > 4) {
-    <div class="flex justify-between items-center gap-1 text-sm">
+    <div class="pagination numeric">
       <button
         type="button"
-        class="page"
         [disabled]="start() === 0"
         (click)="start.set(start() - 4)"
         aria-label="Filas anteriores"
       >
-        ↑
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></svg>
       </button>
       <span role="status">Filas {{ rows()[0].label }} – {{ rows()[rows().length - 1].label }}</span>
       <button
         type="button"
-        class="page"
         [disabled]="start() + 4 >= rowCount()"
         (click)="start.set(start() + 4)"
         aria-label="Filas siguientes"
       >
-        ↓
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7" /></svg>
       </button>
     </div>
   }
   <div class="key">
     <span>Libre</span>
     @if (!preview()) {
-      <span>Elegida</span>
+      <span class="picked">Elegida</span>
     }
-    <span>× No disponible</span>
+    <span>No disponible</span>
   </div>
   @if (selected().length) {
     <div class="mt-3 flex flex-wrap gap-2">

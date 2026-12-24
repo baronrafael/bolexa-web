@@ -1,6 +1,15 @@
 <main class="page max-w-6xl pt-5 pb-56 lg:pb-16">
   @if (loading()) {
-    <app-loading-state [title]="labels.checkout.loadingTitle" [rows]="5" />
+    <div class="skeleton mt-3 h-4 w-36" aria-hidden="true"></div>
+    <div class="skeleton mt-7 mb-7 h-12 w-2/3" aria-hidden="true"></div>
+    <div class="checkout-layout grid items-start gap-6">
+      <app-loading-state [title]="labels.checkout.loadingTitle" [rows]="3" />
+      <div class="panel panel-body hidden gap-5 lg:grid" aria-hidden="true">
+        <div class="skeleton h-5 w-3/4"></div>
+        <div class="skeleton h-24"></div>
+        <div class="skeleton h-12"></div>
+      </div>
+    </div>
   } @else if (eventDetail(); as detail) {
     @let totals = selection.totals();
     @let count = selection.count();
@@ -29,47 +38,68 @@
       novalidate
       (submit)="$event.preventDefault(); submit('approved')"
       [attr.aria-busy]="processing()"
-      class="grid items-start gap-6"
+      class="checkout-layout grid items-start gap-6"
     >
-      <fieldset class="min-w-0 grid gap-7" [disabled]="processing()">
-        <section class="panel panel-body min-w-0">
-          <app-checkout-event-summary [detail]="detail" [eventDate]="eventDate()" />
-          @if (count) {
-            <div
-              class="price-preview mt-4 border-t border-line pt-3"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2 font-bold">
-                <span>Total</span><span class="numeric">{{ amount }}</span>
-              </div>
-              <p class="mt-1 text-sm text-muted">
-                Incluye {{ formatMoney(totals.fees, totals.currency) }} de servicio
-              </p>
-            </div>
-          }
-          <details
-            #selector
-            class="mt-3 border-t border-line"
-            [open]="editing()"
-            (toggle)="editing.set(selector.open)"
+      <fieldset class="panel panel-body booking" [disabled]="processing()">
+        <app-checkout-event-summary [detail]="detail" [eventDate]="eventDate()" />
+        <details
+          #selector
+          class="mt-3 border-t border-line"
+          [open]="editing()"
+          (toggle)="editing.set(selector.open)"
+          (keydown.escape)="finishEditing(toggle)"
+        >
+          <summary
+            #toggle
+            class="flex items-center justify-between gap-2 min-h-11 text-sm font-semibold text-link"
           >
-            <summary class="cursor-pointer min-h-11 pt-3 text-sm font-semibold text-link">
-              {{ count }} {{ count === 1 ? 'entrada' : 'entradas' }} · Editar selección
-            </summary>
-            @if (inventoryNotice()) {
-              <p role="status" class="mt-3 text-sm text-warning">{{ inventoryNotice() }}</p>
-            }
+            <span
+              >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }} ·
+              {{ editing() ? 'Ocultar opciones' : 'Editar selección' }}</span
+            >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          @if (inventoryNotice()) {
+            <p role="status" class="mt-3 text-sm text-warning">{{ inventoryNotice() }}</p>
+          }
+          @defer (when editing()) {
             <app-ticket-options
-              class="mt-4"
+              class="mt-2"
               [options]="selection.options()"
               [held]="hold.blocked()"
               (selectionChange)="updateSelection($event)"
             >
               <p>{{ labels.checkout.unavailable }}</p>
             </app-ticket-options>
-          </details>
-        </section>
+            @if (count) {
+              <button
+                class="btn btn-outline mt-3 w-full"
+                type="button"
+                (click)="finishEditing(toggle)"
+              >
+                Listo · {{ amount }}
+              </button>
+            }
+          } @loading {
+            <p role="status" class="py-4 text-sm text-muted">Cargando las zonas…</p>
+          } @error {
+            <p role="alert" class="text-error">
+              No se pudieron cargar las opciones. Vuelve al evento para editar tus entradas.
+            </p>
+          }
+        </details>
+      </fieldset>
+      <fieldset class="buyer min-w-0 grid gap-7" [disabled]="processing()">
         <app-buyer-contact-fields
           [contact]="contact()"
           [errors]="submitted() ? errors() : null"
@@ -95,9 +125,12 @@
           Simular pago rechazado
         </button>
       </fieldset>
-      <aside class="panel p-5">
+      <aside class="panel panel-body">
         <h2 class="section-title">{{ labels.shared.orderSummary.title }}</h2>
         <app-order-summary [compact]="true" [items]="selection.items()" [totals]="totals" />
+        <span class="sr-only" role="status"
+          >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total {{ amount }}</span
+        >
         @if (error(); as message) {
           <p role="alert" class="mt-4 text-sm text-error" tabindex="-1">{{ message }}</p>
         }

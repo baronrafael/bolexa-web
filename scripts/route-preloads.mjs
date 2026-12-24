@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 // Angular preloads the static graph for main. Start the requested public page
 // alongside it without evaluating the route, fetching its data or bypassing guards.
@@ -50,7 +51,36 @@ function preload(home, event, checkout) {
   });
 }
 
-const routes = ['home', 'event-detail', 'checkout-page'].map(page);
+// Count each static dependency once per cold entry, including shared JS and global CSS.
+const budgets = {
+  home: { kb: 140, requests: 32 },
+  'event-detail': { kb: 147, requests: 35 },
+  'checkout-page': { kb: 141, requests: 36 },
+};
+const sizes = new Map();
+function gzipSize(file) {
+  if (!sizes.has(file)) sizes.set(file, gzipSync(readFileSync(join(root, 'browser', file))).length);
+  return sizes.get(file);
+}
+const routes = Object.keys(budgets).map((name) => {
+  const modules = page(name);
+  if (outputs['main.js']) return modules; // Unhashed local build.
+  const files = new Set([...initial, ...imports('angular:styles/global:styles'), ...modules]);
+  const kb = [...files].reduce((total, file) => total + gzipSize(file), 0) / 1000;
+  const budget = budgets[name];
+  const report = `${name} — ${kb.toFixed(1)} / ${budget.kb} kB gzip, ${files.size} / ${budget.requests} requests`;
+  console.log(report);
+  if (kb > budget.kb || files.size > budget.requests)
+    throw new Error('Route budget exceeded — ' + report);
+  if (
+    name === 'checkout-page' &&
+    [...files].some(
+      (file) => outputs[file].inputs['src/app/features/consumer/ticket-options/ticket-options.ts'],
+    )
+  )
+    throw new Error('Checkout must defer the ticket editor until opened.');
+  return modules;
+});
 const args = JSON.stringify(routes).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {

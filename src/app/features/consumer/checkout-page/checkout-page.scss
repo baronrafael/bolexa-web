@@ -1,21 +1,62 @@
 .payment-bar {
   margin-top: 1.25rem;
 }
+.booking {
+  padding-bottom: 0.5rem;
+}
+.booking:has(details[open]) {
+  padding-bottom: var(--panel-space);
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary svg {
+  flex-shrink: 0;
+}
+details[open] summary svg {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  summary svg {
+    transition: rotate var(--duration-ui) var(--ease-interface);
+  }
+}
 @container viewport (width >= 64rem) {
-  form {
+  .checkout-layout {
     grid-template-columns: minmax(0, 1fr) 22rem;
     gap: 2.5rem;
   }
   aside {
+    grid-column: 2;
+    grid-row: 1 / 3;
     position: sticky;
     top: 1.25rem;
   }
-  .price-preview {
-    display: none;
-  }
 }
-@media (max-width: 63.999rem) {
+@media (width < 64rem) {
+  @container viewport (width >= 20rem) {
+    form {
+      gap: 0;
+    }
+    .booking {
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+      border-bottom: 0;
+    }
+    aside {
+      border-radius: 0 0 var(--radius-box) var(--radius-box);
+      padding-top: 0;
+      border-top-style: dashed;
+    }
+    aside h2 {
+      display: none;
+    }
+    .buyer {
+      order: 1;
+      margin-top: 1.75rem;
+    }
+  }
   .payment-bar {
+    margin-top: 0;
     padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
   }
   app-checkout-actions {
