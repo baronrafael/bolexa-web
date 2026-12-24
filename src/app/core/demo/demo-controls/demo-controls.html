@@ -1,6 +1,6 @@
-<div (focusout)="onBlur($event)" class="dropdown dropdown-end" [class.dropdown-open]="isOpen()">
+<div (focusout)="onBlur($event)" class="dropdown">
   <button
-    class="btn btn-outline btn-sm border-white/15 text-slate-200 hover:border-primary hover:bg-primary/10 hover:text-white"
+    class="btn btn-outline btn-sm"
     type="button"
     aria-haspopup="dialog"
     [attr.aria-expanded]="isOpen()"
@@ -11,7 +11,7 @@
 
   @if (isOpen()) {
     <div
-      class="dropdown-content z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-[1.5rem] border border-white/10 bg-base-300/95 p-4 text-left shadow-2xl backdrop-blur max-sm:fixed max-sm:left-4 max-sm:right-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"
+      class="dropdown-content w-80 p-4 text-left max-sm:w-auto"
       role="dialog"
       [attr.aria-label]="labels.title"
     >
@@ -23,13 +23,13 @@
           {{ labels.close }}
         </button>
       </div>
-      <p class="mt-2 text-sm leading-6 text-slate-300">{{ labels.description }}</p>
+      <p class="mt-2 text-sm leading-6 text-subtle">{{ labels.description }}</p>
 
-      <div class="mt-4 grid gap-2 text-xs text-slate-300">
-        <p class="rounded-2xl border border-white/10 bg-white/[0.04] p-3 font-semibold">
+      <div class="mt-4 grid gap-2 text-xs text-subtle">
+        <p class="rounded-field bg-base-200 p-3 font-semibold">
           {{ labels.featuredEvent }}
         </p>
-        <p class="rounded-2xl border border-white/10 bg-white/[0.04] p-3 font-mono font-semibold">
+        <p class="rounded-field bg-base-200 p-3 font-mono font-semibold">
           {{ labels.qrCode }}
         </p>
       </div>
@@ -51,9 +51,7 @@
           No se pudo copiar. Selecciona el código de prueba y cópialo manualmente.
         </p>
       }
-      <div
-        class="mt-4 rounded-2xl border border-primary/20 bg-primary/10 p-3 text-xs leading-5 text-slate-200"
-      >
+      <div class="mt-4 rounded-field bg-primary/10 p-3 text-xs leading-5 text-base-content">
         <p class="font-bold text-primary">{{ labels.happyPathTitle }}</p>
         <p class="mt-1">{{ labels.happyPath }}</p>
       </div>

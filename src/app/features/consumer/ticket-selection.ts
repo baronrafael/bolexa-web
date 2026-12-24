@@ -1,6 +1,6 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { ParamMap, Params } from '@angular/router';
-import { availableQuantity } from '../../data-access/event-rules';
+import { availableQuantity } from '../../data-access/event-availability';
 import type { CreateOrderInput, EventDetail, TicketType } from '../../data-access/models';
 import { calculateOrderTotals } from '../../data-access/pricing/checkout-pricing';
 import { seatLabel, type Seats, validSeats } from '../../data-access/seating';

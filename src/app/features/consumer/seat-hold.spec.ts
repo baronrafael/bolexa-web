@@ -10,8 +10,28 @@ describe('Seat suggestions and temporary holds', () => {
     TestBed.configureTestingModule({ providers: [SeatHoldService] });
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
     localStorage.clear();
+  });
+  it('only ticks while this event has an active seat hold', () => {
+    vi.useFakeTimers();
+    const service = TestBed.inject(SeatHoldService);
+    const start = vi.spyOn(globalThis, 'setInterval');
+    const stop = vi.spyOn(globalThis, 'clearInterval');
+    service.open('event-caracas-music-fest', {});
+    TestBed.tick();
+    expect(start).not.toHaveBeenCalled();
+    service.open('event-noches-stand-up', { 'tt-standup-platea': ['B1'] });
+    TestBed.tick();
+    expect(start).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(1000);
+    TestBed.tick();
+    expect(service.time()).toBe('9:59');
+    expect(start).toHaveBeenCalledOnce();
+    service.reserve({});
+    TestBed.tick();
+    expect(stop).toHaveBeenCalledWith(start.mock.results[0].value);
   });
   it('avoids gaps, crossing rows and missing seats on a short last row', () => {
     expect(bestBlock(8, 6, new Set(['A2', 'A4', 'A6']), 3)).toBeNull();

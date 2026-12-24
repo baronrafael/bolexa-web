@@ -2,8 +2,10 @@
   display: block;
   min-width: 0;
 }
-.event-card {
-  transition: border-color 0.18s var(--ease-interface);
+@media (prefers-reduced-motion: no-preference) {
+  .event-card {
+    transition: border-color var(--duration-ui) var(--ease-interface);
+  }
 }
 .event-card:hover,
 .event-card:focus-within {
@@ -67,5 +69,5 @@
   font-weight: 750;
 }
 .ticket-edge {
-  border-top: 1px dashed #41506a;
+  border-top: 1px dashed var(--color-line-strong);
 }

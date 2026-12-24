@@ -23,7 +23,8 @@ import {
 } from '../../../data-access/repositories/tickets-repository';
 import { formatMoneyEsVe, formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-my-tickets',

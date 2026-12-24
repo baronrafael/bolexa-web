@@ -1,5 +1,5 @@
 <section class="min-w-0">
-  <h2 class="text-xl font-bold">{{ labels.buyerInfo }}</h2>
+  <h2 class="section-title">{{ labels.buyerInfo }}</h2>
   <div class="mt-5 grid gap-4 sm:grid-cols-2">
     @for (field of fields; track field.key) {
       @let error = errors()?.[field.key];

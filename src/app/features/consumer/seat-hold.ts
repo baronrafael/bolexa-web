@@ -1,4 +1,4 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { MockAuth } from '../../core/auth/mock-auth';
 import type { Seats } from '../../data-access/seating';
@@ -46,8 +46,17 @@ export class SeatHoldService {
     return blocked;
   });
   constructor() {
-    const timer = setInterval(() => this.now.set(Date.now()), 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    const hasHolds = computed(() =>
+      this.db
+        .state()
+        .seatHolds?.some((hold) => hold.eventId === this.eventId() && hold.expires > this.now()),
+    );
+    effect((onCleanup) => {
+      if (!hasHolds()) return;
+      this.now.set(Date.now());
+      const timer = setInterval(() => this.now.set(Date.now()), 1000);
+      onCleanup(() => clearInterval(timer));
+    });
   }
   open(eventId: string, seats: Seats) {
     this.eventId.set(eventId);

@@ -1,10 +1,7 @@
 import { validSeats } from '../seating';
-import { Event, MockDatabaseState, Order, Ticket } from '../models';
+import { MockDatabaseState, Order, Ticket } from '../models';
+import { isOnSale, availableQuantity } from '../event-availability';
 import { createMockId, nowIso } from '../mock/mock-helpers';
-
-export function isOnSale(event: Event): boolean {
-  return event.status === 'published' && Date.parse(event.startsAt) > Date.now();
-}
 
 export function validateSelection(
   state: MockDatabaseState,
@@ -25,7 +22,7 @@ export function validateSelection(
     );
     if (!ticketType || ticketType.status !== 'active')
       throw new Error('Este tipo de entrada ya no está disponible.');
-    if (ticketType.quantityTotal - ticketType.quantitySold < item.quantity)
+    if (availableQuantity(ticketType) < item.quantity)
       throw new Error('No quedan suficientes entradas. Actualiza la selección.');
     if (!validSeats(ticketType, item.seats ?? [], item.quantity))
       throw new Error('Revisa las butacas. Alguna ya no está disponible o cambió la distribución.');

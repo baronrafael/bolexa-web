@@ -1,0 +1,5 @@
+@container viewport (width < 20rem) {
+  nav .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.25rem), 1fr));
+  }
+}

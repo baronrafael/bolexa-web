@@ -45,15 +45,43 @@ export class QrReader implements OnDestroy {
   private timer?: ReturnType<typeof setTimeout>;
   private generation = 0;
   private readonly canvas = document.createElement('canvas');
+  private worker?: Worker;
+  private workerFailed = false;
+  private cancelFrame?: () => void;
+
+  // The camera loop awaits each frame, so only one request can be in flight.
+  private readFrame(pixels: ImageData) {
+    const worker = (this.worker ??= new Worker(new URL('./qr-decoder.worker', import.meta.url), {
+      type: 'module',
+    }));
+    return new Promise<string | undefined>((resolve, reject) => {
+      this.cancelFrame = () => resolve(undefined);
+      worker.onmessage = ({ data }: MessageEvent<string | undefined>) => resolve(data);
+      worker.onmessageerror = worker.onerror = reject;
+      worker.postMessage(pixels, [pixels.data.buffer]);
+    });
+  }
 
   private async decode(source: CanvasImageSource, width: number, height: number) {
     const scale = Math.min(1, 1024 / Math.max(width, height));
     const canvas = this.canvas;
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, 0, 0, w, h);
+    if (!this.workerFailed && typeof Worker !== 'undefined') {
+      try {
+        return await this.readFrame(ctx.getImageData(0, 0, w, h));
+      } catch {
+        this.workerFailed = true;
+        this.worker?.terminate();
+        this.worker = undefined;
+      }
+    }
+    // A restrictive browser may block workers. Read again after a transferred buffer.
+    const pixels = ctx.getImageData(0, 0, w, h);
     const { default: jsQR } = await import('jsqr');
     return jsQR(pixels.data, pixels.width, pixels.height)?.data;
   }
@@ -69,6 +97,7 @@ export class QrReader implements OnDestroy {
     try {
       const image = await createImageBitmap(file);
       try {
+        if (id !== this.generation) return;
         const code = await this.decode(image, image.width, image.height);
         if (id !== this.generation) return;
         if (code) this.scanned.emit(code);
@@ -137,6 +166,10 @@ export class QrReader implements OnDestroy {
   protected stop() {
     this.generation++;
     clearTimeout(this.timer);
+    this.cancelFrame?.();
+    this.cancelFrame = undefined;
+    this.worker?.terminate();
+    this.worker = undefined;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = undefined;
     const video = this.video()?.nativeElement;

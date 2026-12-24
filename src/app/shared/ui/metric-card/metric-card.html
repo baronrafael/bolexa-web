@@ -1,12 +1,12 @@
 <article class="panel h-full p-3 sm:p-5 [overflow-wrap:anywhere]">
   @if (eyebrow(); as eyebrowText) {
-    <p class="eyebrow text-slate-400">
+    <p class="eyebrow text-muted">
       {{ eyebrowText }}
     </p>
   }
 
   <div class="flex items-center justify-between gap-2">
-    <h3 class="text-sm font-semibold text-slate-300">{{ title() }}</h3>
+    <h3 class="text-sm font-semibold text-subtle">{{ title() }}</h3>
     <span
       class="size-2.5 shrink-0 rounded-full border"
       aria-hidden="true"
@@ -15,6 +15,6 @@
   </div>
   <p class="numeric mt-2 font-bold tracking-tight text-white">{{ value() }}</p>
   @if (description(); as descriptionText) {
-    <p class="mt-4 text-sm text-slate-400">{{ descriptionText }}</p>
+    <p class="mt-4 text-sm text-muted">{{ descriptionText }}</p>
   }
 </article>

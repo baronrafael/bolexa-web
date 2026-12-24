@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
-import { SearchInput } from '../../../shared/ui';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
 import { EventCategory } from '../../../data-access/models';
 import { appLabels } from '../../../core/content/app-labels';
 @Component({

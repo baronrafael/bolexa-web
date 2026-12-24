@@ -1,33 +1,51 @@
 # Bolexa · Sistema de diseño
 
-El tema de daisyUI y las clases compartidas viven en `src/styles.scss`. Comprador, organizador y control de acceso usan los mismos componentes de `src/app/shared/ui` y campos de `src/app/shared/form-fields`.
+Comprador, organizador y control de acceso comparten los estilos de [src/styles.scss](../../src/styles.scss), los componentes de [shared/ui](../../src/app/shared/ui) y los [campos de formulario](../../src/app/shared/form-fields). La página gestiona los datos y las acciones. Los componentes de presentación reciben valores y comunican los cambios.
+
+| Archivo                                         | Responsabilidad                                                            |
+| ----------------------------------------------- | -------------------------------------------------------------------------- |
+| [Tema](../../src/styles/_theme.scss)            | Colores, tipografía, tamaños, radios, foco y duración de las transiciones. |
+| [Base](../../src/styles/_base.scss)             | Jerarquía, página, paneles, grupos de datos, tablas y movimiento reducido. |
+| [Controles](../../src/styles/_controls.scss)    | Botones, formularios, buscadores, menús y sus estados.                     |
+| [Navegación](../../src/styles/_navigation.scss) | Marca, cabeceras, navegación activa, barras de compra y áreas seguras.     |
 
 ## Identidad y color
 
 El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-link` junto al nombre visible. Inter variable se sirve localmente con el subconjunto latino.
 
-| Uso                            | Token                        | Color                     |
-| ------------------------------ | ---------------------------- | ------------------------- |
-| Fondo, panel y nivel elevado   | base-100, base-200, base-300 | #05070D, #090D18, #101626 |
-| Texto, metadatos y separadores | base-content, muted, line    | #F8FAFC, #A6B2C7, #253045 |
-| Acción, enlace y foco          | primary, link, focus         | #389AFF, #73BAFF, #7ECAFF |
-| Secundario y acento            | secondary, accent            | #B39AFF, #23D3EE          |
-| Éxito, aviso y error           | success, warning, error      | #22C55E, #F59E0B, #FF7F8C |
+| Uso                                     | Token                        | Color                     |
+| --------------------------------------- | ---------------------------- | ------------------------- |
+| Fondo, panel y nivel elevado            | base-100, base-200, base-300 | #05070D, #090D18, #101626 |
+| Texto, metadatos y separadores          | base-content, muted, line    | #F8FAFC, #A6B2C7, #253045 |
+| Texto secundario y borde destacado      | subtle, line-strong          | #CBD5E1, #384761          |
+| Bordes de campos en reposo y al apuntar | control, control-hover       | #63728A, #8B9CBA          |
+| Acción, enlace y foco                   | primary, link, focus         | #389AFF, #73BAFF, #7ECAFF |
+| Secundario y acento                     | secondary, accent            | #B39AFF, #23D3EE          |
+| Éxito, aviso y error                    | success, warning, error      | #22C55E, #F59E0B, #FF7F8C |
 
-Usa el color de contenido del tema para el texto de cada botón sólido. Acompaña el color de un estado con una etiqueta explícita.
+Usa las clases semánticas de Tailwind como `text-muted` o `border-line`. En SCSS, las variables correspondientes son `var(--color-muted)` y `var(--color-line)`. Para las selecciones usa `var(--surface-selected)`. Usa el color de contenido del tema para el texto de cada botón sólido. Acompaña el color de un estado con una etiqueta explícita.
 
 ## Jerarquía y composición
 
-- Usa `page-title` para el título de la página y `eyebrow` para una categoría breve. En las áreas operativas, `workspace-heading` reduce el título y separa el encabezado de los datos.
+- Combina `page` con el ancho máximo del contenido. Usa `page-title` para el título principal y `section-title` para los de sección. En las áreas operativas, `workspace-heading` reduce el título y separa el encabezado de los datos.
 - La escala base es de 4 px. Separa controles por 8–12 px, agrupa contenido con 16–24 px y deja 32 px entre secciones.
-- Usa `panel` para una superficie con borde de 1 px y radio de 16 px. Aplica el espaciado según el contenido. Reserva la sombra para contenido flotante.
-- Usa `numeric` en importes y métricas. Para la fecha y el importe usa los formateadores compartidos.
-- La navegación usa `nav-strip` y `aria-current="page"`. La página activa se distingue también por el subrayado.
+- Usa `panel` para una superficie con borde de 1 px y radio de 16 px. Añade `panel-body` para el espaciado interior. Agrupa métricas con `data-group` y tarjetas de evento con `event-grid`. Reserva la sombra para contenido flotante.
+- Usa `numeric` en importes y métricas. Los [formateadores](../../src/app/shared/formatting/formatters.ts) comparten la configuración regional y usan la hora de Caracas por defecto.
+- Para comparar series usa [app-bar-chart](../../src/app/shared/ui/bar-chart/bar-chart.ts). La página calcula las barras con `label`, `value` y `percentage` entre 0 y 100. Cada barra muestra su valor en texto y oculta la parte gráfica a los lectores de pantalla.
+- Organiza la cabecera con `shell-header` y `shell-actions`. La navegación usa `nav-strip` y `aria-current="page"`. La página activa se distingue también por el subrayado.
 
 ## Interacción y accesibilidad
 
-Usa `btn btn-primary` para la acción principal y `btn-outline` o `btn-ghost` para acciones auxiliares. Los campos agrupados en `form-control` tienen etiqueta visible, borde de foco y un estado de error asociado por `aria-describedby`. Los errores urgentes usan `role="alert"` y las confirmaciones, `role="status"`.
+Usa `btn btn-primary` para la acción principal y `btn btn-outline` o `btn btn-ghost` para las auxiliares. El tamaño táctil de referencia es `--target` (44 px) y la altura mínima de los campos es `--control-height` (48 px). Los campos `input`, `select` y `textarea` se agrupan en `form-control` con etiqueta visible. Marca el campo incorrecto con `aria-invalid="true"` y asocia el mensaje mediante `aria-describedby`. Los errores urgentes usan `role="alert"` y las confirmaciones, `role="status"`.
 
-Comprueba teclado, movimiento reducido, títulos largos y anchos móviles de 320–390 px. Verifica en escritorio que las columnas y los estados vacíos sean legibles. Ejecuta las pruebas con `npm test -- --watch=false` y compila con `npm run build`.
+La barra de compra usa `bottom-bar` y respeta el área segura inferior. El contenedor `viewport` permite adaptar la distribución al tamaño del texto. Cuando caben menos de 20 rem, la navegación y la compra pasan al flujo de la página para dejar espacio al contenido.
+
+Comprueba teclado, movimiento reducido, títulos largos y anchos de 320 a 1440 px con el texto al 100 % y al 200 %. Ejecuta `npm test -- --watch=false` y `npm run test:e2e`.
+
+## Rendimiento
+
+Importa cada componente desde su archivo para mantener la carga por ruta. Los tres estados de página se pueden importar juntos desde `shared/ui/page-states`. Usa `appEventCover` con tamaños adaptables y reserva la prioridad alta para la imagen principal. Activa solo los módulos de daisyUI necesarios en el tema.
+
+La compilación avisa a partir de 350 kB iniciales o 70 kB de estilos y falla al superar 380 kB u 80 kB respectivamente. Son tamaños sin comprimir. Para medir las descargas y el tiempo de presentación en móvil, consulta [las pruebas de rendimiento](../../README.md#performance-checks).
 
 [Patrón del catálogo](pages/events-list.md)

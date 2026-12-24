@@ -18,7 +18,7 @@ time,
 .back {
   width: fit-content;
   color: var(--color-muted);
-  min-height: 2.75rem;
+  min-height: var(--target);
   font-size: 0.9rem;
   font-weight: 550;
   margin-bottom: 0.7rem;
@@ -80,7 +80,7 @@ time svg,
   color: var(--color-link);
 }
 .purchase {
-  padding: clamp(1rem, 1.9vw, 1.5rem);
+  padding: var(--panel-space);
 }
 .actions {
   display: flex;
@@ -106,7 +106,7 @@ time svg,
   font-size: 1.4rem;
   font-weight: 700;
 }
-@media (min-width: 64rem) {
+@container viewport (width >= 64rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr) clamp(24rem, 35vw, 28rem);
     column-gap: 2rem;
@@ -124,6 +124,8 @@ time svg,
     position: sticky;
     top: 1rem;
   }
+}
+@media (min-width: 64rem) {
   .actions {
     margin-top: 1.25rem;
     flex-direction: column;
@@ -143,17 +145,6 @@ time svg,
 @media (max-width: 63.999rem) {
   #tickets-heading {
     scroll-margin-top: 1rem;
-  }
-  .summary {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 30;
-    padding: 0.875rem 1rem calc(0.875rem + env(safe-area-inset-bottom));
-    max-height: 80dvh;
-    overflow-y: auto;
-    background: var(--color-base-200);
-    border-top: 1px solid var(--color-line);
-    box-shadow: 0 -8px 24px #0003;
   }
   .actions,
   .breakdown {
@@ -196,5 +187,19 @@ time svg,
   }
   .actions {
     gap: 0.35rem;
+  }
+}
+@container viewport (width < 20rem) {
+  main {
+    padding-bottom: 2rem;
+  }
+  .poster-content {
+    padding-inline: 0.625rem;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  .actions .btn {
+    width: 100%;
   }
 }

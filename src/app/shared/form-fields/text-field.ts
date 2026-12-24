@@ -5,11 +5,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   imports: [],
   template: `
     <label class="form-control">
-      <span class="label-text text-slate-300"
-        >{{ label() }} <ng-content select="[labelHint]"
-      /></span>
+      <span class="label-text">{{ label() }} <ng-content select="[labelHint]" /></span>
       <input
-        class="input input-bordered text-white"
+        class="input"
         [attr.name]="name()"
         [attr.autocomplete]="autocomplete()"
         [required]="required()"

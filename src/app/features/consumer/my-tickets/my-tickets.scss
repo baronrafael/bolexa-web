@@ -80,7 +80,7 @@ app-event-plan {
   align-items: center;
   gap: 0.45rem;
   justify-content: center;
-  min-height: 2.75rem;
+  min-height: var(--target);
   font-weight: 650;
   font-size: 0.9rem;
 }

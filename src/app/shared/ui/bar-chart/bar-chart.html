@@ -1,0 +1,12 @@
+<h2 class="section-title">{{ heading() }}</h2>
+<dl class="mt-5 grid gap-4">
+  @for (bar of bars(); track $index) {
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+      <dt class="font-bold">{{ bar.label }}</dt>
+      <dd class="numeric text-subtle">{{ bar.value }}</dd>
+      <dd class="meter w-full mt-1" aria-hidden="true">
+        <div [class]="colors[tone()]" [style.width.%]="bar.percentage"></div>
+      </dd>
+    </div>
+  }
+</dl>

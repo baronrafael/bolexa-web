@@ -1,6 +1,6 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { EventCover } from '../../../shared/ui/event-cover';
-import { similarEvents } from '../home/collections';
+import { RelatedEvents } from './related-events';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { SeatHoldService } from '../seat-hold';
@@ -12,7 +12,7 @@ import {
   ticketCurrencyError,
   type TicketChange,
 } from '../ticket-selection';
-import { eventCover, lowestAvailable } from '../../../shared/search/event-discovery';
+import { coverSources, eventCover, lowestAvailable } from '../../../shared/search/event-discovery';
 import {
   ElementRef,
   ChangeDetectionStrategy,
@@ -21,7 +21,6 @@ import {
   effect,
   inject,
   signal,
-  resource,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,14 +31,15 @@ import { EventDetail as EventDetailModel } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EventCard, EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 
 @Component({
   selector: 'app-event-detail',
   providers: [SeatHoldService],
   imports: [
     EventCover,
-    EventCard,
+    RelatedEvents,
     HoldStatus,
     TicketOptions,
     ZoneMap,
@@ -81,15 +81,13 @@ export class EventDetail {
   protected readonly labels = appLabels;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
-  private readonly catalog = resource({ loader: () => this.eventsRepository.listEvents() });
-  protected readonly related = computed(() => {
-    const event = this.eventDetail();
-    return event && this.catalog.hasValue() ? similarEvents(event, this.catalog.value()) : [];
-  });
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
   protected readonly feePercent = PLATFORM_FEE_RATE * 100;
   protected readonly cover = computed(() =>
-    eventCover(this.eventDetail()?.event.coverImageUrl, 1600),
+    eventCover(this.eventDetail()?.event.coverImageUrl, 1080),
+  );
+  protected readonly sources = computed(() =>
+    coverSources(this.eventDetail()?.event.coverImageUrl, [480, 768, 1080, 1600]),
   );
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;

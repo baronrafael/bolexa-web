@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { appLabels } from '../../../../core/content/app-labels';
+import { organizerLabels } from '../../../../core/content/organizer-labels';
 import type { TicketDraft } from '../../../../data-access/event-rules';
 import type { Event, Venue } from '../../../../data-access/models';
 import { TierPrices } from '../tier-prices/tier-prices';
@@ -19,7 +19,7 @@ export class EventPreview {
   readonly cover = input.required<string>();
   readonly coverFailed = output<string>();
 
-  protected readonly categoryLabels = appLabels.shared.eventCard.categories;
+  protected readonly categoryLabels = organizerLabels.shared.eventCard.categories;
   protected readonly total = computed(() =>
     this.types().reduce(
       (sum, t) => sum + (Number.isSafeInteger(t.quantityTotal) ? t.quantityTotal : 0),

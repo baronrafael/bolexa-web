@@ -1,4 +1,4 @@
-<main class="mx-auto w-full max-w-4xl px-4 pb-12 pt-2 sm:px-8 lg:pt-6">
+<main class="page max-w-4xl pb-12 pt-2 lg:pt-6">
   @if (loading()) {
     <app-loading-state [title]="labels.ticketDetail.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {

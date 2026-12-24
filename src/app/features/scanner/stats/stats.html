@@ -15,10 +15,7 @@
     </button>
   </div>
 } @else if (eventSummary(); as summary) {
-  <a
-    class="btn btn-ghost mb-6 text-slate-300 hover:bg-white/10 hover:text-white"
-    [routerLink]="['/scan/events', summary.event.id, 'scanner']"
-  >
+  <a class="btn btn-ghost mb-6" [routerLink]="['/scan/events', summary.event.id, 'scanner']">
     {{ labels.scannerStats.backToScanner }}
   </a>
 
@@ -27,10 +24,10 @@
       <p class="eyebrow text-primary">
         {{ labels.scannerStats.eyebrow }}
       </p>
-      <h1 class="mt-4 page-title text-white">
+      <h1 class="mt-4 page-title">
         {{ labels.scannerStats.title }}
       </h1>
-      <p class="mt-4 max-w-2xl text-slate-300">
+      <p class="mt-4 max-w-2xl text-subtle">
         {{ summary.event.title }} · {{ labels.scannerStats.description }}
       </p>
     </div>
@@ -42,43 +39,45 @@
     }
   </section>
 
-  <section class="mt-8 panel p-6">
+  <section class="mt-8 panel panel-body">
     <div class="flex items-center justify-between gap-4 text-sm">
-      <h2 class="text-2xl font-black text-white">{{ labels.scannerStats.metrics.progress }}</h2>
+      <h2 class="section-title">{{ labels.scannerStats.metrics.progress }}</h2>
       <p class="font-bold text-success">{{ progress() }}%</p>
     </div>
     <div
       role="progressbar"
       aria-label="Entradas registradas"
       [attr.aria-valuenow]="progress()"
-      class="mt-4 h-4 overflow-hidden rounded-full bg-white/[0.06]"
+      class="mt-4 meter"
     >
-      <div class="h-full rounded-full bg-success" [style.width.%]="progress()"></div>
+      <div class="bg-success" [style.width.%]="progress()"></div>
     </div>
   </section>
 
-  <section class="mt-8 panel p-6">
-    <h2 class="text-2xl font-black text-white">{{ labels.scannerStats.recentTitle }}</h2>
+  <section class="mt-8 panel panel-body">
+    <h2 class="section-title">{{ labels.scannerStats.recentTitle }}</h2>
 
     @if (recentCheckIns().length > 0) {
       <div class="mt-5 grid gap-3">
         @for (attendee of recentCheckIns(); track attendee.ticket.id) {
-          <article class="rounded-[1.25rem] border border-white/10 bg-white/[0.04] p-4">
+          <article class="border-t border-line py-4">
             <div class="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 class="font-black text-white">{{ attendee.ticket.holderName }}</h3>
-                <p class="break-all text-sm text-slate-400">{{ attendee.ticket.holderEmail }}</p>
+                <p class="break-all text-sm text-muted">{{ attendee.ticket.holderEmail }}</p>
               </div>
               <app-status-badge [status]="attendee.ticket.status" />
             </div>
             <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
                 <p class="text-muted">{{ labels.scannerStats.ticketType }}</p>
-                <p class="font-bold text-white">{{ attendee.ticketType.name }}</p>
+                <p class="font-bold text-base-content">{{ attendee.ticketType.name }}</p>
               </div>
               <div>
                 <p class="text-muted">{{ labels.scannerStats.checkedInAt }}</p>
-                <p class="font-bold text-white">{{ formatDate(attendee.ticket.checkedInAt) }}</p>
+                <p class="font-bold text-base-content">
+                  {{ formatDate(attendee.ticket.checkedInAt) }}
+                </p>
               </div>
             </div>
           </article>

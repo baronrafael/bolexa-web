@@ -12,7 +12,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { EventCard, ErrorState, LoadingState } from '../../../shared/ui';
+import { EventCard } from '../../../shared/ui/event-card/event-card';
+import { ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { Event } from '../../../data-access/models';
 @Component({
   selector: 'app-favorites',

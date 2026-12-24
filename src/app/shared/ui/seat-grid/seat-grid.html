@@ -13,7 +13,7 @@
     <div class="suggest">
       <label
         >Personas
-        <select #count [value]="groupSize()" (change)="size.set(+count.value)">
+        <select class="select" #count [value]="groupSize()" (change)="size.set(+count.value)">
           @for (n of sizes(); track n) {
             <option [value]="n" [selected]="groupSize() === n">{{ n }}</option>
           }

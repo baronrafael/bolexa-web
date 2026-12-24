@@ -18,13 +18,13 @@ export class ScanResultPanel {
   protected readonly labels = appLabels.shared.scanResultPanel;
   private readonly statusLabels = appLabels.shared.statusBadge.scan;
   private readonly statusClasses: Record<ScanResultStatus | 'idle', string> = {
-    idle: 'border-white/10 bg-base-300/70 text-slate-300',
+    idle: 'border-line bg-base-300/70 text-subtle',
     accepted: 'border-success/40 bg-success/10 text-success',
     already_used: 'border-warning/40 bg-warning/10 text-warning',
     invalid_ticket: 'border-error/40 bg-error/10 text-error',
     wrong_event: 'border-error/40 bg-error/10 text-error',
     cancelled: 'border-error/40 bg-error/10 text-error',
-    refunded: 'border-white/10 bg-white/[0.04] text-slate-300',
+    refunded: 'border-line bg-white/[0.04] text-subtle',
   };
 
   protected readonly panelClass = computed(() => {

@@ -4,14 +4,14 @@
 }
 .tier {
   padding: 1rem;
-  border: 1px solid #344158;
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-field);
   background: var(--color-base-300);
   overflow-wrap: anywhere;
 }
 .chosen {
   border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-base-200));
+  background: var(--surface-selected);
 }
 .stock {
   font-size: 0.8125rem;
@@ -38,7 +38,7 @@ button {
   display: grid;
   place-items: center;
   background: var(--color-base-200);
-  border: 1px solid #586880;
+  border: 1px solid var(--color-control);
   border-radius: 50%;
   width: 44px;
   height: 44px;
@@ -55,8 +55,8 @@ button:not(:disabled):hover {
 }
 button:disabled {
   background: transparent;
-  color: #8290a8;
-  border-color: #344158;
+  color: var(--color-muted);
+  border-color: var(--color-line-strong);
   cursor: not-allowed;
 }
 svg {

@@ -1,0 +1,153 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { chromium } from '@playwright/test';
+import qrcode from 'qrcode-generator';
+
+// Test the production files over HTTP with a cold cache. Keep the image CDN out
+// of the comparison so one slow photo cannot skew a run.
+const root = process.argv[2] ?? 'dist/bolexa-web/browser';
+const fixtures = [
+  ['Portada', '/', '.spotlight h1'],
+  ['Evento', '/events/caracas-music-fest', 'app-ticket-options'],
+  ['Compra', '/checkout/event-caracas-music-fest?tt-cmf-general=1', 'app-checkout-actions'],
+];
+const mime = {
+  html: 'text/html; charset=utf-8',
+  js: 'text/javascript',
+  css: 'text/css',
+  svg: 'image/svg+xml',
+  woff2: 'font/woff2',
+};
+const assets = new Map();
+for (const name of readdirSync(root, { recursive: true })) {
+  const type = mime[name.split('.').at(-1)];
+  if (type) {
+    assets.set('/' + name.replaceAll('\\', '/'), {
+      type,
+      data: gzipSync(readFileSync(join(root, name))),
+    });
+  }
+}
+const server = createServer((request, response) => {
+  const path = request.url.split('?')[0];
+  const asset = assets.get(request.headers['sec-fetch-dest'] === 'document' ? '/index.html' : path);
+  if (!asset) return response.writeHead(404).end();
+  response.writeHead(200, { 'Content-Type': asset.type, 'Content-Encoding': 'gzip' });
+  response.end(asset.data);
+});
+
+const localUrl = (path) => 'http://127.0.0.1:' + server.address().port + path;
+async function mobilePage(browser) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+    locale: 'es-VE',
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await session.send('Network.enable');
+  await session.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 80,
+    downloadThroughput: 500000,
+    uploadThroughput: 125000,
+  });
+  await page.route('https://images.unsplash.com/**', (route) =>
+    route.fulfill({ path: join(root, 'event-cover.svg') }),
+  );
+  return page;
+}
+
+async function measure(browser, path, selector) {
+  const page = await mobilePage(browser);
+  try {
+    await page.addInitScript(() => {
+      const stats = (window.metrics = { lcp: 0, shift: 0 });
+      new PerformanceObserver((entries) => {
+        stats.lcp = entries.getEntries().at(-1).startTime;
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+      new PerformanceObserver((entries) => {
+        for (const entry of entries.getEntries()) {
+          if (!entry.hadRecentInput) stats.shift += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(localUrl(path), { waitUntil: 'commit' });
+    await page.locator(selector).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => window.metrics.lcp > 0, undefined, { timeout: 5000 });
+    return await page.evaluate(() => {
+      const files = performance
+        .getEntriesByType('resource')
+        .filter((r) => /\.(js|css)$/.test(r.name));
+      return {
+        'FCP (ms)': Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
+        'LCP (ms)': Math.round(window.metrics.lcp),
+        Desplazamiento: +window.metrics.shift.toFixed(3),
+        'JS + CSS (kB gzip)': +(files.reduce((n, f) => n + f.encodedBodySize, 0) / 1000).toFixed(1),
+        'Peticiones JS + CSS': files.length,
+      };
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+async function scan(browser) {
+  const qr = qrcode(0, 'M');
+  qr.addData('BLX-CMF-GEN-1001');
+  qr.make();
+  const buffer = Buffer.from(qr.createDataURL(31, 124).split(',')[1], 'base64');
+  const page = await mobilePage(browser);
+  try {
+    await page.addInitScript(() =>
+      localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada'),
+    );
+    await page.goto(localUrl('/scan/events/event-caracas-music-fest/scanner'), {
+      waitUntil: 'networkidle',
+    });
+    const input = page.getByLabel('Leer QR desde una imagen');
+    await input.waitFor({ state: 'attached' });
+    await page.evaluate(() => {
+      window.longTasks = [];
+      new PerformanceObserver((entries) => {
+        for (const entry of entries.getEntries()) window.longTasks.push(entry.duration);
+      }).observe({ type: 'longtask' });
+    });
+    await input.setInputFiles({ name: 'entrada.gif', mimeType: 'image/gif', buffer });
+    await page.getByRole('button', { name: 'Confirmar ingreso' }).waitFor({ timeout: 10000 });
+    return await page.evaluate(() => Math.round(Math.max(0, ...window.longTasks)));
+  } finally {
+    await page.close();
+  }
+}
+
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chromium' });
+try {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const report = {};
+  for (const [name, path, selector] of fixtures) {
+    const runs = [];
+    for (let i = 0; i < 3; i++) runs.push(await measure(browser, path, selector));
+    report[name] = Object.fromEntries(
+      Object.keys(runs[0]).map((key) => [key, runs.map((r) => r[key]).sort((a, b) => a - b)[1]]),
+    );
+  }
+  console.log(
+    'Medianas de 3 cargas por página a 4 Mbps, 80 ms de latencia y CPU ×4. Portadas locales.',
+  );
+  console.table(report);
+  const tasks = [];
+  for (let i = 0; i < 3; i++) tasks.push(await scan(browser));
+  console.log(
+    'Tarea más larga en la interfaz por lectura QR en ms (0 si ninguna alcanzó 50 ms)',
+    tasks,
+  );
+} finally {
+  server.close();
+  await browser.close();
+}

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { appLabels } from '../../../../core/content/app-labels';
+import { organizerLabels } from '../../../../core/content/organizer-labels';
 import { type TicketDraft, validPrice, validSeatWidth } from '../../../../data-access/event-rules';
 import type { TicketTypeStatus } from '../../../../data-access/models';
 import { SeatGrid } from '../../../../shared/ui/seat-grid/seat-grid';
@@ -19,7 +19,7 @@ export class TicketTierEditor {
   readonly removed = output<void>();
 
   protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
-  protected readonly statusLabels = appLabels.shared.statusBadge.ticketType;
+  protected readonly statusLabels = organizerLabels.shared.statusBadge.ticketType;
   protected readonly priceValid = validPrice;
   protected readonly countValid = Number.isSafeInteger;
   protected readonly validWidth = computed(() => validSeatWidth(this.ticket().seatsPerRow));

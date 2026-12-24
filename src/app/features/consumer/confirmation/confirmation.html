@@ -1,4 +1,4 @@
-<main class="mx-auto w-full max-w-5xl px-5 pb-16 pt-8 sm:px-8 lg:pt-14">
+<main class="page max-w-5xl pb-16 pt-8 lg:pt-14">
   @if (loading()) {
     <app-loading-state [title]="labels.confirmation.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {
@@ -96,8 +96,8 @@
           <a class="btn btn-outline" routerLink="/events">{{ labels.confirmation.keepBrowsing }}</a>
         </div>
       </section>
-      <aside class="panel p-5">
-        <h2 class="text-xl font-bold">Resumen de la orden</h2>
+      <aside class="panel panel-body">
+        <h2 class="section-title">Resumen de la orden</h2>
         <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
         <dl class="mt-4 grid gap-3 border-t border-line pt-4 text-sm">
           <div>

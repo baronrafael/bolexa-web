@@ -9,13 +9,16 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { Attendee } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { normalizeSearch } from '../../../shared/search/normalize-search';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, MetricCard, SearchInput, StatusBadge } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { MetricCard } from '../../../shared/ui/metric-card/metric-card';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { OrganizerAttendeeListItem } from '../components/organizer-attendee-list-item/organizer-attendee-list-item';
 import { CsvExport } from '../components/csv-export';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
@@ -45,7 +48,7 @@ export class Attendees {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly notFound = this.pageState.notFound;
   protected readonly attendees = signal<Attendee[]>([]);

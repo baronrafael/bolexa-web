@@ -14,6 +14,7 @@ Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused o
 ```bash
 npm start
 npm run build
+npm run perf
 npm test
 npm run format
 npm run format:check
@@ -29,8 +30,17 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 - The payment review flow checks email validation and verifies that a pending order has no ticket link after a reload.
 - The selection walkthrough edits a basket, reloads checkout and returns to the event with the same quantities, fees and catalog filter.
 - The editor walkthrough creates two ticket types, changes their order and checks the prices in the preview, confirmation dialog and published demo listing.
+- The [design system](design-system/bolexa/MASTER.md) tests check 200% text, keyboard navigation, focus on invalid fields and reduced motion. The scanner tests cover both the worker and the fallback when workers are blocked.
 
 These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
+
+## Performance checks
+
+Run `npm run perf` with the same Playwright browser setup as the browser tests. To compare an existing production build, run `node scripts/performance.mjs path/to/browser`. Use the same browser and machine for both runs.
+
+The script serves the build on loopback with gzip compression. It takes the median of three cold loads per page for home, event details and checkout. The test uses a 390 × 844 mobile viewport, 4 Mbps download, 80 ms latency, 4× CPU slowdown and a local poster in place of remote photos. It reports first and largest contentful paint, layout shifts during load, compressed JS and CSS bytes and request counts. A separate check reads a sample QR three times and reports the longest main thread task per read. Zero means no task reached 50 ms.
+
+These lab measurements exclude real photo delivery and backend latency. Only development builds simulate the delay on mock reads. [Angular build budgets](angular.json) also check uncompressed initial assets and global CSS on every production build.
 
 ## Frontend responsibilities
 

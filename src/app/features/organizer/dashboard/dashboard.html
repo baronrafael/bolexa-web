@@ -9,7 +9,7 @@
   />
 } @else if (summary(); as dashboard) {
   <header class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+    <h1 class="page-title">
       {{ labels.organizerDashboard.title }}
     </h1>
     <a class="btn btn-primary hidden lg:inline-flex" routerLink="/organizer/events/new"
@@ -98,8 +98,8 @@
                 <span>{{ dashboard.eventTitles[row.eventId] }}</span
                 ><span class="numeric">{{ formatMoney(row.amount, group.currency) }}</span>
               </div>
-              <div class="h-2 rounded-full bg-base-300 my-2 overflow-hidden" aria-hidden="true">
-                <div class="h-full rounded-full bg-primary" [style.width.%]="row.share"></div>
+              <div class="meter my-2" aria-hidden="true">
+                <div class="bg-primary" [style.width.%]="row.share"></div>
               </div>
               <div class="flex flex-wrap items-center gap-x-3 justify-between text-sm">
                 <span class="text-muted"

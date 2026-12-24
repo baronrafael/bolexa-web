@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { appLabels } from '../../../../core/content/app-labels';
+import { organizerLabels } from '../../../../core/content/organizer-labels';
 import { OrganizerOrder } from '../../../../data-access/repositories/organizer-repository';
-import { StatusBadge } from '../../../../shared/ui';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 
-type OrganizerOrdersLabels = typeof appLabels.organizerOrders;
+type OrganizerOrdersLabels = typeof organizerLabels.organizerOrders;
 
 @Component({
   selector: 'app-organizer-order-list-item',

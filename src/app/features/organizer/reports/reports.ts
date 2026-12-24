@@ -9,7 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { Attendee, EventDetail } from '../../../data-access/models';
 import { buildOrganizerReportReadModel } from '../../../data-access/reports/organizer-report-read-model';
 import {
@@ -18,13 +18,15 @@ import {
 } from '../../../data-access/repositories/organizer-repository';
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, MetricCard } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { MetricCard } from '../../../shared/ui/metric-card/metric-card';
+import { BarChart } from '../../../shared/ui/bar-chart/bar-chart';
 import { CsvExport } from '../components/csv-export';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 @Component({
   selector: 'app-reports',
-  imports: [CsvExport, EmptyState, LoadingState, MetricCard, OrganizerEventSubnav],
+  imports: [BarChart, CsvExport, EmptyState, LoadingState, MetricCard, OrganizerEventSubnav],
   templateUrl: './reports.html',
   styleUrl: './reports.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +38,14 @@ export class Reports {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
+  protected readonly revenueBars = computed(() =>
+    this.report().revenueByTicketType.map(({ label, displayValue, percentage }) => ({
+      label,
+      value: displayValue,
+      percentage,
+    })),
+  );
   protected readonly loading = this.pageState.loading;
   protected readonly notFound = this.pageState.notFound;
   protected readonly eventDetail = signal<EventDetail | null>(null);

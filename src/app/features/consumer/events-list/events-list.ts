@@ -1,5 +1,5 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { availableQuantity } from '../../../data-access/event-rules';
+import { availableQuantity } from '../../../data-access/event-availability';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
 import {
@@ -15,8 +15,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { matchesEvent } from '../../../shared/search/event-discovery';
-import { EmptyState, ErrorState, EventCard, LoadingState, SearchInput } from '../../../shared/ui';
+import { createEventSearch } from '../../../shared/search/event-discovery';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { EventCard } from '../../../shared/ui/event-card/event-card';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
 
 type CategoryFilter = EventCategory | 'all';
 type DateFilter = 'all' | 'next_90_days' | 'later';
@@ -103,15 +105,14 @@ export class EventsList {
 
     return [...cities].sort((first, second) => first.localeCompare(second));
   });
+  private readonly matches = createEventSearch(this.events, this.query);
   protected readonly filteredEvents = computed(() => {
-    const query = this.query();
     const selectedCategory = this.selectedCategory();
     const selectedCity = this.selectedCity();
     const selectedDate = this.selectedDate();
 
-    const matches = this.events().filter((eventDetail) => {
+    const matches = this.matches().filter((eventDetail) => {
       return (
-        matchesEvent(eventDetail, query) &&
         (!this.availableOnly() ||
           eventDetail.ticketTypes.some((type) => availableQuantity(type) > 0)) &&
         (selectedCategory === 'all' || eventDetail.event.category === selectedCategory) &&

@@ -26,7 +26,7 @@ import {
 import { eventErrors, TicketDraft, validCover } from '../../../data-access/event-rules';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, ErrorState } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 function localTime(iso: string) {

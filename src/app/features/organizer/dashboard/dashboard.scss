@@ -34,14 +34,14 @@ dd:not(.hint) {
   flex-wrap: wrap;
   padding: 0.5rem 1rem;
   border-radius: 0.8rem;
-  background: #ffbf2410;
-  border: 1px solid #ffbf2440;
+  background: color-mix(in srgb, var(--color-warning) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
   font-size: 0.9rem;
 }
 .queue a {
   display: flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: var(--target);
 }
 a:hover {
   text-decoration: underline;
@@ -95,7 +95,7 @@ progress {
   accent-color: var(--color-primary);
   margin: 0.5rem 0;
   border: 0;
-  border-radius: 1rem;
+  border-radius: var(--radius-box);
   overflow: hidden;
   background: var(--color-line);
 }

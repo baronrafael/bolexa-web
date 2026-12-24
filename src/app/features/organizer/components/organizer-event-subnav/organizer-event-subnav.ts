@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { appLabels } from '../../../../core/content/app-labels';
+import { organizerLabels } from '../../../../core/content/organizer-labels';
 
 @Component({
   selector: 'app-organizer-event-subnav',
@@ -12,7 +12,7 @@ import { appLabels } from '../../../../core/content/app-labels';
 export class OrganizerEventSubnav {
   readonly eventId = input.required<string>();
 
-  protected readonly labels = appLabels.organizerEventSubnav;
+  protected readonly labels = organizerLabels.organizerEventSubnav;
 
   protected linkFor(segment: string): unknown[] {
     const base = ['/organizer/events', this.eventId()];

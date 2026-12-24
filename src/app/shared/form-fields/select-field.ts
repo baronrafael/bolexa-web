@@ -10,9 +10,9 @@ export interface SelectFieldOption {
   imports: [],
   template: `
     <label class="form-control">
-      <span class="label-text text-slate-300">{{ label() }}</span>
+      <span class="label-text">{{ label() }}</span>
       <select
-        class="select select-bordered text-white"
+        class="select"
         [required]="required()"
         [attr.aria-describedby]="invalid() ? describedBy() : null"
         [attr.aria-invalid]="invalid() ? 'true' : null"

@@ -31,7 +31,7 @@
         <span>{{ categoryLabel() }}</span
         ><span>{{ date().time }}</span>
       </div>
-      <h3 class="mt-1.5 text-xl leading-tight font-bold text-white">
+      <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
         {{ eventDetail().event.title }}
       </h3>
       <p class="mt-2 flex items-start gap-1.5 text-sm text-muted">
@@ -53,7 +53,7 @@
           @if (lowestTicketType(); as ticketType) {
             <p class="text-sm text-muted">
               {{ labels.from }}
-              <strong class="numeric ml-1 text-lg font-bold text-white">{{
+              <strong class="numeric ml-1 text-lg font-bold text-base-content">{{
                 formatMoney(ticketType.price, ticketType.currency)
               }}</strong>
             </p>

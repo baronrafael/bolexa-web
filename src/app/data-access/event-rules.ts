@@ -1,4 +1,4 @@
-import type { TicketType } from './models';
+import { availableQuantity } from './event-availability';
 import { validSeats } from './seating';
 import type {
   SaveTicketTypeInput,
@@ -10,12 +10,6 @@ export type TicketDraft = SaveTicketTypeInput & {
   seatsPerRow?: number;
   soldSeats?: string[];
 };
-
-export function availableQuantity(
-  type: Pick<TicketType, 'quantityTotal' | 'quantitySold' | 'status'>,
-): number {
-  return type.status === 'active' ? Math.max(0, type.quantityTotal - type.quantitySold) : 0;
-}
 
 export function validCover(value: string) {
   if (!value.trim()) return true;

@@ -60,3 +60,8 @@ a.sample:hover {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
 }
+@container viewport (width < 20rem) {
+  h1 {
+    font-size: 1.5rem;
+  }
+}

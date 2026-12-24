@@ -1,5 +1,5 @@
 <fieldset class="min-w-0">
-  <legend class="text-xl font-bold">{{ labels().payment }}</legend>
+  <legend class="section-title">{{ labels().payment }}</legend>
   <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
     @for (method of paymentOptions(); track method) {
       <label class="method" [class.selected]="paymentMethod() === method">

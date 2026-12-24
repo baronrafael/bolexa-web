@@ -1,4 +1,4 @@
-<main class="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8 lg:pt-10">
+<main class="page max-w-7xl pb-16 pt-8 lg:pt-10">
   <section class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
     <h1 class="page-title">{{ labels.eventsList.title }}</h1>
     <app-search-input
@@ -13,7 +13,7 @@
   @if (!query().trim()) {
     <app-recent-searches (choose)="setQuery($event)" />
   }
-  <section class="mt-4 border-b border-white/10 pb-4 md:mt-6 md:pb-5">
+  <section class="mt-4 border-b border-line pb-4 md:mt-6 md:pb-5">
     <button
       type="button"
       class="btn btn-outline w-full justify-between md:hidden"
@@ -59,9 +59,9 @@
       [class.grid]="filtersOpen()"
     >
       <label class="form-control">
-        <span class="label-text text-slate-300">{{ labels.eventsList.filters.category }}</span>
+        <span class="label-text">{{ labels.eventsList.filters.category }}</span>
         <select
-          class="select select-bordered text-white"
+          class="select"
           aria-label="Categoría"
           [value]="selectedCategory()"
           (change)="setCategory($event)"
@@ -76,12 +76,8 @@
       </label>
 
       <label class="form-control">
-        <span class="label-text text-slate-300">{{ labels.eventsList.filters.city }}</span>
-        <select
-          class="select select-bordered text-white"
-          [value]="selectedCity()"
-          (change)="setCity($event)"
-        >
+        <span class="label-text">{{ labels.eventsList.filters.city }}</span>
+        <select class="select" [value]="selectedCity()" (change)="setCity($event)">
           <option value="all">{{ labels.eventsList.filters.allCities }}</option>
           @for (city of cityOptions(); track city) {
             <option [selected]="selectedCity() === city" [value]="city">{{ city }}</option>
@@ -90,12 +86,8 @@
       </label>
 
       <label class="form-control">
-        <span class="label-text text-slate-300">{{ labels.eventsList.filters.date }}</span>
-        <select
-          class="select select-bordered text-white"
-          [value]="selectedDate()"
-          (change)="setDate($event)"
-        >
+        <span class="label-text">{{ labels.eventsList.filters.date }}</span>
+        <select class="select" [value]="selectedDate()" (change)="setDate($event)">
           @for (dateOption of dateOptions; track dateOption.value) {
             <option [selected]="selectedDate() === dateOption.value" [value]="dateOption.value">
               {{ dateOption.label }}
@@ -104,7 +96,7 @@
         </select>
       </label>
       <label
-        class="flex cursor-pointer items-center gap-2 py-2 text-sm text-slate-200 md:col-span-3"
+        class="flex cursor-pointer items-center gap-2 py-2 text-sm text-base-content md:col-span-3"
         ><input
           class="checkbox checkbox-primary checkbox-sm"
           type="checkbox"
@@ -129,7 +121,7 @@
       <label class="ml-auto flex items-center gap-2 text-sm text-muted">
         Ordenar por
         <select
-          class="cursor-pointer min-h-11 rounded-lg bg-base-200 px-2 py-2 font-semibold text-white"
+          class="select w-auto font-semibold"
           #order
           [value]="sort()"
           (change)="setSort(order.value)"
@@ -149,7 +141,7 @@
         (retry)="retryLoad()"
       />
     } @else if (filteredEvents().length > 0) {
-      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="event-grid">
         @for (eventDetail of filteredEvents(); track eventDetail.event.id) {
           <app-event-card
             [favorite]="favorites.stateFor(eventDetail.event.id)"

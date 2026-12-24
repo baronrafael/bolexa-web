@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { TestBed } from '@angular/core/testing';
@@ -9,7 +10,11 @@ import { buildCollections, similarEvents } from './collections';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { Home } from './home';
 import { EventsList } from '../events-list/events-list';
-import { matchesEvent, lowestAvailable, eventCover } from '../../../shared/search/event-discovery';
+import {
+  createEventSearch,
+  lowestAvailable,
+  eventCover,
+} from '../../../shared/search/event-discovery';
 
 const state = createInitialMockDatabase();
 const details = state.events.map((event) => ({
@@ -146,9 +151,25 @@ describe('Event discovery', () => {
     }
   });
   it('matches separate fields, ignores accents and requires each word', () => {
-    expect(matchesEvent(details[0], '  CCCT  concierto caracas  ')).toBe(true);
-    expect(matchesEvent(details[1], 'Lechería RUNNING')).toBe(true);
-    expect(matchesEvent(details[1], 'Lechería teatro')).toBe(false);
+    const events = signal(details);
+    const query = signal('  CCCT  concierto caracas  ');
+    const results = createEventSearch(events, query);
+    expect(results()).toContain(details[0]);
+    query.set('Lechería RUNNING');
+    expect(results()).toContain(details[1]);
+    query.set('Lechería teatro');
+    expect(results()).not.toContain(details[1]);
+    query.set('  ');
+    expect(results()).toBe(details);
+  });
+  it('rebuilds the search index when the catalog is refreshed', () => {
+    const events = signal(details);
+    const results = createEventSearch(events, signal('CCCT'));
+    expect(results()).toContain(details[0]);
+    events.set([]);
+    expect(results()).toEqual([]);
+    events.set([details[0]]);
+    expect(results()).toEqual([details[0]]);
   });
   it('excludes inactive and exhausted tiers from the starting price', () => {
     const [first, second] = details[0].ticketTypes;

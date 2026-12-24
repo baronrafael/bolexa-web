@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-base-100 text-base-content">
-  <header class="border-b border-white/10 bg-base-200/60 px-4 py-3">
-    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3">
+  <header class="border-b border-line bg-base-200/60 px-4 py-3">
+    <div class="shell-header mx-auto max-w-5xl gap-2">
       <div>
         <a class="brand-link" routerLink="/">{{ labels.brand.scannerName }}</a>
         <p class="eyebrow hidden text-success sm:block">
@@ -8,7 +8,7 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="shell-actions">
         <app-demo-controls />
         <app-demo-role-switcher />
       </div>
@@ -17,7 +17,7 @@
 
   @if (navLinks().length > 1) {
     <nav
-      class="nav-strip mx-auto mb-5 max-w-5xl border-b border-white/10 px-4 [--nav-color:var(--color-success)]"
+      class="nav-strip mx-auto mb-5 max-w-5xl border-b border-line px-4 [--nav-color:var(--color-success)]"
       [attr.aria-label]="labels.navigation.scannerAriaLabel"
     >
       @for (link of navLinks(); track link.path) {

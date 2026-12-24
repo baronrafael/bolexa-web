@@ -1,0 +1,82 @@
+@plugin "daisyui" {
+  themes: false;
+  include:
+    properties, rootcolor, scrollbar, svg, checkbox, toggle, table, progress, loading, skeleton,
+    radius;
+}
+
+@plugin "daisyui/theme" {
+  name: 'bolexa';
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #05070d;
+  --color-base-200: #090d18;
+  --color-base-300: #101626;
+  --color-base-content: #f8fafc;
+
+  --color-primary: #389aff;
+  --color-primary-content: #05070d;
+  --color-secondary: #b39aff;
+  --color-secondary-content: #140925;
+  --color-accent: #23d3ee;
+  --color-accent-content: #03121a;
+  --color-neutral: #151d31;
+  --color-neutral-content: #f8fafc;
+
+  --color-info: #38bdf8;
+  --color-info-content: #03121a;
+  --color-success: #22c55e;
+  --color-success-content: #04130a;
+  --color-warning: #f59e0b;
+  --color-warning-content: #140c01;
+  --color-error: #ff7f8c;
+  --color-error-content: #21070e;
+
+  --radius-selector: 999rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+@theme static {
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-subtle: #cbd5e1;
+  --color-muted: #a6b2c7;
+  --color-line: #253045;
+  --color-control: #63728a;
+  --color-control-hover: #8b9cba;
+  --color-line-strong: #384761;
+  --color-primary-hover: #69b4ff;
+  --color-focus: #7ecaff;
+  --color-link: #73baff;
+  --ease-interface: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  --surface-selected: color-mix(in srgb, var(--color-primary) 12%, var(--color-base-200));
+  --target: 2.75rem;
+  --control-height: 3rem;
+  --panel-space: clamp(1rem, 2vw, 1.5rem);
+  --page-gutter: 1rem;
+  --focus-ring: 2px solid var(--color-focus);
+  --duration-ui: 160ms;
+  --shadow-bar: 0 -8px 24px #0003;
+}
+@media (min-width: 40rem) {
+  :root {
+    --page-gutter: 2rem;
+  }
+}

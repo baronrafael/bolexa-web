@@ -1,6 +1,7 @@
 import { notifyEventChanges } from '../event-updates';
 import { eventErrors, inventoryError, TicketDraft } from '../event-rules';
-import { fulfillOrder, isOnSale } from './order-fulfillment';
+import { fulfillOrder } from './order-fulfillment';
+import { isOnSale } from '../event-availability';
 import { inject, Injectable } from '@angular/core';
 import {
   Attendee,
@@ -19,7 +20,7 @@ import {
   Venue,
 } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay, nowIso } from '../mock/mock-helpers';
+import { clone, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
 
 export interface SaveOrganizerEventInput {
   showZoneMap?: boolean;
@@ -69,7 +70,7 @@ export class OrganizerRepository {
   }
 
   async getDashboard(organizerId: string): Promise<OrganizerDashboardSummary> {
-    await mockDelay();
+    await mockReadDelay();
 
     const events = this.listEventDetailsForOrganizer(organizerId);
     const eventIds = new Set(events.map((detail) => detail.event.id));
@@ -118,13 +119,13 @@ export class OrganizerRepository {
   }
 
   async listEvents(organizerId: string): Promise<EventDetail[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     return clone(this.listEventDetailsForOrganizer(organizerId));
   }
 
   async getEvent(organizerId: string, eventId: string): Promise<EventDetail | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     return clone(
       this.listEventDetailsForOrganizer(organizerId).find(
@@ -134,7 +135,7 @@ export class OrganizerRepository {
   }
 
   async listVenues(): Promise<Venue[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     return this.database.snapshot().venues.map((venue) => clone(venue));
   }
@@ -323,7 +324,7 @@ export class OrganizerRepository {
   }
 
   async listEventOrders(organizerId: string, eventId: string): Promise<OrganizerOrder[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     if (!this.eventBelongsToOrganizer(organizerId, eventId)) {
       return [];
@@ -410,7 +411,7 @@ export class OrganizerRepository {
   }
 
   async listEventAttendees(organizerId: string, eventId: string): Promise<Attendee[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     if (!this.eventBelongsToOrganizer(organizerId, eventId)) {
       return [];

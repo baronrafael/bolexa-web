@@ -10,14 +10,15 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { eventSales } from '../event-sales';
 import { eventCover } from '../../../shared/search/event-discovery';
 import { OrganizerDashboardSummary } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-dashboard',
@@ -37,7 +38,7 @@ export class Dashboard {
   protected readonly breakdown = computed(() =>
     salesBreakdown(this.summary()?.sales ?? [], this.period()),
   );
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly summary = signal<OrganizerDashboardSummary | null>(null);

@@ -2,9 +2,19 @@ nav .home-link,
 nav svg {
   display: none;
 }
-@media (min-width: 64rem) and (max-width: 72rem) {
+@container viewport (64rem <= width <= 72rem) {
   nav {
     gap: 0.85rem;
+  }
+}
+@container viewport (width < 64rem) {
+  nav:not(.dock-nav) {
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+  nav {
+    order: 1;
+    flex: 1 0 100%;
   }
 }
 @media (max-width: 63.999rem) {
@@ -21,7 +31,7 @@ nav svg {
     grid-template-columns: repeat(5, minmax(0, 7.75rem));
     justify-content: center;
     border-top: 1px solid var(--color-line);
-    box-shadow: 0 -6px 22px #0003;
+    box-shadow: var(--shadow-bar);
     background: var(--color-base-200);
     gap: 0;
     padding: 0 0.25rem env(safe-area-inset-bottom, 0px);
@@ -76,15 +86,70 @@ nav svg {
   .dock-nav a[aria-current] svg {
     stroke-width: 2.15;
   }
-  nav:not(.dock-nav) {
-    justify-content: space-between;
-    gap: 0.45rem;
-  }
 }
 .wallet-link .short-name {
   display: none;
 }
 @media (max-width: 24rem) {
+  .wallet-link .full-name {
+    display: none;
+  }
+  .wallet-link .short-name {
+    display: inline;
+  }
+}
+@container viewport (width < 20rem) {
+  .shell-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    padding-inline: 0.5rem;
+    column-gap: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+  .shell-actions {
+    display: contents;
+  }
+  .brand-link {
+    grid-column: 1 / 3;
+  }
+  .shell-actions > a:first-child {
+    justify-self: end;
+  }
+  app-demo-controls {
+    grid-column: 1;
+  }
+  app-demo-role-switcher {
+    grid-column: 2 / -1;
+  }
+  .with-dock {
+    padding-bottom: 0;
+  }
+  .nav-strip,
+  .dock-nav {
+    position: static;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+    gap: 0;
+  }
+  .nav-strip a {
+    height: auto;
+    text-align: center;
+    justify-content: center;
+    min-height: 2rem;
+    font-size: 0.75rem;
+    border-bottom: 2px solid transparent;
+  }
+  .nav-strip a[aria-current] {
+    border-bottom-color: var(--color-primary);
+  }
+  .dock-nav .home-link,
+  .dock-nav svg,
+  .dock-nav a[aria-current]::before,
   .wallet-link .full-name {
     display: none;
   }

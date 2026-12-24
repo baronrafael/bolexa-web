@@ -20,7 +20,8 @@ import {
 import { ticketState } from '../../../shared/ui/qr-ticket-card/ticket-state';
 import { map, timer } from 'rxjs';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, QrTicketCard } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { QrTicketCard } from '../../../shared/ui/qr-ticket-card/qr-ticket-card';
 
 @Component({
   selector: 'app-ticket-detail',

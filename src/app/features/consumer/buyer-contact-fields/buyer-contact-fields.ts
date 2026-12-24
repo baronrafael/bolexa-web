@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { appLabels } from '../../../core/content/app-labels';
-import { TextField } from '../../../shared/form-fields';
+import { TextField } from '../../../shared/form-fields/text-field';
 import type { BuyerContact, BuyerContactErrors } from '../buyer-details';
 
 @Component({

@@ -63,8 +63,8 @@
           </button>
         </div>
       } @else {
-        <article class="panel p-4 sm:p-5">
-          <h2 class="text-xl font-bold">Escanear entrada</h2>
+        <article class="panel panel-body">
+          <h2 class="section-title">Escanear entrada</h2>
           @if (!validating()) {
             <app-qr-reader (scanned)="onScan($event)" />
           }
@@ -102,12 +102,12 @@
       <p class="text-muted text-sm">{{ labels.scannerPage.offlineDescription }}</p>
     </div>
     <div class="min-w-0">
-      <article class="panel p-6">
-        <h2 class="text-2xl font-black text-white">{{ labels.scannerPage.recentTitle }}</h2>
+      <article class="panel panel-body">
+        <h2 class="section-title">{{ labels.scannerPage.recentTitle }}</h2>
         @if (recentResults().length > 0) {
           <div class="mt-5 grid gap-3">
             @for (result of recentResults(); track $index) {
-              <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <div>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   @if (result.status === 'accepted' && result.checkedInAt) {
                     <span class="text-success font-bold">Ingreso registrado</span>
@@ -119,17 +119,15 @@
                     }
                   }
                   @if (result.holderName) {
-                    <p class="font-bold text-white">{{ result.holderName }}</p>
+                    <p class="font-bold text-base-content">{{ result.holderName }}</p>
                   }
                 </div>
-                <p class="mt-3 text-sm text-slate-300">{{ result.message }}</p>
+                <p class="mt-3 text-sm text-subtle">{{ result.message }}</p>
               </div>
             }
           </div>
         } @else {
-          <p
-            class="mt-5 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm text-slate-400"
-          >
+          <p class="mt-5 rounded-field bg-base-300 p-4 text-sm text-muted">
             {{ labels.scannerPage.noRecent }}
           </p>
         }

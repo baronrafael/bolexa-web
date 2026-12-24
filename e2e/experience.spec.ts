@@ -34,6 +34,23 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
   );
 });
 
+test('ticket selection remains available when recommendations load on scroll', async ({
+  page,
+  isMobile,
+}) => {
+  await page.route('https://images.unsplash.com/**', (route) => route.abort());
+  await page.goto('/events/caracas-music-fest');
+  const add = page.getByRole('button', { name: 'Agregar entrada General' });
+  await expect(add).toBeEnabled();
+  if (isMobile) await expect(page.locator('app-related-events')).toHaveCount(0);
+  const recommendations = page.getByRole('region', { name: 'También te puede interesar' });
+  const information = page.getByRole('link', { name: /Ver mapa/ });
+  await add.click();
+  await information.scrollIntoViewIfNeeded();
+  await expect(recommendations.getByRole('link').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Continuar' })).toBeEnabled();
+});
+
 test('organizer can edit inventory from the sales panel and keep the section when changing events', async ({
   page,
 }) => {

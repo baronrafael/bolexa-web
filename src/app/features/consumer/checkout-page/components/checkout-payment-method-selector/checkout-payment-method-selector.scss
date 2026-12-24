@@ -1,11 +1,12 @@
 .method {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 0.55rem;
   min-height: 3.6rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-field);
   cursor: pointer;
   font-size: 0.875rem;
   line-height: 1.3;
@@ -17,7 +18,7 @@
   border-color: var(--color-primary);
 }
 .selected {
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  background: var(--surface-selected);
 }
 input[type='radio'] {
   accent-color: var(--color-primary);
@@ -30,5 +31,10 @@ input[type='radio'] {
     padding: 0.45rem;
     gap: 0.35rem;
     font-size: 0.8125rem;
+  }
+}
+@container viewport (width < 20rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

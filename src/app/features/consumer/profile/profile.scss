@@ -16,8 +16,8 @@ main {
   height: 3.5rem;
   font-size: 1.25rem;
   font-weight: 750;
-  background: #102c4b;
-  color: #94ceff;
+  background: var(--surface-selected);
+  color: var(--color-link);
 }
 nav {
   display: grid;
@@ -101,5 +101,22 @@ nav svg {
   }
   .identity {
     padding: 1rem;
+  }
+}
+@container viewport (width < 20rem) {
+  .identity {
+    flex-direction: column;
+    text-align: center;
+    padding: 0.75rem;
+  }
+  nav {
+    grid-template-columns: 1fr;
+  }
+  nav a + a {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+  nav a {
+    min-height: 2.5rem;
   }
 }

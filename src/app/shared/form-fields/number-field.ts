@@ -5,9 +5,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   imports: [],
   template: `
     <label class="form-control">
-      <span class="label-text text-slate-300">{{ label() }}</span>
+      <span class="label-text">{{ label() }}</span>
       <input
-        class="input input-bordered text-white"
+        class="input"
         type="number"
         [required]="required()"
         [min]="min()"

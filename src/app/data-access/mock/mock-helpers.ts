@@ -1,3 +1,5 @@
+import { isDevMode } from '@angular/core';
+
 export function clone<T>(value: T): T {
   if (typeof structuredClone === 'function') {
     return structuredClone(value);
@@ -8,6 +10,11 @@ export function clone<T>(value: T): T {
 
 export async function mockDelay(ms = 180): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Keep the async boundary for reads. Only simulate network latency during development.
+export async function mockReadDelay(): Promise<void> {
+  if (isDevMode()) await mockDelay();
 }
 
 export function createMockId(prefix: string): string {

@@ -14,29 +14,24 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { validPrice } from '../../../data-access/event-rules';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { Currency, EventDetail, TicketType, TicketTypeStatus } from '../../../data-access/models';
 import {
   OrganizerRepository,
   SaveTicketTypeInput,
 } from '../../../data-access/repositories/organizer-repository';
-import {
-  NumberField,
-  SelectField,
-  SelectFieldOption,
-  TextareaField,
-  TextField,
-} from '../../../shared/form-fields';
+import { NumberField } from '../../../shared/form-fields/number-field';
+import { SelectField, SelectFieldOption } from '../../../shared/form-fields/select-field';
+import { TextareaField } from '../../../shared/form-fields/textarea-field';
+import { TextField } from '../../../shared/form-fields/text-field';
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
-  ErrorState,
-  EmptyState,
-  LoadingState,
-  StatusBadge,
-} from '../../../shared/ui';
+} from '../../../shared/ui/action-feedback/action-feedback';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 interface FeedbackMessage {
@@ -80,7 +75,7 @@ export class TicketTypes {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
   protected readonly currencies: Currency[] = ['USD', 'VES'];
   protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
   protected readonly currencyOptions = computed<SelectFieldOption[]>(() =>

@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pt-5 pb-56 sm:px-8 lg:pb-16">
+<main class="page max-w-6xl pt-5 pb-56 lg:pb-16">
   @if (loading()) {
     <app-loading-state [title]="labels.checkout.loadingTitle" [rows]="5" />
   } @else if (eventDetail(); as detail) {
@@ -29,14 +29,14 @@
       novalidate
       (submit)="$event.preventDefault(); submit('approved')"
       [attr.aria-busy]="processing()"
-      class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10"
+      class="grid items-start gap-6"
     >
       <fieldset class="min-w-0 grid gap-7" [disabled]="processing()">
-        <section class="panel p-4 sm:p-5 min-w-0">
+        <section class="panel panel-body min-w-0">
           <app-checkout-event-summary [detail]="detail" [eventDate]="eventDate()" />
           @if (count) {
             <div
-              class="price-preview mt-4 border-t border-line pt-3 lg:hidden"
+              class="price-preview mt-4 border-t border-line pt-3"
               aria-live="polite"
               aria-atomic="true"
             >
@@ -95,8 +95,8 @@
           Simular pago rechazado
         </button>
       </fieldset>
-      <aside class="panel min-w-0 p-5 lg:sticky lg:top-5">
-        <h2 class="text-xl font-bold">{{ labels.shared.orderSummary.title }}</h2>
+      <aside class="panel p-5">
+        <h2 class="section-title">{{ labels.shared.orderSummary.title }}</h2>
         <app-order-summary [compact]="true" [items]="selection.items()" [totals]="totals" />
         @if (error(); as message) {
           <p role="alert" class="mt-4 text-sm text-error" tabindex="-1">{{ message }}</p>
@@ -106,7 +106,7 @@
             {{ labels.checkout.validation.fixFields }}
           </p>
         }
-        <div class="payment-bar">
+        <div class="payment-bar bottom-bar">
           <app-hold-status [seats]="selection.seats()" />
           <app-checkout-actions
             [expired]="hold.expired()"

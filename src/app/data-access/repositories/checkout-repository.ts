@@ -2,7 +2,7 @@ import { fulfillOrder, validateSelection } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
 import { CreateOrderInput, EventDetail, Order, OrderItem, PayOrderInput, Ticket } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, createMockId, mockDelay, nowIso } from '../mock/mock-helpers';
+import { clone, createMockId, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
 import { calculateOrderTotals } from '../pricing/checkout-pricing';
 
 export interface ConfirmationReadModel {
@@ -128,7 +128,7 @@ export class CheckoutRepository {
   }
 
   async getConfirmation(orderId: string): Promise<ConfirmationReadModel | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.snapshot();
     const order = state.orders.find((candidate) => candidate.id === orderId);

@@ -1,8 +1,8 @@
 <div class="workspace min-h-screen bg-base-100 text-base-content">
-  <header>
+  <header class="shell-header">
     <a class="brand-link lg:hidden" routerLink="/">{{ labels.brand.name }}</a>
     <p class="hidden lg:block text-sm text-muted">{{ name() }} · Demo</p>
-    <div class="flex items-center gap-1.5 sm:gap-3">
+    <div class="shell-actions sm:gap-3">
       <app-demo-controls />
       <a class="btn btn-ghost btn-sm hidden sm:inline-flex" routerLink="/events">Ver cartelera</a>
       <app-demo-role-switcher />

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Attendee, ScanResult, ScannerEventSummary } from '../models';
 import { ticketState } from '../ticket-state';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay, nowIso, createMockId } from '../mock/mock-helpers';
+import { clone, mockDelay, mockReadDelay, nowIso, createMockId } from '../mock/mock-helpers';
 
 @Injectable({
   providedIn: 'root',
@@ -13,7 +13,7 @@ export class ScannerRepository {
   readonly changes = this.database.state;
   readonly persisted = this.database.lastSavePersisted;
   async listEvents(): Promise<ScannerEventSummary[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.snapshot();
 
@@ -23,7 +23,7 @@ export class ScannerRepository {
   }
 
   async getEventSummary(eventId: string): Promise<ScannerEventSummary | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.snapshot();
     const event = state.events.find(
@@ -41,7 +41,7 @@ export class ScannerRepository {
   }
 
   async listAttendees(eventId: string): Promise<Attendee[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.state();
     const types = new Map(state.ticketTypes.map((t) => [t.id, t]));

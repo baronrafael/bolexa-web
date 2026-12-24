@@ -12,7 +12,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { OrderStatus, PaymentMethod } from '../../../data-access/models';
 import {
   OrganizerOrder,
@@ -24,11 +24,10 @@ import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
-  EmptyState,
-  LoadingState,
-  SearchInput,
-  StatusBadge,
-} from '../../../shared/ui';
+} from '../../../shared/ui/action-feedback/action-feedback';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { CsvExport } from '../components/csv-export';
 import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 import { OrganizerOrderListItem } from '../components/organizer-order-list-item/organizer-order-list-item';
@@ -67,7 +66,7 @@ export class Orders {
   protected readonly period = signal<Period>('all');
   protected readonly parsePeriod = parsePeriod;
 
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
   protected readonly orderStatuses: OrderStatus[] = [
     'pending',
     'paid',

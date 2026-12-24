@@ -7,14 +7,15 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { matchesEvent } from '../../../shared/search/event-discovery';
+import { createEventSearch } from '../../../shared/search/event-discovery';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { organizerLabels } from '../../../core/content/organizer-labels';
 import { EventDetail } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, ErrorState, SearchInput } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
 import { OrganizerEventListItem } from '../components/organizer-event-list-item/organizer-event-list-item';
 
 @Component({
@@ -29,7 +30,7 @@ export class Events {
   private readonly organizerRepository = inject(OrganizerRepository);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = organizerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly events = signal<EventDetail[]>([]);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
@@ -43,12 +44,9 @@ export class Events {
   protected readonly status = computed(
     () => this.statuses.find((status) => status === this.params()?.get('estado')) ?? '',
   );
+  private readonly matches = createEventSearch(this.events, this.search);
   protected readonly filtered = computed(() =>
-    this.events().filter(
-      (detail) =>
-        (!this.status() || detail.event.status === this.status()) &&
-        matchesEvent(detail, this.search()),
-    ),
+    this.matches().filter((detail) => !this.status() || detail.event.status === this.status()),
   );
   protected filter(q: string, estado: string) {
     void this.router.navigate([], {

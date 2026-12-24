@@ -40,7 +40,7 @@ header:after {
 }
 .zoom img {
   width: min(65vw, 15rem);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-field);
 }
 img {
   image-rendering: auto;
@@ -55,7 +55,7 @@ dialog {
   color: #0a1220;
   text-align: center;
   padding: 1rem;
-  border-radius: 1rem;
+  border-radius: var(--radius-box);
   max-height: 95dvh;
   max-width: 96vw;
 }
@@ -66,7 +66,7 @@ dialog img {
   width: min(85vw, 65dvh, 34rem);
   margin: auto;
 }
-@media (min-width: 48rem) {
+@container viewport (width >= 48rem) {
   article {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 20rem;

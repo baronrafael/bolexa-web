@@ -15,9 +15,6 @@ aside > p {
   margin-left: 0.65rem;
 }
 header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 0.4rem;
   padding: 0.8rem 2rem;
   border-bottom: 1px solid var(--color-line);
@@ -76,9 +73,16 @@ main {
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
-@media (max-width: 63.999rem) {
+@container viewport (width < 64rem) {
   .workspace {
     display: block;
+  }
+  header .brand-link {
+    display: inline-flex;
+  }
+  header > p,
+  aside > p {
+    display: none;
   }
   header {
     padding: 0.8rem 1rem;
@@ -95,6 +99,7 @@ main {
   nav {
     margin: 0;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 0;
   }
@@ -106,18 +111,6 @@ main {
   main {
     padding: 1.5rem 1rem;
   }
-}
-@media (max-width: 26rem) {
-  nav svg {
-    display: none;
-  }
-  nav a {
-    padding: 0.4rem;
-    font-size: 0.82rem;
-  }
-}
-
-@media (max-width: 63.999rem) {
   .event-tools.contextual {
     display: block;
     margin: 0;
@@ -131,18 +124,24 @@ main {
   .event-tools label {
     gap: 0;
   }
-}
-
-@media (max-width: 63.999rem) {
   main:has(app-organizer-event-subnav) {
     padding-top: 0.5rem;
+  }
+}
+@container viewport (width < 26rem) {
+  nav svg {
+    display: none;
+  }
+  nav a {
+    padding: 0.4rem;
+    font-size: 0.82rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   nav a {
     transition:
-      background-color 0.16s,
-      color 0.16s,
-      box-shadow 0.16s;
+      background-color var(--duration-ui),
+      color var(--duration-ui),
+      box-shadow var(--duration-ui);
   }
 }

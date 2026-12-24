@@ -15,7 +15,6 @@ import {
   ticketCurrencyError,
   type TicketChange,
 } from '../ticket-selection';
-import { isOnSale } from '../../../data-access/repositories/order-fulfillment';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,13 +27,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { availableQuantity } from '../../../data-access/event-rules';
+import { availableQuantity, isOnSale } from '../../../data-access/event-availability';
 import { EventDetail } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 import { CheckoutActions } from './components/checkout-actions/checkout-actions';
 import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
 import { CheckoutEventSummary } from './components/checkout-event-summary/checkout-event-summary';

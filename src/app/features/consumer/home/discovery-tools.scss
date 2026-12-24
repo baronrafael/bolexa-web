@@ -18,12 +18,12 @@ svg {
   padding: 1.25rem 0 1.5rem;
 }
 .categories button {
-  border-radius: 0.7rem;
-  border: 1px solid #39455b;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-line-strong);
   padding: 0.55rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--color-subtle);
 }
 .categories button:not([aria-pressed='true']):hover {
   border-color: var(--color-primary);
@@ -42,7 +42,7 @@ svg {
 }
 .tools {
   display: grid;
-  grid-template-columns: minmax(16rem, 1fr) 14rem;
+  grid-template-columns: minmax(0, 1fr) min(14rem, 45%);
   gap: 0.75rem;
   width: min(58%, 41rem);
 }
@@ -54,16 +54,8 @@ svg {
 }
 .location select {
   appearance: none;
-  width: 100%;
-  height: 3rem;
-  padding: 0 2.4rem;
-  border: 1px solid #63728a;
-  border-radius: var(--radius-field);
-  background: var(--color-base-200);
-  cursor: pointer;
-  text-overflow: ellipsis;
+  padding-inline: 2.4rem;
   font-weight: 550;
-  font-size: 0.9rem;
 }
 .location svg {
   pointer-events: none;
@@ -77,36 +69,32 @@ svg {
   width: 1rem;
   color: var(--color-muted);
 }
-@media (max-width: 62rem) {
+@container viewport (max-width: 62rem) {
   .discovery-head {
     align-items: stretch;
     flex-direction: column;
   }
   .tools {
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) 14rem;
   }
 }
-@media (max-width: 48rem) {
+@container viewport (max-width: 48rem) {
   .categories {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: thin;
     gap: 0.5rem;
-    margin: 0 -1rem;
-    padding: 1rem;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 1rem var(--page-gutter);
   }
   .categories button {
     flex: none;
-    min-height: 2.75rem;
+    min-height: var(--target);
   }
 }
-@media (max-width: 37rem) {
+@container viewport (max-width: 37rem) {
   .tools {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
-  }
-  .location select {
-    font-size: 1rem;
   }
 }

@@ -50,7 +50,7 @@ h1 {
   display: grid;
   gap: 0.45rem;
   font-size: 1rem;
-  color: #f1f5fb;
+  color: var(--color-base-content);
   font-weight: 500;
 }
 .meta > * {
@@ -101,7 +101,7 @@ svg {
 .controls button:hover {
   background: var(--color-base-300);
 }
-@media (max-width: 48rem) {
+@container viewport (max-width: 48rem) {
   .spotlight {
     align-items: flex-end;
     min-height: clamp(22rem, 51svh, 26rem);
@@ -148,12 +148,6 @@ svg {
   }
 }
 
-.signal {
-  width: 1rem;
-  height: 1rem;
-  background: repeating-linear-gradient(90deg, var(--color-primary) 0 4px, transparent 4px 6px);
-  transform: skew(-16deg);
-}
 .posters {
   position: absolute;
   bottom: 2rem;
@@ -209,17 +203,44 @@ svg {
 .discovery {
   margin-top: clamp(2rem, 3.5vw, 3.25rem);
 }
-@media (max-width: 62rem) {
+@container viewport (max-width: 62rem) {
   .posters {
     gap: 0.55rem;
     right: 1.4rem;
   }
 }
-@media (max-width: 48rem) {
+@container viewport (max-width: 48rem) {
   .posters {
     display: none;
   }
   .controls {
     gap: 0.5rem;
+  }
+}
+@container viewport (width < 20rem) {
+  .controls {
+    right: 0.5rem;
+    top: 0.5rem;
+    gap: 0.25rem;
+  }
+  .controls button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .position {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .copy {
+    padding: 3rem 0.5rem 1rem;
+  }
+  h1 {
+    font-size: 1.45rem;
+  }
+  .meta {
+    font-size: 0.8125rem;
+  }
+  .meta > * {
+    gap: 0.25rem;
   }
 }

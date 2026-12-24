@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import qrcode from 'qrcode-generator';
 
 test('purchase, transfer, invalidate old QR and admit exactly once', async ({ page }) => {
   const button = (name: string | RegExp) => page.getByRole('button', { name });
@@ -51,7 +52,9 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
     page
       .getByLabel('Leer QR desde una imagen')
       .setInputFiles({ name: 'entrada.png', mimeType: 'image/png', buffer });
+  const worker = page.waitForEvent('worker');
   await scan(original.buffer);
+  await worker;
   await expect(
     page.getByText(/No encontramos una entrada con ese código QR/).first(),
   ).toBeVisible();
@@ -65,6 +68,27 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
   await validate(transferred.code);
   await expect(page.getByText(/Esta entrada ya se utilizó/).first()).toBeVisible();
   await expect(button('Confirmar ingreso')).toHaveCount(0);
+});
+
+test('image scans still work if the browser blocks workers', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada');
+    window.Worker = class {
+      constructor() {
+        throw new DOMException('Worker blocked', 'SecurityError');
+      }
+    } as unknown as typeof Worker;
+  });
+  await page.goto('/scan/events/event-caracas-music-fest/scanner');
+  const qr = qrcode(0, 'M');
+  qr.addData('BLX-CMF-GEN-1001');
+  qr.make();
+  await page.getByLabel('Leer QR desde una imagen').setInputFiles({
+    name: 'entrada.gif',
+    mimeType: 'image/gif',
+    buffer: Buffer.from(qr.createDataURL(8, 32).split(',')[1], 'base64'),
+  });
+  await expect(page.getByRole('button', { name: 'Confirmar ingreso' })).toBeVisible();
 });
 
 test('invalid email blocks payment and orders under review issue no QR', async ({ page }) => {

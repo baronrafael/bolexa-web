@@ -15,7 +15,8 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { CheckoutEventSummary } from '../checkout-page/components/checkout-event-summary/checkout-event-summary';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState, OrderSummary } from '../../../shared/ui';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 
 @Component({
   selector: 'app-confirmation',

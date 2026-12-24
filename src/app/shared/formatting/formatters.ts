@@ -1,10 +1,26 @@
+// Keep the expensive locale setup out of table rows and Angular template checks.
+const dates = new Map<string, Intl.DateTimeFormat>();
+const amounts = new Map<string, Intl.NumberFormat>();
+
+function formatter<T>(cache: Map<string, T>, key: string, create: () => T): T {
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const value = create();
+  if (cache.size >= 32) cache.clear();
+  cache.set(key, value);
+  return value;
+}
+
 export function formatDateEsVe(
   value: string | Date,
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' },
 ): string {
-  return new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', ...options }).format(
-    new Date(value),
+  const format = formatter(
+    dates,
+    JSON.stringify(options),
+    () => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', ...options }),
   );
+  return format.format(new Date(value));
 }
 
 export function formatMoneyEsVe(
@@ -12,9 +28,10 @@ export function formatMoneyEsVe(
   currency = 'USD',
   options: Intl.NumberFormatOptions = {},
 ): string {
-  return new Intl.NumberFormat('es-VE', {
-    currency,
-    style: 'currency',
-    ...options,
-  }).format(value);
+  const format = formatter(
+    amounts,
+    JSON.stringify([currency, options]),
+    () => new Intl.NumberFormat('es-VE', { currency, style: 'currency', ...options }),
+  );
+  return format.format(value);
 }

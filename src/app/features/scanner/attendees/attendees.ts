@@ -13,7 +13,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { scannerLabels } from '../../../core/content/scanner-labels';
 import { Attendee, ScanResult, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { normalizeSearch } from '../../../shared/search/normalize-search';
@@ -21,12 +21,11 @@ import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
-  EmptyState,
-  LoadingState,
-  ScanResultPanel,
-  SearchInput,
-  StatusBadge,
-} from '../../../shared/ui';
+} from '../../../shared/ui/action-feedback/action-feedback';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { ScanResultPanel } from '../../../shared/ui/scan-result-panel/scan-result-panel';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 interface FeedbackMessage {
   message: string;
@@ -56,7 +55,7 @@ export class Attendees {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = scannerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly validating = signal(false);
   protected readonly checkingIn = signal(false);

@@ -1,11 +1,29 @@
-import { availableQuantity } from '../../data-access/event-rules';
+import { computed, Signal } from '@angular/core';
+import { availableQuantity } from '../../data-access/event-availability';
 import { appLabels } from '../../core/content/app-labels';
 import { EventDetail, TicketType } from '../../data-access/models';
 import { normalizeSearch } from './normalize-search';
 
-export function matchesEvent(detail: EventDetail, query: string): boolean {
-  const { event, venue, organizer } = detail;
-  const text = normalizeSearch(
+export function createEventSearch(events: Signal<EventDetail[]>, query: Signal<string>) {
+  // Build the index on first use, then only when the underlying catalogue changes.
+  const index = computed(() =>
+    events().map((detail) => ({
+      detail,
+      text: searchText(detail),
+    })),
+  );
+  return computed(() => {
+    const normalized = normalizeSearch(query());
+    if (!normalized) return events();
+    const words = normalized.split(/\s+/);
+    return index()
+      .filter(({ text }) => words.every((word) => text.includes(word)))
+      .map(({ detail }) => detail);
+  });
+}
+
+function searchText({ event, venue, organizer }: EventDetail) {
+  return normalizeSearch(
     [
       event.title,
       appLabels.shared.eventCard.categories[event.category],
@@ -15,13 +33,14 @@ export function matchesEvent(detail: EventDetail, query: string): boolean {
       organizer.name,
     ].join(' '),
   );
-  return normalizeSearch(query)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
 }
 
-export function lowestAvailable(types: TicketType[]) {
-  return types.filter((type) => availableQuantity(type) > 0).sort((a, b) => a.price - b.price)[0];
+export function lowestAvailable(types: readonly TicketType[]) {
+  let lowest: TicketType | undefined;
+  for (const type of types) {
+    if (availableQuantity(type) > 0 && (!lowest || type.price < lowest.price)) lowest = type;
+  }
+  return lowest;
 }
 
 export function eventCover(url: string | undefined, width: number) {

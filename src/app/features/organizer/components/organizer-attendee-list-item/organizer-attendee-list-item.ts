@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { appLabels } from '../../../../core/content/app-labels';
+import { organizerLabels } from '../../../../core/content/organizer-labels';
 import { Attendee } from '../../../../data-access/models';
-import { StatusBadge } from '../../../../shared/ui';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 
-type OrganizerAttendeesLabels = typeof appLabels.organizerAttendees;
+type OrganizerAttendeesLabels = typeof organizerLabels.organizerAttendees;
 
 @Component({
   selector: 'app-organizer-attendee-list-item',

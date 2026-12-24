@@ -1,7 +1,7 @@
 @if (cards()) {
   <section role="status" aria-atomic="true">
     <span class="sr-only">{{ title() }}</span>
-    <div aria-hidden="true" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div aria-hidden="true" class="event-grid">
       @for (_ of skeletonRows(); track $index) {
         <div class="panel overflow-hidden">
           <div class="skeleton aspect-video rounded-none"></div>
@@ -16,8 +16,8 @@
     </div>
   </section>
 } @else {
-  <section class="panel p-4 sm:p-6" role="status" aria-atomic="true">
-    <p class="text-sm font-semibold text-slate-300">{{ title() }}</p>
+  <section class="panel panel-body" role="status" aria-atomic="true">
+    <p class="text-sm font-semibold text-subtle">{{ title() }}</p>
     <div aria-hidden="true" class="mt-5 grid gap-3">
       @for (_ of skeletonRows(); track $index) {
         <div class="skeleton h-16 rounded-2xl"></div>

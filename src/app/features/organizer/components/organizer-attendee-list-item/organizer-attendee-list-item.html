@@ -1,27 +1,27 @@
-<article class="panel p-5">
+<article class="panel panel-body">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <p class="eyebrow text-muted">
         {{ labels().columns.holder }}
       </p>
       <h2 class="mt-2 text-xl font-black text-white">{{ attendee().ticket.holderName }}</h2>
-      <p class="break-all text-sm text-slate-400">{{ attendee().ticket.holderEmail }}</p>
+      <p class="break-all text-sm text-muted">{{ attendee().ticket.holderEmail }}</p>
     </div>
     <app-status-badge [status]="attendee().ticket.status" />
   </div>
 
-  <div class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-    <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+  <div class="data-group mt-5 text-sm sm:grid-cols-2">
+    <div>
       <p class="text-muted">{{ labels().columns.ticketType }}</p>
-      <p class="mt-1 font-bold text-white">{{ attendee().ticketType.name }}</p>
+      <p class="mt-1 font-bold text-base-content">{{ attendee().ticketType.name }}</p>
     </div>
-    <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+    <div>
       <p class="text-muted">{{ labels().columns.checkIn }}</p>
-      <p class="mt-1 font-bold text-white">{{ checkInLabel() }}</p>
+      <p class="mt-1 font-bold text-base-content">{{ checkInLabel() }}</p>
     </div>
-    <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+    <div>
       <p class="text-muted">{{ labels().columns.order }}</p>
-      <p class="mt-1 break-all font-bold text-white">
+      <p class="mt-1 break-all font-bold text-base-content">
         <a
           class="text-link underline"
           [routerLink]="['/organizer/events', attendee().order.eventId, 'orders']"
@@ -30,9 +30,9 @@
         >
       </p>
     </div>
-    <div class="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
+    <div>
       <p class="text-muted">{{ labels().columns.qr }}</p>
-      <p class="mt-1 break-all font-mono text-xs font-bold text-white">
+      <p class="mt-1 break-all font-mono text-xs font-bold text-base-content">
         {{ attendee().ticket.qrCode }}
       </p>
     </div>

@@ -55,7 +55,7 @@ export class StatusBadge {
     wrong_event: 'error',
   };
   private readonly toneClasses: Record<StatusBadgeTone, string> = {
-    neutral: 'badge border-white/10 bg-white/[0.06] text-slate-200',
+    neutral: 'badge border-line bg-white/[0.06] text-base-content',
     primary: 'badge border-primary/30 bg-primary/15 text-link',
     secondary: 'badge border-secondary/30 bg-secondary/15 text-secondary',
     success: 'badge border-success/30 bg-success/15 text-success',

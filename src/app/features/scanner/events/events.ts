@@ -1,12 +1,13 @@
 import { normalizeSearch } from '../../../shared/search/normalize-search';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { appLabels } from '../../../core/content/app-labels';
+import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, ErrorState, LoadingState, SearchInput } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { SearchInput } from '../../../shared/ui/search-input/search-input';
 
 @Component({
   selector: 'app-events',
@@ -19,7 +20,7 @@ export class Events {
   private readonly scannerRepository = inject(ScannerRepository);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = scannerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly events = signal<ScannerEventSummary[]>([]);

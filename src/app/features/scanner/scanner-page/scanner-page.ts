@@ -14,7 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScanResult, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
@@ -22,11 +22,10 @@ import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
-  EmptyState,
-  LoadingState,
-  ScanResultPanel,
-  StatusBadge,
-} from '../../../shared/ui';
+} from '../../../shared/ui/action-feedback/action-feedback';
+import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { ScanResultPanel } from '../../../shared/ui/scan-result-panel/scan-result-panel';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 interface FeedbackMessage {
   message: string;
@@ -62,7 +61,7 @@ export class ScannerPage {
   private readonly routeQueryParams = toSignal(this.route.queryParamMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = scannerLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly validating = signal(false);
   protected readonly checkingIn = signal(false);

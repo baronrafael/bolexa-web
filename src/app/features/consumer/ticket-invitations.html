@@ -1,5 +1,5 @@
 @if (ticket(); as pass) {
-  <section class="panel p-5 mt-5">
+  <section class="panel panel-body mt-5">
     @if (pass.invitation; as invite) {
       <h2 class="font-bold text-lg">Invitación pendiente</h2>
       <p class="mt-2 text-sm text-muted">
@@ -47,9 +47,9 @@
 } @else if (transfers.incoming().length) {
   <section aria-label="Invitaciones recibidas" class="my-5 grid gap-3">
     @for (inv of transfers.incoming(); track inv.invite) {
-      <article class="panel p-5 border-l-4 border-l-primary">
+      <article class="panel panel-body border-l-4 border-l-primary">
         <p class="text-sm text-link font-semibold">{{ inv.sender }} te invita</p>
-        <h2 class="mt-1 font-bold text-xl">{{ inv.title }}</h2>
+        <h2 class="mt-1 section-title">{{ inv.title }}</h2>
         <p class="text-muted mt-1 text-sm">
           {{ date(inv.date) }} · {{ inv.type }}{{ inv.seat ? ' · Butaca ' + inv.seat : '' }}
         </p>

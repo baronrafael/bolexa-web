@@ -1,4 +1,4 @@
-<div class="flex items-center gap-4">
+<div class="flex flex-wrap items-center gap-4">
   @if (detail().event.coverImageUrl; as cover) {
     <img
       [appEventCover]="coverUrl(cover, 320)"
@@ -6,7 +6,7 @@
       class="size-16 min-[380px]:size-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-36"
     />
   }
-  <div class="min-w-0 [overflow-wrap:anywhere]">
+  <div class="min-w-0 flex-[1_1_10rem]">
     <h2 class="text-lg font-bold leading-tight sm:text-xl">{{ detail().event.title }}</h2>
     <p class="mt-2 text-sm">{{ eventDate() }}</p>
     <p class="mt-1 text-sm text-muted">{{ detail().venue.name }} · {{ detail().venue.city }}</p>

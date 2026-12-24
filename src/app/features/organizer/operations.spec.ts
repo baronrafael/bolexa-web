@@ -110,6 +110,8 @@ describe('Organizer operations', () => {
       db.orders[1].createdAt = '2026-06-16T04:00:00Z';
     });
     const { rows, set, page } = await open('reports');
+    expect(page.querySelectorAll('app-bar-chart')).toHaveLength(4);
+    expect(page.querySelector('app-bar-chart dd')?.textContent).toContain('USD');
     set('input[type=date]', '2026-06-15');
     set('label:nth-of-type(2) input', '2026-06-15');
     expect(rows()[1].slice(5)).toEqual([2, '70.00', 0, 2]);

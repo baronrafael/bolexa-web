@@ -5,9 +5,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   imports: [],
   template: `
     <label class="form-control">
-      <span class="label-text text-slate-300">{{ label() }}</span>
+      <span class="label-text">{{ label() }}</span>
       <textarea
-        class="textarea textarea-bordered text-white"
+        class="textarea"
         [class.min-h-24]="size() === 'sm'"
         [class.min-h-36]="size() === 'md'"
         [required]="required()"

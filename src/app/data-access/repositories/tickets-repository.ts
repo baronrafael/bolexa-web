@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { EventDetail, Order, Ticket } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay } from '../mock/mock-helpers';
+import { clone, mockReadDelay } from '../mock/mock-helpers';
 
 export interface PurchaseItem {
   order: Order;
@@ -22,7 +22,7 @@ export class TicketsRepository {
   private readonly database = inject(MockDatabase);
 
   async listMyTicketItems(userId: string): Promise<TicketListItemReadModel[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.snapshot();
     const tickets = state.tickets.filter((ticket) => ticket.userId === userId);
@@ -57,7 +57,7 @@ export class TicketsRepository {
   }
 
   async listPurchases(userId: string): Promise<PurchaseItem[]> {
-    await mockDelay();
+    await mockReadDelay();
     const state = this.database.snapshot();
     const titles = new Map(state.events.map((event) => [event.id, event.title]));
     const counts = new Map<string, number>();
@@ -74,7 +74,7 @@ export class TicketsRepository {
   }
 
   async getTicketById(ticketId: string, userId?: string): Promise<Ticket | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     const ticket = this.database
       .snapshot()

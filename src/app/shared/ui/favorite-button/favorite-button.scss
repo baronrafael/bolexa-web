@@ -42,6 +42,6 @@ button:focus-visible {
     transform: scale(0.86);
   }
   svg {
-    transition: transform 0.16s var(--ease-interface);
+    transition: transform var(--duration-ui) var(--ease-interface);
   }
 }

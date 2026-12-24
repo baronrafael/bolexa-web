@@ -1,4 +1,4 @@
-import { availableQuantity } from '../../../data-access/event-rules';
+import { availableQuantity } from '../../../data-access/event-availability';
 import { TicketType } from '../../../data-access/models';
 
 export function ticketAvailability(

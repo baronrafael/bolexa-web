@@ -14,7 +14,7 @@
 
   <section class="workspace-heading">
     <div>
-      <h1 class="mt-4 page-title text-white">
+      <h1 class="mt-4 page-title">
         {{ labels.organizerOrders.title }}
       </h1>
       <p class="mt-3 max-w-2xl text-muted">
@@ -24,13 +24,13 @@
   </section>
 
   @if (manualReviewCount() > 0) {
-    <section class="mt-6 rounded-[1.5rem] border border-warning/30 bg-warning/10 p-5 shadow-2xl">
+    <section class="mt-6 rounded-box border border-warning/30 bg-warning/10 panel-body">
       <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
         <div>
           <p class="eyebrow text-warning">
             {{ labels.organizerOrders.manualReview.title }}
           </p>
-          <p class="mt-2 max-w-2xl text-sm text-slate-300">
+          <p class="mt-2 max-w-2xl text-sm text-subtle">
             {{ labels.organizerOrders.manualReview.description }}
           </p>
         </div>
@@ -52,7 +52,7 @@
   }
 
   @if (orders().length > 0) {
-    <section class="mt-8 panel p-5">
+    <section class="mt-8 panel panel-body">
       <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_13rem_13rem]">
         <app-search-input
           label="Buscar órdenes"
@@ -63,10 +63,7 @@
 
         <label class="form-control">
           <span class="sr-only">{{ labels.organizerOrders.filters.status }}</span>
-          <select
-            class="select select-bordered text-white"
-            (change)="updateStatusFilter($any($event.target).value)"
-          >
+          <select class="select" (change)="updateStatusFilter($any($event.target).value)">
             <option value="" [selected]="!statusFilter()">
               {{ labels.organizerOrders.filters.allStatuses }}
             </option>
@@ -81,7 +78,7 @@
         <label class="form-control">
           <span class="sr-only">{{ labels.organizerOrders.filters.paymentMethod }}</span>
           <select
-            class="select select-bordered text-white"
+            class="select"
             [value]="paymentMethodFilter()"
             (change)="updatePaymentMethodFilter($any($event.target).value)"
           >
@@ -138,7 +135,7 @@
       <section class="mt-6 hidden overflow-x-auto panel 2xl:block">
         <table class="table">
           <thead>
-            <tr class="border-white/10 text-slate-400">
+            <tr class="text-muted">
               <th>{{ labels.organizerOrders.columns.order }}</th>
               <th>{{ labels.organizerOrders.columns.buyer }}</th>
               <th>{{ labels.organizerOrders.columns.status }}</th>
@@ -151,19 +148,19 @@
           </thead>
           <tbody>
             @for (entry of filteredOrders(); track entry.order.id) {
-              <tr class="border-white/10 hover:bg-white/[0.03]">
-                <td class="break-all font-bold text-white">{{ entry.order.id }}</td>
+              <tr>
+                <td class="break-all font-bold text-base-content">{{ entry.order.id }}</td>
                 <td>
-                  <p class="font-bold text-white">{{ entry.buyer.name }}</p>
-                  <p class="text-sm text-slate-400">{{ entry.buyer.email }}</p>
+                  <p class="font-bold text-base-content">{{ entry.buyer.name }}</p>
+                  <p class="text-sm text-muted">{{ entry.buyer.email }}</p>
                 </td>
                 <td><app-status-badge [status]="entry.order.status" /></td>
-                <td class="text-slate-300">{{ paymentMethodLabel(entry.order.paymentMethod) }}</td>
+                <td class="text-subtle">{{ paymentMethodLabel(entry.order.paymentMethod) }}</td>
                 <td>
-                  <p class="font-bold text-white">Emitidas: {{ ticketCount(entry) }}</p>
-                  <p class="text-sm text-slate-400">Solicitadas: {{ itemCount(entry) }}</p>
+                  <p class="font-bold text-base-content">Emitidas: {{ ticketCount(entry) }}</p>
+                  <p class="text-sm text-muted">Solicitadas: {{ itemCount(entry) }}</p>
                 </td>
-                <td class="text-slate-300">{{ formatDate(entry.order.createdAt) }}</td>
+                <td class="text-subtle">{{ formatDate(entry.order.createdAt) }}</td>
                 <td class="text-right font-black text-white">
                   {{ formatMoney(entry.order.total, entry.order.currency) }}
                 </td>
@@ -224,7 +221,7 @@
   class="m-auto rounded-xl border border-line bg-base-100 text-white w-[min(28rem,92vw)] p-5 backdrop:bg-black/75"
   (close)="decision.set(null)"
 >
-  <h2 id="decisionTitle" class="text-xl font-bold">
+  <h2 id="decisionTitle" class="section-title">
     {{ decision()?.action === 'approve' ? 'Aprobar pago' : 'Rechazar pago' }}
   </h2>
   @if (decision(); as choice) {

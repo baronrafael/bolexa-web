@@ -19,11 +19,12 @@ import {
   coverSources,
   eventCover,
   lowestAvailable,
-  matchesEvent,
+  createEventSearch,
 } from '../../../shared/search/event-discovery';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { EventCategory } from '../../../data-access/models';
-import { EmptyState, ErrorState, EventCard, LoadingState } from '../../../shared/ui';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { EventCard } from '../../../shared/ui/event-card/event-card';
 
 @Component({
   selector: 'app-home',
@@ -108,12 +109,12 @@ export class Home {
     city: this.city() || null,
     category: this.selected() === 'all' ? null : this.selected(),
   }));
+  private readonly matches = createEventSearch(this.events, this.query);
   protected readonly results = computed(() =>
-    this.events().filter(
+    this.matches().filter(
       (d) =>
         (this.selected() === 'all' || d.event.category === this.selected()) &&
-        (!this.city() || d.venue.city === this.city()) &&
-        matchesEvent(d, this.query()),
+        (!this.city() || d.venue.city === this.city()),
     ),
   );
   protected readonly preview = computed(() => this.results().slice(0, 6));

@@ -1,4 +1,4 @@
-import { availableQuantity } from '../../../data-access/event-rules';
+import { availableQuantity } from '../../../data-access/event-availability';
 import { EventCover } from '../event-cover';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FavoriteButton } from '../favorite-button/favorite-button';

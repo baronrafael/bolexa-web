@@ -1,8 +1,8 @@
-import { isOnSale } from './order-fulfillment';
+import { isOnSale } from '../event-availability';
 import { inject, Injectable } from '@angular/core';
 import { Event, EventDetail, EventFilters, TicketType } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay } from '../mock/mock-helpers';
+import { clone, mockReadDelay } from '../mock/mock-helpers';
 import { normalizeSearch } from '../../shared/search/normalize-search';
 
 @Injectable({
@@ -12,7 +12,7 @@ export class EventsRepository {
   private readonly database = inject(MockDatabase);
 
   async listEvents(filters: EventFilters = {}): Promise<EventDetail[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     const state = this.database.state();
     const query = filters.query ? normalizeSearch(filters.query) : undefined;
@@ -56,7 +56,7 @@ export class EventsRepository {
   }
 
   async getEventBySlug(slug: string): Promise<EventDetail | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     const event = this.database
       .state()
@@ -66,7 +66,7 @@ export class EventsRepository {
   }
 
   async getEventById(eventId: string): Promise<EventDetail | null> {
-    await mockDelay();
+    await mockReadDelay();
 
     const event = this.database.state().events.find((candidate) => candidate.id === eventId);
 
@@ -74,7 +74,7 @@ export class EventsRepository {
   }
 
   async getTicketTypes(eventId: string): Promise<TicketType[]> {
-    await mockDelay();
+    await mockReadDelay();
 
     return this.database
       .state()

@@ -28,7 +28,7 @@
     <div class="grid gap-4 md:grid-cols-2">
       @for (entry of matches(); track entry.event.id) {
         <article
-          class="panel p-4 sm:p-5 flex flex-col"
+          class="panel panel-body flex flex-col"
           [attr.aria-labelledby]="'event-' + entry.event.id"
         >
           <time class="text-link text-sm font-semibold" [attr.datetime]="entry.event.startsAt">{{
