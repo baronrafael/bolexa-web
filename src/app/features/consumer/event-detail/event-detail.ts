@@ -12,7 +12,7 @@ import {
   ticketCurrencyError,
   type TicketChange,
 } from '../ticket-selection';
-import { coverSources, eventCover, lowestAvailable } from '../../../shared/search/event-discovery';
+import { lowestAvailable } from '../../../shared/search/event-discovery';
 import {
   ElementRef,
   ChangeDetectionStrategy,
@@ -25,6 +25,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
+import { preparePage } from '../../../core/navigation/purchase-pages';
 import { appLabels } from '../../../core/content/app-labels';
 import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import { EventDetail as EventDetailModel } from '../../../data-access/models';
@@ -83,12 +84,6 @@ export class EventDetail {
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
   protected readonly feePercent = PLATFORM_FEE_RATE * 100;
-  protected readonly cover = computed(() =>
-    eventCover(this.eventDetail()?.event.coverImageUrl, 1080),
-  );
-  protected readonly sources = computed(() =>
-    coverSources(this.eventDetail()?.event.coverImageUrl, [480, 768, 1080, 1600]),
-  );
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
@@ -161,6 +156,7 @@ export class EventDetail {
   }
   private syncSelection() {
     if (!this.selection.count()) this.showingBreakdown.set(false);
+    else preparePage('checkout');
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,

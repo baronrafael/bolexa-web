@@ -12,7 +12,6 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { timer, map } from 'rxjs';
 import { ticketState, ticketLabels } from '../../../shared/ui/qr-ticket-card/ticket-state';
-import { eventCover } from '../../../shared/search/event-discovery';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { MockAuth } from '../../../core/auth/mock-auth';
@@ -62,7 +61,6 @@ export class MyTickets {
   });
   protected readonly states = ticketLabels;
   protected readonly money = formatMoneyEsVe;
-  protected readonly cover = eventCover;
   protected readonly entries = computed(() =>
     this.items().map((item) => ({
       ...item,

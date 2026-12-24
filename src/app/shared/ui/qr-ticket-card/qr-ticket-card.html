@@ -1,8 +1,14 @@
 <article class="panel overflow-hidden">
   <div>
     <header>
-      @if (cover(); as url) {
-        <img [appEventCover]="url" alt="" />
+      @if (event()?.coverImageUrl; as url) {
+        <img
+          [appEventCover]="url"
+          sizes="(min-width: 1024px) 640px, (min-width: 768px) calc(100vw - 384px), calc(100vw - 32px)"
+          alt=""
+          decoding="async"
+          fetchpriority="low"
+        />
       }
       <div class="relative">
         <app-status-badge [status]="state()" [label]="statuses[state()]" />

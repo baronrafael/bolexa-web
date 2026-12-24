@@ -52,8 +52,7 @@
         @if (detail.event.coverImageUrl) {
           <img
             class="h-full min-h-64 w-full object-cover opacity-90"
-            [appEventCover]="image().cover"
-            [coverSources]="image().sources"
+            [appEventCover]="detail.event.coverImageUrl"
             sizes="(min-width: 1024px) min(40vw, 560px), 95vw"
             alt=""
           />

@@ -1,7 +1,10 @@
 <div class="flex flex-wrap items-center gap-4">
   @if (detail().event.coverImageUrl; as cover) {
     <img
-      [appEventCover]="coverUrl(cover, 320)"
+      [appEventCover]="cover"
+      coverSize="thumbnail"
+      sizes="(min-width: 640px) 144px, (min-width: 380px) 80px, 64px"
+      decoding="async"
       alt=""
       class="size-16 min-[380px]:size-20 shrink-0 rounded-xl object-cover sm:h-24 sm:w-36"
     />

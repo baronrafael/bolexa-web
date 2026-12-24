@@ -10,11 +10,7 @@ import { buildCollections, similarEvents } from './collections';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { Home } from './home';
 import { EventsList } from '../events-list/events-list';
-import {
-  createEventSearch,
-  lowestAvailable,
-  eventCover,
-} from '../../../shared/search/event-discovery';
+import { createEventSearch, lowestAvailable } from '../../../shared/search/event-discovery';
 
 const state = createInitialMockDatabase();
 const details = state.events.map((event) => ({
@@ -175,12 +171,6 @@ describe('Event discovery', () => {
     const [first, second] = details[0].ticketTypes;
     expect(lowestAvailable([{ ...first, status: 'paused' }, second])).toBe(second);
     expect(lowestAvailable([{ ...first, quantitySold: first.quantityTotal }])).toBeUndefined();
-  });
-  it('resizes only demo covers without changing organizer URLs', () => {
-    expect(eventCover('https://example.com/photo?sig=1', 800)).toBe(
-      'https://example.com/photo?sig=1',
-    );
-    expect(eventCover('https://images.unsplash.com/photo?w=500', 800)).toContain('w=800');
   });
   it('cycles through the featured events and updates the destination', async () => {
     const harness = await RouterTestingHarness.create('/');

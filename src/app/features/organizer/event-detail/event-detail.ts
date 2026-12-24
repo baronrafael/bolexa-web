@@ -1,5 +1,4 @@
 import { EventCover } from '../../../shared/ui/event-cover';
-import { coverSources, eventCover } from '../../../shared/search/event-discovery';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,10 +48,6 @@ export class OrganizerEventDetail {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
   protected readonly eventDetail = signal<EventDetail | null>(null);
-  protected readonly image = computed(() => {
-    const url = this.eventDetail()?.event.coverImageUrl;
-    return { cover: eventCover(url, 800), sources: coverSources(url, [360, 540, 800, 1080, 1600]) };
-  });
   protected readonly attendees = signal<Attendee[]>([]);
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());

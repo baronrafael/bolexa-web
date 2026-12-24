@@ -1,5 +1,6 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { EventCover } from '../../../shared/ui/event-cover';
+import { PrepareEvent } from '../../../core/navigation/prepare-event';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
 import {
@@ -15,12 +16,7 @@ import { DiscoveryTools } from './discovery-tools';
 import { Router, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import {
-  coverSources,
-  eventCover,
-  lowestAvailable,
-  createEventSearch,
-} from '../../../shared/search/event-discovery';
+import { lowestAvailable, createEventSearch } from '../../../shared/search/event-discovery';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { EventCategory } from '../../../data-access/models';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
@@ -30,6 +26,7 @@ import { EventCard } from '../../../shared/ui/event-card/event-card';
   selector: 'app-home',
   imports: [
     EventCover,
+    PrepareEvent,
     RecentSearches,
     EmptyState,
     ErrorState,
@@ -78,7 +75,7 @@ export class Home {
     this.featured().map(({ event }) => ({
       id: event.id,
       title: event.title,
-      cover: eventCover(event.coverImageUrl, 240),
+      cover: event.coverImageUrl,
       date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
     })),
   );
@@ -88,12 +85,10 @@ export class Home {
     if (!detail) return null;
     const { event, venue } = detail;
     const type = lowestAvailable(detail.ticketTypes);
-    const cover = eventCover(event.coverImageUrl, 1600);
     return {
       event,
       venue,
-      sources: coverSources(event.coverImageUrl, [480, 768, 1080, 1600, 2200]),
-      images: [cover],
+      images: [event.coverImageUrl],
       date: formatDateEsVe(event.startsAt, {
         weekday: 'short',
         day: 'numeric',

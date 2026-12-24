@@ -4,8 +4,9 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
-    "perf": "ng build && node scripts/performance.mjs",
+    "build": "ng build --stats-json",
+    "postbuild": "node scripts/route-preloads.mjs",
+    "perf": "npm run build && node scripts/performance.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:e2e": "playwright test",

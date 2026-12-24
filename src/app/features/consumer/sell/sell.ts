@@ -5,7 +5,6 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
-import { eventCover } from '../../../shared/search/event-discovery';
 import { EventCover } from '../../../shared/ui/event-cover';
 import { paymentOptions } from '../buyer-details';
 
@@ -28,7 +27,7 @@ export class Sell {
     return {
       title: event.title,
       slug: event.slug,
-      cover: eventCover(event.coverImageUrl, 900),
+      cover: event.coverImageUrl,
       venue: venue.name,
       city: venue.city,
       date: formatDateEsVe(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' }),

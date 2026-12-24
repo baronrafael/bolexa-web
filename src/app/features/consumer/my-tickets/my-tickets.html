@@ -59,9 +59,16 @@
         @for (group of groups(); track group.id) {
           <article class="panel overflow-hidden">
             <header>
-              @if (cover(group.detail?.event?.coverImageUrl, 640); as url) {
+              @if (group.detail?.event?.coverImageUrl; as url) {
                 <div class="wallet-cover">
-                  <img [appEventCover]="url" alt="" loading="lazy" />
+                  <img
+                    [appEventCover]="url"
+                    coverSize="card"
+                    sizes="(max-width: 640px) calc(100vw - 32px), 240px"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
                 </div>
               }
               <div class="event-info min-w-0">

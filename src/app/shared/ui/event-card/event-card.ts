@@ -1,16 +1,17 @@
 import { availableQuantity } from '../../../data-access/event-availability';
 import { EventCover } from '../event-cover';
+import { PrepareEvent } from '../../../core/navigation/prepare-event';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FavoriteButton } from '../favorite-button/favorite-button';
 import { Params, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
-import { coverSources, eventCover, lowestAvailable } from '../../search/event-discovery';
+import { lowestAvailable } from '../../search/event-discovery';
 import { EventDetail } from '../../../data-access/models';
 import { formatDateEsVe, formatMoneyEsVe } from '../../formatting/formatters';
 
 @Component({
   selector: 'app-event-card',
-  imports: [EventCover, RouterLink, FavoriteButton],
+  imports: [EventCover, RouterLink, FavoriteButton, PrepareEvent],
   templateUrl: './event-card.html',
   styleUrl: './event-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,11 +49,4 @@ export class EventCard {
   );
 
   protected readonly formatMoney = formatMoneyEsVe;
-
-  protected readonly sources = computed(() =>
-    coverSources(this.eventDetail().event.coverImageUrl, [360, 540, 800, 1080]),
-  );
-  protected readonly cover = computed(() =>
-    eventCover(this.eventDetail().event.coverImageUrl, 800),
-  );
 }

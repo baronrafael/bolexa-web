@@ -112,8 +112,11 @@ describe('Shared UI', () => {
     expect(field.getAttribute('aria-describedby')).toBe('correo-error');
     expect(field.getAttribute('aria-invalid')).toBe('true');
   });
-  it('shows the lowest available price including cents and skips exhausted types', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  it('shows the lowest available price including cents and skips exhausted types', async () => {
+    await TestBed.configureTestingModule({
+      imports: [EventCard],
+      providers: [provideRouter([])],
+    }).compileComponents();
     const fixture = TestBed.createComponent(EventCard);
     const { events, venues, organizers, ticketTypes } = createInitialMockDatabase();
     const [first, second] = ticketTypes;

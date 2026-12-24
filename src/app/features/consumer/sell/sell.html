@@ -38,7 +38,13 @@
     </div>
     @if (example(); as example) {
       <a class="sample panel" [routerLink]="['/events', example.slug]">
-        <img [appEventCover]="example.cover" alt="" width="900" height="480" />
+        <img
+          [appEventCover]="example.cover"
+          sizes="(max-width: 480px) calc(100vw - 32px), 448px"
+          alt=""
+          width="900"
+          height="480"
+        />
         <div class="p-5">
           <strong class="block text-xl leading-tight">{{ example.title }}</strong>
           <p class="mt-2 text-sm">{{ example.date }}</p>

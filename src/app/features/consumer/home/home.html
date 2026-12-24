@@ -14,7 +14,7 @@
       @for (cover of slide.images; track cover) {
         <img
           class="cover"
-          [coverSources]="slide.sources"
+          coverSize="hero"
           sizes="(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"
           [appEventCover]="cover"
           alt=""
@@ -48,6 +48,7 @@
           class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:justify-between sm:mt-8 sm:gap-x-5"
         >
           <a
+            appPrepareEvent
             class="btn btn-primary min-h-12 px-3 text-sm sm:px-5 sm:text-base"
             [routerLink]="['/events', slide.event.slug]"
             >{{ slide.price !== null ? labels.buy : labels.details
@@ -70,7 +71,15 @@
               (click)="index.set($index)"
             >
               @if (poster.cover) {
-                <img [appEventCover]="poster.cover" alt="" loading="lazy" decoding="async" />
+                <img
+                  [appEventCover]="poster.cover"
+                  coverSize="thumbnail"
+                  sizes="(min-width: 1350px) 108px, (min-width: 1050px) 8vw, 84px"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  fetchpriority="low"
+                />
               }
               <span>{{ poster.date }}</span>
             </button>

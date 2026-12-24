@@ -6,7 +6,6 @@ import { EventDetail } from '../../../../data-access/models';
 import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 
 import { eventSales } from '../../event-sales';
-import { eventCover } from '../../../../shared/search/event-discovery';
 import { formatDateEsVe } from '../../../../shared/formatting/formatters';
 
 @Component({
@@ -19,6 +18,5 @@ export class OrganizerEventListItem {
   readonly detail = input.required<EventDetail>();
   protected readonly actions = organizerLabels.organizerEventSubnav.items;
   protected readonly sales = computed(() => eventSales(this.detail()));
-  protected readonly cover = computed(() => eventCover(this.detail().event.coverImageUrl, 320));
   protected readonly date = computed(() => formatDateEsVe(this.detail().event.startsAt));
 }

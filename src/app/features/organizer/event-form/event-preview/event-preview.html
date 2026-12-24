@@ -1,7 +1,14 @@
 <h2>Vista previa</h2>
 <div class="poster">
   @if (cover(); as src) {
-    <img [src]="src" alt="" referrerpolicy="no-referrer" (error)="coverFailed.emit(src)" />
+    <img
+      [appEventCover]="src"
+      coverSize="card"
+      sizes="(min-width: 1024px) 320px, calc(100vw - 64px)"
+      alt=""
+      referrerpolicy="no-referrer"
+      (error)="coverFailed.emit(src)"
+    />
   }
   <div>
     <p class="eyebrow">{{ categoryLabels[event().category] }}</p>

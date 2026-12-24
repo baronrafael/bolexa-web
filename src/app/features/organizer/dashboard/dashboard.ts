@@ -12,7 +12,6 @@ import { RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { organizerLabels } from '../../../core/content/organizer-labels';
 import { eventSales } from '../event-sales';
-import { eventCover } from '../../../shared/search/event-discovery';
 import { OrganizerDashboardSummary } from '../../../data-access/models';
 import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
@@ -44,7 +43,6 @@ export class Dashboard {
   protected readonly summary = signal<OrganizerDashboardSummary | null>(null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
   protected readonly sales = eventSales;
-  protected readonly cover = eventCover;
   protected readonly revenue = computed(() =>
     Object.entries(this.summary()?.revenueByCurrency ?? {}).map(([currency, amount]) =>
       formatMoneyEsVe(amount, currency),

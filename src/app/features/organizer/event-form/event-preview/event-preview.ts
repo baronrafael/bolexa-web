@@ -3,10 +3,11 @@ import { organizerLabels } from '../../../../core/content/organizer-labels';
 import type { TicketDraft } from '../../../../data-access/event-rules';
 import type { Event, Venue } from '../../../../data-access/models';
 import { TierPrices } from '../tier-prices/tier-prices';
+import { EventCover } from '../../../../shared/ui/event-cover';
 
 @Component({
   selector: 'app-event-preview',
-  imports: [TierPrices],
+  imports: [TierPrices, EventCover],
   templateUrl: './event-preview.html',
   styleUrl: './event-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

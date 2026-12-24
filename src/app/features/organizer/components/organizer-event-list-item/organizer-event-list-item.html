@@ -2,9 +2,11 @@
 <article class="panel p-4 sm:px-5">
   <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] items-center">
     <div class="flex gap-4 items-center">
-      @if (cover(); as url) {
+      @if (event.coverImageUrl; as url) {
         <img
           [appEventCover]="url"
+          coverSize="thumbnail"
+          sizes="112px"
           loading="lazy"
           class="hidden sm:block h-20 w-28 rounded-lg object-cover"
           alt=""

@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { appLabels } from '../../../core/content/app-labels';
 import { ticketLabels, TicketState } from './ticket-state';
 import { formatDateEsVe } from '../../formatting/formatters';
-import { eventCover } from '../../search/event-discovery';
 import { Event, Ticket, Venue } from '../../../data-access/models';
 import { StatusBadge } from '../status-badge/status-badge';
 
@@ -29,7 +28,6 @@ export class QrTicketCard {
   readonly state = input.required<TicketState>();
   protected readonly statuses = ticketLabels;
   protected readonly date = formatDateEsVe;
-  protected readonly cover = computed(() => eventCover(this.event()?.coverImageUrl, 900));
   protected readonly start = computed(() => {
     const value = this.event()?.startsAt;
     return value && Number.isFinite(Date.parse(value))

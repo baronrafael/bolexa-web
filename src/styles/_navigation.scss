@@ -153,6 +153,44 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  app-public-shell .shell-header {
+    // The named snapshot creates a stacking context. Keep its menus above the page.
+    position: relative;
+    z-index: 40;
+    view-transition-name: navigation;
+  }
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--duration-ui);
+    animation-timing-function: var(--ease-interface);
+  }
+  ::view-transition-old(root) {
+    animation-name: page-out;
+  }
+  ::view-transition-new(root) {
+    animation-name: page-in;
+  }
+  html:has(app-checkout-page) {
+    --page-offset: 0.875rem;
+  }
+  html:has(app-event-detail) {
+    --page-offset: -0.5rem;
+  }
+  @keyframes page-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes page-in {
+    from {
+      opacity: 0.75;
+      transform: translateX(var(--page-offset, 0));
+    }
+  }
   .nav-strip a {
     transition: color var(--duration-ui);
   }

@@ -1,4 +1,5 @@
 import { EventCover } from '../../../shared/ui/event-cover';
+import { PrepareEvent } from '../../../core/navigation/prepare-event';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory } from '../../../data-access/models';
@@ -13,13 +14,12 @@ import {
 import { RouterLink } from '@angular/router';
 import { EventDetail } from '../../../data-access/models';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { eventCover } from '../../../shared/search/event-discovery';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { buildCollections } from './collections';
 
 @Component({
   selector: 'app-event-collections',
-  imports: [EventCover, RouterLink],
+  imports: [EventCover, RouterLink, PrepareEvent],
   templateUrl: './event-collections.html',
   styleUrl: './event-collections.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +53,7 @@ export class EventCollections {
         return {
           event,
           city: venue.city,
-          cover: eventCover(event.coverImageUrl, 240),
+          cover: event.coverImageUrl,
           date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
           caption:
             'reason' in item

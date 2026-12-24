@@ -34,8 +34,7 @@
           (toggleRequested)="favorites.toggle(detail.event.id)"
         />
         <img
-          [appEventCover]="cover()"
-          [coverSources]="sources()"
+          [appEventCover]="detail.event.coverImageUrl"
           sizes="(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"
           alt=""
           fetchpriority="high"

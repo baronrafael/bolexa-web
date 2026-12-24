@@ -44,7 +44,11 @@ Comprueba teclado, movimiento reducido, títulos largos y anchos de 320 a 1440 p
 
 ## Rendimiento
 
-Importa cada componente desde su archivo para mantener la carga por ruta. Los tres estados de página se pueden importar juntos desde `shared/ui/page-states`. Usa `appEventCover` con tamaños adaptables y reserva la prioridad alta para la imagen principal. Activa solo los módulos de daisyUI necesarios en el tema.
+Importa cada componente desde su archivo para mantener la carga por ruta. Los tres estados de página se pueden importar juntos desde `shared/ui/page-states`. Activa solo los módulos de daisyUI necesarios en el tema.
+
+Pasa la URL original a [appEventCover](../../src/app/shared/ui/event-cover.ts). Elige `coverSize` según el uso de la foto (`hero`, `poster` por defecto, `card` o `thumbnail`) e indica en `sizes` el ancho que ocupará en pantalla. Reserva su espacio antes de descargarla y asigna prioridad alta solo a la foto principal. En el catálogo, aplaza la foto hasta que la tarjeta se acerque al área visible. El título, la fecha y el enlace deben estar disponibles desde el principio.
+
+Usa `appPrepareEvent` en los enlaces de descubrimiento. Al recibir el foco o el puntero, se prepara la ficha. Al seleccionar entradas, se prepara la compra. Estas descargas anticipadas se omiten en 2G y con ahorro de datos. La transición entre páginas públicas usa `--duration-ui` en navegadores compatibles. Conserva el foco al cambiar cantidades y evita animar los filtros, los cambios de perfil y la navegación con movimiento reducido.
 
 La compilación avisa a partir de 350 kB iniciales o 70 kB de estilos y falla al superar 380 kB u 80 kB respectivamente. Son tamaños sin comprimir. Para medir las descargas y el tiempo de presentación en móvil, consulta [las pruebas de rendimiento](../../README.md#performance-checks).
 

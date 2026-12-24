@@ -1,4 +1,3 @@
-import { eventCover } from '../../../../../shared/search/event-discovery';
 import { EventCover } from '../../../../../shared/ui/event-cover';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { EventDetail } from '../../../../../data-access/models';
@@ -11,7 +10,6 @@ import { EventDetail } from '../../../../../data-access/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutEventSummary {
-  protected readonly coverUrl = eventCover;
   readonly detail = input.required<EventDetail>();
 
   readonly eventDate = input.required<string>();

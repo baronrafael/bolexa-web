@@ -1,22 +1,25 @@
 <article class="relative panel event-card h-full overflow-hidden">
   <a
+    appPrepareEvent
     (click)="opened.emit()"
     class="flex h-full flex-col"
     [queryParams]="filters()"
     [queryParamsHandling]="filters() ? 'replace' : 'preserve'"
     [routerLink]="['/events', eventDetail().event.slug]"
   >
-    <div class="relative aspect-video overflow-hidden bg-base-300">
-      @if (cover(); as cover) {
-        <img
-          class="h-full w-full object-cover"
-          [coverSources]="sources()"
-          sizes="(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw"
-          [appEventCover]="cover"
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+    <div class="relative aspect-video overflow-hidden bg-base-300" #poster>
+      @if (eventDetail().event.coverImageUrl; as cover) {
+        @defer (on viewport({trigger: poster, rootMargin: '240px 0px'})) {
+          <img
+            class="h-full w-full object-cover"
+            coverSize="card"
+            sizes="(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw"
+            [appEventCover]="cover"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        }
       }
       <time
         class="date-stamp numeric"

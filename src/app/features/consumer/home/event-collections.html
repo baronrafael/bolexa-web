@@ -47,12 +47,22 @@
     <ol aria-live="polite" aria-atomic="true">
       @for (pick of picks(); track pick.event.id) {
         <li>
-          <a [routerLink]="['/events', pick.event.slug]">
+          <a appPrepareEvent [routerLink]="['/events', pick.event.slug]">
             @if (selected() === 'popular') {
               <span class="rank numeric">0{{ $index + 1 }}</span>
             }
             @if (pick.cover) {
-              <img alt="" width="72" height="72" [appEventCover]="pick.cover" loading="lazy" />
+              <img
+                alt=""
+                width="72"
+                height="72"
+                [appEventCover]="pick.cover"
+                coverSize="thumbnail"
+                sizes="(max-width: 928px) 60px, 72px"
+                loading="lazy"
+                decoding="async"
+                fetchpriority="low"
+              />
             }
             <span class="copy">
               <strong>{{ pick.event.title }}</strong>

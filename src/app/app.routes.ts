@@ -2,6 +2,7 @@ import type { EventForm } from './features/organizer/event-form/event-form';
 import type { Profile } from './features/consumer/profile/profile';
 import { Routes } from '@angular/router';
 import { demoRoleGuard } from './core/auth/demo-role-guard';
+import { purchasePages } from './core/navigation/purchase-pages';
 
 export const routes: Routes = [
   {
@@ -23,8 +24,7 @@ export const routes: Routes = [
       {
         path: 'events/:eventSlug',
         title: 'Detalle de evento | Bolexa',
-        loadComponent: () =>
-          import('./features/consumer/event-detail/event-detail').then((m) => m.EventDetail),
+        loadComponent: purchasePages.event,
         data: { purchaseBar: true },
       },
       {
@@ -32,8 +32,7 @@ export const routes: Routes = [
         title: 'Completa tu compra | Bolexa',
         canMatch: [demoRoleGuard],
         data: { requiredRole: 'consumer', purchaseBar: true },
-        loadComponent: () =>
-          import('./features/consumer/checkout-page/checkout-page').then((m) => m.CheckoutPage),
+        loadComponent: purchasePages.checkout,
       },
       {
         path: 'checkout/:eventId/confirmation/:orderId',

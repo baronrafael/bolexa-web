@@ -42,17 +42,3 @@ export function lowestAvailable(types: readonly TicketType[]) {
   }
   return lowest;
 }
-
-export function eventCover(url: string | undefined, width: number) {
-  if (!url?.startsWith('https://images.unsplash.com/')) return url;
-  const image = new URL(url);
-  image.searchParams.set('w', String(width));
-  image.searchParams.set('auto', 'format');
-  image.searchParams.set('q', '82');
-  return image.href;
-}
-
-export function coverSources(url: string | undefined, widths: readonly number[]): string | null {
-  if (!url?.startsWith('https://images.unsplash.com/')) return null;
-  return widths.map((width) => eventCover(url, width) + ' ' + width + 'w').join(', ');
-}

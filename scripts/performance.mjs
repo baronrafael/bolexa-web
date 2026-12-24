@@ -5,9 +5,10 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
-// Test the production files over HTTP with a cold cache. Keep the image CDN out
-// of the comparison so one slow photo cannot skew a run.
-const root = process.argv[2] ?? 'dist/bolexa-web/browser';
+// Use a fixed image for repeatable CPU comparisons or measure actual CDN delivery.
+const args = process.argv.slice(2);
+const realImages = args.includes('--real-images');
+const root = args.find((arg) => !arg.startsWith('--')) ?? 'dist/bolexa-web/browser';
 const fixtures = [
   ['Portada', '/', '.spotlight h1'],
   ['Evento', '/events/caracas-music-fest', 'app-ticket-options'],
@@ -56,15 +57,23 @@ async function mobilePage(browser) {
     downloadThroughput: 500000,
     uploadThroughput: 125000,
   });
-  await page.route('https://images.unsplash.com/**', (route) =>
-    route.fulfill({ path: join(root, 'event-cover.svg') }),
-  );
+  if (!realImages) {
+    await page.route('https://images.unsplash.com/**', (route) =>
+      route.fulfill({ path: join(root, 'event-cover.svg') }),
+    );
+  }
   return page;
 }
 
 async function measure(browser, path, selector) {
   const page = await mobilePage(browser);
   try {
+    const photos = [];
+    if (realImages) {
+      page.on('response', (response) => {
+        if (response.url().startsWith('https://images.unsplash.com/')) photos.push(response);
+      });
+    }
     await page.addInitScript(() => {
       const stats = (window.metrics = { lcp: 0, shift: 0 });
       new PerformanceObserver((entries) => {
@@ -80,7 +89,7 @@ async function measure(browser, path, selector) {
     await page.locator(selector).first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForLoadState('networkidle');
     await page.waitForFunction(() => window.metrics.lcp > 0, undefined, { timeout: 5000 });
-    return await page.evaluate(() => {
+    const metrics = await page.evaluate(() => {
       const files = performance
         .getEntriesByType('resource')
         .filter((r) => /\.(js|css)$/.test(r.name));
@@ -92,6 +101,65 @@ async function measure(browser, path, selector) {
         'Peticiones JS + CSS': files.length,
       };
     });
+    if (realImages) {
+      const first = page.locator('main img').first();
+      await first.evaluate((img) => img.decode());
+      if (
+        !photos.length ||
+        photos.some((photo) => !photo.ok()) ||
+        !(await first.evaluate((img) => img.currentSrc.startsWith('https://images.unsplash.com/')))
+      ) {
+        throw new Error('No se pudo medir la portada original de ' + path);
+      }
+      const sizes = await Promise.all(photos.map((photo) => photo.request().sizes()));
+      metrics['Fotos'] = sizes.length;
+      metrics['Fotos (kB)'] = +(sizes.reduce((n, s) => n + s.responseBodySize, 0) / 1000).toFixed(
+        1,
+      );
+    }
+    return metrics;
+  } finally {
+    await page.close();
+  }
+}
+
+async function journey(browser) {
+  const page = await mobilePage(browser);
+  try {
+    await page.goto(localUrl('/'), { waitUntil: 'networkidle' });
+    const step = async (link, selector) => {
+      await link.focus();
+      // Allow the same short decision time on each build. Time only the click to UI.
+      await page.waitForTimeout(700);
+      await page.evaluate((target) => {
+        document.addEventListener(
+          'click',
+          () => {
+            const start = performance.now();
+            const observer = new MutationObserver(() => {
+              if (!document.querySelector(target)) return;
+              observer.disconnect();
+              requestAnimationFrame(() => {
+                window.arrival = performance.now() - start;
+              });
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+          },
+          { once: true, capture: true },
+        );
+        window.arrival = null;
+      }, selector);
+      await link.click();
+      await page.waitForFunction(() => window.arrival !== null, undefined, { timeout: 10000 });
+      return page.evaluate(() => Math.round(window.arrival));
+    };
+    const event = await step(page.locator('.spotlight a').first(), 'app-ticket-options');
+    await page.getByRole('button', { name: 'Agregar entrada General' }).click();
+    const checkout = await step(
+      page.getByRole('link', { name: 'Continuar' }),
+      'app-checkout-actions',
+    );
+    return { 'Portada a evento (ms)': event, 'Evento a compra (ms)': checkout };
   } finally {
     await page.close();
   }
@@ -127,20 +195,25 @@ async function scan(browser) {
 }
 
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chromium' });
+async function median(measurement) {
+  const runs = [];
+  for (let i = 0; i < 3; i++) runs.push(await measurement());
+  return Object.fromEntries(
+    Object.keys(runs[0]).map((key) => [key, runs.map((r) => r[key]).sort((a, b) => a - b)[1]]),
+  );
+}
 try {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const report = {};
   for (const [name, path, selector] of fixtures) {
-    const runs = [];
-    for (let i = 0; i < 3; i++) runs.push(await measure(browser, path, selector));
-    report[name] = Object.fromEntries(
-      Object.keys(runs[0]).map((key) => [key, runs.map((r) => r[key]).sort((a, b) => a - b)[1]]),
-    );
+    report[name] = await median(() => measure(browser, path, selector));
   }
   console.log(
-    'Medianas de 3 cargas por página a 4 Mbps, 80 ms de latencia y CPU ×4. Portadas locales.',
+    'Medianas de 3 cargas por página a 4 Mbps, 80 ms de latencia y CPU ×4.',
+    realImages ? 'Fotos reales.' : 'Portadas locales.',
   );
   console.table(report);
+  console.table([await median(() => journey(browser))]);
   const tasks = [];
   for (let i = 0; i < 3; i++) tasks.push(await scan(browser));
   console.log(

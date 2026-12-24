@@ -132,8 +132,15 @@
       @for (detail of upcoming(); track detail.event.id) {
         @let data = sales(detail);
         <a class="event-row" [routerLink]="['/organizer/events', detail.event.id]">
-          @if (cover(detail.event.coverImageUrl, 320); as src) {
-            <img alt="" [appEventCover]="src" />
+          @if (detail.event.coverImageUrl; as src) {
+            <img
+              alt=""
+              [appEventCover]="src"
+              coverSize="thumbnail"
+              sizes="80px"
+              loading="lazy"
+              decoding="async"
+            />
           }
           <div class="grow min-w-0">
             <p class="font-bold">{{ detail.event.title }}</p>
