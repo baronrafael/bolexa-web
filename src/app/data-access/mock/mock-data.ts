@@ -1,4 +1,5 @@
-import { MockDatabaseState, User } from '../models';
+import { demoCovers } from './demo-covers';
+import type { MockDatabaseState, User } from '../models';
 
 const createdAt = '2026-01-15T12:00:00.000Z';
 const updatedAt = createdAt;
@@ -177,7 +178,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description:
           'Una noche de musica en vivo con artistas nacionales, food trucks y acceso rapido por QR.',
         category: 'concert',
-        coverImageUrl: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4',
+        coverImageUrl: demoCovers['caracas-music-fest'],
         startsAt: '2026-07-18T23:00:00.000Z',
         endsAt: '2026-07-19T04:00:00.000Z',
         status: 'published',
@@ -193,7 +194,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description:
           'Carrera urbana frente al mar con kit de corredor, hidratacion y chip de participacion.',
         category: 'running',
-        coverImageUrl: 'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8',
+        coverImageUrl: demoCovers['lecheria-10k'],
         startsAt: '2026-08-02T10:00:00.000Z',
         status: 'published',
         createdAt,
@@ -208,8 +209,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         slug: 'noches-de-stand-up',
         description: 'Comedia en vivo con una seleccion de talentos emergentes y consagrados.',
         category: 'theater',
-        coverImageUrl:
-          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+        coverImageUrl: demoCovers['noches-de-stand-up'],
         startsAt: '2026-08-14T00:30:00.000Z',
         status: 'published',
         createdAt,
@@ -224,7 +224,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         description:
           'Conferencias, demos y networking para builders, startups y equipos de producto.',
         category: 'conference',
-        coverImageUrl: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87',
+        coverImageUrl: demoCovers['tech-summit-venezuela'],
         startsAt: '2026-09-05T13:00:00.000Z',
         endsAt: '2026-09-05T22:00:00.000Z',
         status: 'published',
@@ -239,7 +239,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         slug: 'final-de-temporada',
         description: 'Evento deportivo con ambiente familiar, musica y activaciones de marcas.',
         category: 'sports',
-        coverImageUrl: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211',
+        coverImageUrl: demoCovers['final-de-temporada'],
         startsAt: '2026-09-20T21:00:00.000Z',
         status: 'published',
         createdAt,
@@ -253,7 +253,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         slug: 'festival-playero-margarita',
         description: 'Festival de playa con DJs, gastronomia y experiencias frente al mar.',
         category: 'festival',
-        coverImageUrl: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3',
+        coverImageUrl: demoCovers['festival-playero-margarita'],
         startsAt: '2026-10-10T20:00:00.000Z',
         status: 'published',
         createdAt,
@@ -267,7 +267,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         slug: 'vinotinto-fan-fest',
         description: 'Fan zone con pantallas gigantes, musica y entrada controlada por QR.',
         category: 'party',
-        coverImageUrl: 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205',
+        coverImageUrl: demoCovers['vinotinto-fan-fest'],
         startsAt: '2026-11-12T22:00:00.000Z',
         status: 'published',
         createdAt,

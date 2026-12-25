@@ -4,6 +4,7 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
   page,
   hasTouch,
 }) => {
+  await page.route('**/covers/*.avif', (route) => route.abort());
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
   await page.goto('/');
   const hero = page.getByRole('region', { name: 'Eventos destacados' });

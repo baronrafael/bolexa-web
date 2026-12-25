@@ -46,7 +46,9 @@
         {{ eventDetail().venue.name }} · {{ eventDetail().venue.city }}
       </p>
       <div class="mt-auto pt-5">
-        <div class="ticket-edge flex flex-wrap items-center justify-between gap-2 pt-4">
+        <div
+          class="tear flex flex-wrap items-center justify-between gap-2 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4"
+        >
           @if (lowestTicketType(); as ticketType) {
             <p class="text-sm text-muted">
               {{ labels.from }}
@@ -71,7 +73,7 @@
             </p>
           }
           <svg
-            class="hidden size-5 text-link md:block"
+            class="size-5 text-link"
             aria-hidden="true"
             viewBox="0 0 24 24"
             fill="none"

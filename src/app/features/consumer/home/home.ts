@@ -27,7 +27,7 @@ import {
 } from '../../../shared/search/event-discovery';
 import { formatDateEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { EventCategory } from '../../../data-access/models';
-import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState } from '../../../shared/ui/page-states';
 import { EventCard } from '../../../shared/ui/event-card/event-card';
 
 @Component({
@@ -41,7 +41,6 @@ import { EventCard } from '../../../shared/ui/event-card/event-card';
     EmptyState,
     ErrorState,
     EventCard,
-    LoadingState,
     RouterLink,
     DiscoveryTools,
     EventCollections,
@@ -66,7 +65,7 @@ export class Home {
   });
 
   protected readonly labels = appLabels.home;
-  protected readonly heroSizes = coverSizes.hero;
+  protected readonly sizes = coverSizes;
   protected readonly catalog = appLabels.eventsList;
   protected readonly categories = appLabels.shared.eventCard.categories;
   protected readonly events = computed(() =>

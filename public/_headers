@@ -1,0 +1,15 @@
+# The build fingerprints the script and stylesheet filenames.
+/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/covers/*
+  Cache-Control: public, max-age=604800
+
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+/bolexa.svg
+  Cache-Control: public, max-age=86400

@@ -63,6 +63,36 @@
 }
 
 @layer components {
+  .poster-art {
+    position: relative;
+    isolation: isolate;
+  }
+  .poster-art > img,
+  .poster-art::after {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .poster-art::after {
+    content: '';
+    z-index: -1;
+    background:
+      linear-gradient(0deg, #0a101cf7, #05070d80 42%, transparent 76%),
+      linear-gradient(75deg, #05070d60, transparent 75%);
+  }
+  .poster-title {
+    font-family: var(--font-poster);
+    font-size: clamp(2.55rem, 12.4vw, 5.7rem);
+    font-weight: 400;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    max-width: 13ch;
+    line-height: 1.03;
+    text-wrap: balance;
+  }
   .page {
     width: 100%;
     margin-inline: auto;
@@ -70,13 +100,13 @@
   }
   .page-title {
     font-size: clamp(2rem, 1.45rem + 2.3vw, 3.25rem);
-    font-weight: 800;
-    line-height: 1.1;
+    font-weight: 740;
+    line-height: 1.12;
     letter-spacing: -0.035em;
   }
   .section-title {
-    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
-    font-weight: 750;
+    font-size: clamp(1.35rem, 1.15rem + 0.55vw, 1.6rem);
+    font-weight: 680;
     line-height: 1.25;
   }
   .eyebrow {
@@ -108,6 +138,27 @@
     border: 1px solid var(--color-line);
     border-radius: var(--radius-box);
     min-width: 0;
+  }
+  .tear {
+    position: relative;
+    border-top: 1px dashed var(--color-control);
+  }
+  .tear::before,
+  .tear::after {
+    content: '';
+    position: absolute;
+    top: -0.57rem;
+    width: 1.08rem;
+    height: 1.08rem;
+    border-radius: 50%;
+    background: var(--color-base-100);
+    pointer-events: none;
+  }
+  .tear::before {
+    left: -0.54rem;
+  }
+  .tear::after {
+    right: -0.54rem;
   }
   .ticket-edge {
     border-top: 1px dashed var(--color-line-strong);

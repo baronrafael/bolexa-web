@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createInitialMockDatabase } from '../src/app/data-access/mock/mock-data.ts';
+import { isOnSale } from '../src/app/data-access/event-availability.ts';
+import { coverImage, coverSizes } from '../src/app/shared/ui/cover-sources.ts';
 
 // Angular preloads the static graph for main. Start the requested public page
 // alongside it without evaluating the route, fetching its data or bypassing guards.
@@ -31,6 +34,32 @@ function page(name) {
   return [...new Set([...shell, ...route])].filter((file) => !initial.has(file));
 }
 
+// Only the public, unchanged demo catalog is predictable before Angular has read local preferences.
+function preloadCover(posters, sizes, alternatives) {
+  const network = navigator.connection;
+  if (network?.saveData || network?.effectiveType?.includes('2g')) return;
+  const path = location.pathname.replace(/\/$/, '');
+  const cover = posters[path];
+  if (!cover) return;
+  try {
+    if (localStorage.getItem('bolexa.mock-db.v1')) return;
+  } catch {
+    return;
+  }
+  function add(srcset, width, priority) {
+    if (!srcset) return;
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    if (priority === 'high') link.dataset.firstCover = '';
+    link.imageSizes = width;
+    link.imageSrcset = srcset;
+    link.fetchPriority = priority;
+    document.head.append(link);
+  }
+  add(cover, path ? sizes.poster : sizes.hero, 'high');
+  if (!path) for (const next of alternatives) add(next, sizes.featured, 'low');
+}
 function preload(home, event, checkout) {
   if (navigator.connection?.saveData) return;
   const paths = location.pathname.split('/').filter(Boolean);
@@ -40,15 +69,25 @@ function preload(home, event, checkout) {
   else if (paths.length === 2 && paths[0] === 'checkout') files = checkout;
   else return;
 
-  // Give the initial stylesheet a head start before queuing the page modules.
-  requestAnimationFrame(() => {
-    for (const href of files) {
-      const link = document.createElement('link');
-      link.rel = 'modulepreload';
-      link.href = href;
-      document.head.append(link);
-    }
-  });
+  // Queue the requested page during parsing, leaving fonts, CSS and main at normal priority.
+  for (const href of files) {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = href;
+    link.fetchPriority = 'low';
+    document.head.append(link);
+  }
+}
+
+function preview() {
+  if (location.pathname !== '/') return;
+  const hero = document.querySelector('link[data-first-cover]');
+  if (!hero?.imageSrcset) return;
+  const image = new Image();
+  image.alt = '';
+  image.sizes = hero.imageSizes;
+  image.srcset = hero.imageSrcset;
+  document.querySelector('.startup .poster-art')?.append(image);
 }
 
 // Count each static dependency once per cold entry, including shared JS and global CSS.
@@ -84,5 +123,26 @@ const routes = Object.keys(budgets).map((name) => {
 const args = JSON.stringify(routes).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
-  writeFileSync(index, html.replace('</body>', script + '</body>'));
+  const events = createInitialMockDatabase()
+    .events.filter(isOnSale)
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  const posters = Object.fromEntries(
+    events.map((e) => ['/events/' + e.slug, coverImage(e.coverImageUrl, 'poster').srcset]),
+  );
+  if (events.length) posters[''] = coverImage(events[0].coverImageUrl, 'hero').srcset;
+  const alternatives = events
+    .slice(1, 3)
+    .map((e) => coverImage(e.coverImageUrl, 'thumbnail').srcset);
+  const covers = JSON.stringify([posters, coverSizes, alternatives]).replaceAll('<', '\\u003c');
+  const hint = `<script data-cover-preload>(${preloadCover})(...${covers})</script>`;
+  // Share the tiny mark across the initial header and the app without another round trip.
+  const mark = readFileSync(join(root, 'browser/bolexa.svg'), 'base64');
+  const brand = '<style>html{--brand-mark:url(data:image/svg+xml;base64,' + mark + ')}';
+  writeFileSync(
+    index,
+    html
+      .replace('<style>', brand)
+      .replace('<link rel="icon"', hint + script + '<link rel="icon"')
+      .replace('</body>', `<script>(${preview})()</script></body>`),
+  );
 }

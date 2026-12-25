@@ -1,7 +1,6 @@
-<main class="page max-w-7xl pt-2 sm:pt-5">
+<main class="page max-w-7xl pt-2 sm:pt-5" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <div class="skeleton spotlight" aria-hidden="true"></div>
-    <app-loading-state class="mt-8 block" [cards]="true" [rows]="3" title="Cargando eventos" />
+    <p class="sr-only" role="status">Cargando eventos</p>
   } @else if (error()) {
     <app-error-state
       [title]="labels.errorTitle"
@@ -21,11 +20,11 @@
     @if (!filtering()) {
       <div class="billboard">
         <section class="spotlight" aria-label="Eventos destacados" aria-roledescription="carrusel">
-          <div class="art">
+          <div class="art poster-art">
             <img
               class="cover"
               coverSize="hero"
-              [sizes]="heroSizes"
+              [sizes]="sizes.hero"
               [appEventCover]="slide.event.coverImageUrl"
               alt=""
               fetchpriority="high"
@@ -37,20 +36,23 @@
               [title]="slide.event.title"
             />
             <div class="copy" aria-live="polite" aria-atomic="true">
-              <h1 tabindex="-1" #heroTitle>{{ slide.event.title }}</h1>
+              <h1 class="poster-title" tabindex="-1" #heroTitle>{{ slide.event.title }}</h1>
               <p>
-                {{ slide.venue.city }} · {{ slide.venue.name }}
-                <time class="whitespace-nowrap" [attr.datetime]="slide.event.startsAt"
-                  >· {{ slide.time }}</time
+                <span
+                  ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" /></svg
+                  >{{ slide.venue.name }} · {{ slide.venue.city }}</span
                 >
+                <time [attr.datetime]="slide.event.startsAt">{{ slide.time }}</time>
               </p>
             </div>
           </div>
-          <div class="booking">
+          <div class="booking tear">
             @if (slide.price) {
-              <div class="text-xs">
-                Desde <strong class="numeric text-base">{{ slide.price }}</strong>
-                <span class="block text-muted">Servicio incluido</span>
+              <div class="price">
+                Desde <strong class="numeric">{{ slide.price }}</strong>
+                <span class="block">Servicio incluido</span>
               </div>
             }
             <a appPrepareEvent class="btn btn-primary" [routerLink]="['/events', slide.event.slug]">
@@ -81,7 +83,7 @@
                     <img
                       [appEventCover]="url"
                       coverSize="thumbnail"
-                      sizes="(max-width: 768px) 60px, 90px"
+                      [sizes]="sizes.featured"
                       width="90"
                       height="90"
                       loading="lazy"
@@ -93,10 +95,14 @@
                     <b>{{ poster.event.title }}</b>
                     <span class="text-muted">{{ poster.date }} · {{ poster.venue.city }}</span>
                     @if (poster.price) {
-                      <span class="numeric font-semibold">Desde {{ poster.price }}</span>
+                      <span class="numeric"
+                        >Desde <strong>{{ poster.price }}</strong></span
+                      >
                     }
                   </span>
-                  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M5 19 19 5M6 5h13v13" />
+                  </svg>
                 </button>
               }
             </div>
@@ -119,7 +125,7 @@
       } @else {
         <h2 id="explore" class="section-title">{{ labels.explore }}</h2>
       }
-      <div class="categories" role="group" aria-label="Categorías">
+      <div class="filter-strip scrollable" role="group" aria-label="Categorías">
         <button
           type="button"
           [attr.aria-pressed]="selected() === 'all'"

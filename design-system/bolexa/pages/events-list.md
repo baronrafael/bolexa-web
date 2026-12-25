@@ -1,6 +1,6 @@
 # Portada y catálogo de eventos
 
-La portada presenta un destacado y hasta dos alternativas. Las preferencias de ciudad e intereses ajustan el orden. Al elegir una alternativa, el destacado recibe el foco. En escritorio también hay flechas y un indicador de posición. El carrusel permanece quieto hasta que la persona lo activa.
+La portada presenta el evento destacado como una entrada con foto, fecha y título sobre la imagen. El precio con servicio y el acceso al evento quedan separados por una línea perforada. En móvil se muestran hasta dos alternativas en paralelo bajo el destacado. Si falta espacio al ampliar el texto, se apilan. Las preferencias de ciudad e intereses ajustan el orden. Al elegir una alternativa, el destacado recibe el foco. En escritorio también hay flechas y un indicador de posición. El carrusel permanece quieto hasta que la persona lo activa.
 
 La búsqueda, la ciudad y las categorías sustituyen los destacados por hasta seis resultados. Enter abre el catálogo con esos criterios. Las tarjetas llevan los filtros al detalle para restaurarlos con «Volver a eventos». La publicación para organizadores se ofrece en `/sell`.
 

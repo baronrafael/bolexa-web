@@ -77,14 +77,16 @@ nav svg {
   .dock-nav a[aria-current]::before {
     content: '';
     position: absolute;
-    top: 0;
-    width: 2.25rem;
-    height: 3px;
-    background: var(--color-primary);
-    border-radius: 0 0 4px 4px;
+    top: 0.46rem;
+    width: 3rem;
+    height: 1.9rem;
+    border-radius: 1rem;
+    background: var(--surface-selected);
   }
   .dock-nav a[aria-current] svg {
+    position: relative;
     stroke-width: 2.15;
+    fill: color-mix(in srgb, var(--color-primary) 25%, transparent);
   }
 }
 .wallet-link .short-name {

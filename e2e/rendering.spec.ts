@@ -9,11 +9,10 @@ test.beforeEach(async ({ page }) => {
 test('a small thumbnail and the main poster load before distant cards', async ({ page }) => {
   await page.goto('/');
   const hero = page.locator('.spotlight .cover');
-  const width = (image: HTMLImageElement) =>
-    Number(new URL(image.currentSrc).searchParams.get('w'));
+  const width = (image: HTMLImageElement) => Number(/-(\d+)\.avif$/.exec(image.currentSrc)?.[1]);
   await expect(hero).toBeVisible();
   await hero.evaluate((img: HTMLImageElement) => img.decode());
-  const preload = page.locator('link[rel="preload"][as="image"]');
+  const preload = page.locator('link[rel="preload"][as="image"][fetchpriority="high"]');
   await expect(preload).toHaveAttribute('imagesrcset', (await hero.getAttribute('srcset'))!);
   await expect(preload).toHaveAttribute('imagesizes', (await hero.getAttribute('sizes'))!);
   expect(await hero.evaluate(width)).toBeGreaterThanOrEqual(384);
@@ -44,19 +43,51 @@ test('the initial header persists while the application loads and gives way to t
   });
   const opening = page.goto('/events/noches-de-stand-up', { waitUntil: 'commit' });
   await opening;
-  const startup = page.locator('app-root > [role=status]');
+  const startup = page.locator('.startup[role=status]');
   try {
     await expect(startup).toBeVisible();
     await expect(startup).toContainText('Bolexa');
+    await expect(startup.locator('.brand-link')).toHaveCSS('color', 'rgb(248, 250, 252)');
+    await expect(startup).toHaveCSS('background-color', 'rgb(5, 7, 13)');
   } finally {
     resume();
   }
   const poster = page.locator('app-event-detail header.poster img');
   await expect(poster).toBeVisible();
-  await expect(startup).toHaveCount(0);
-  const preload = page.locator('link[rel="preload"][as="image"]');
+  await expect(startup).toBeHidden();
+  const preload = page.locator('link[rel="preload"][as="image"][fetchpriority="high"]');
   await expect(preload).toHaveAttribute('imagesrcset', (await poster.getAttribute('srcset'))!);
   await expect(preload).toHaveAttribute('imagesizes', (await poster.getAttribute('sizes'))!);
+});
+
+test('the mobile billboard uses local fonts and photos from the first view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const external: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'images.unsplash.com') external.push(request.url());
+  });
+  await page.goto('/');
+  const poster = page.locator('.spotlight .poster-title');
+  await expect(poster).toHaveCSS('font-family', /^Anton/);
+  await expect(page.locator('.startup')).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('font-family', /^Outfit/);
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter((face) => face.status === 'loaded')
+      .map((face) => face.family);
+  });
+  expect(fonts).toEqual(expect.arrayContaining(['Anton', 'Outfit']));
+  const photos = page.locator('.billboard img:visible');
+  await expect(photos).toHaveCount(3);
+  for (const img of await photos.all()) {
+    const source = await img.evaluate(async (el: HTMLImageElement) => {
+      await el.decode();
+      return new URL(el.currentSrc).pathname;
+    });
+    expect(source).toMatch(/^\/covers\/.+\.avif$/);
+  }
+  expect(external).toEqual([]);
 });
 
 test('page motion follows navigation, keeps focus and respects reduced motion', async ({

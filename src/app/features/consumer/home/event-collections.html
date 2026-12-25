@@ -22,18 +22,13 @@
         }
       </select>
     </div>
-    <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Mis intereses">
+    <div class="filter-strip" role="group" aria-label="Mis intereses">
       @for (category of categories; track category) {
         <button
           type="button"
-          class="rounded-full px-4 border border-line"
-          [class.bg-base-300]="preferences.interests().has(category)"
           [attr.aria-pressed]="preferences.interests().has(category)"
           (click)="toggle(category)"
         >
-          @if (preferences.interests().has(category)) {
-            <span aria-hidden="true">✓ </span>
-          }
           {{ labels[category] }}
         </button>
       }

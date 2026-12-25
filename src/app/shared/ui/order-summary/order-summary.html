@@ -46,9 +46,11 @@
       </span>
       <span>{{ formatMoney(totals().fees) }}</span>
     </div>
-    <div class="grand-total flex flex-wrap gap-x-3 justify-between text-xl font-extrabold">
+    <div
+      class="grand-total flex flex-wrap gap-x-3 items-baseline justify-between text-xl font-bold"
+    >
       <span>{{ labels.total }}</span>
-      <span>{{ formatMoney(totals().total) }}</span>
+      <strong class="text-2xl tracking-tight">{{ formatMoney(totals().total) }}</strong>
     </div>
   </div>
 </section>

@@ -11,7 +11,9 @@ Comprador, organizador y control de acceso comparten los estilos de [src/styles.
 
 ## Identidad y color
 
-El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-link` junto al nombre visible. Inter variable se sirve localmente con el subconjunto latino.
+El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-link` junto al nombre visible. La cabecera de carga y la aplicación comparten el mismo símbolo. La compilación incrusta la marca en el HTML para hacerla visible desde el primer fotograma.
+
+Usa Outfit variable para navegación, precios, controles y lectura. Reserva `poster-title` (Anton en mayúsculas) para el nombre del evento sobre la foto de portada y de detalle. Las dos familias se sirven en WOFF2 latino desde el mismo origen con `font-display: optional` para evitar que cambie la composición si la fuente tarda.
 
 | Uso                                     | Token                        | Color                     |
 | --------------------------------------- | ---------------------------- | ------------------------- |
@@ -25,7 +27,7 @@ El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-l
 
 Usa las clases semánticas de Tailwind como `text-muted` o `border-line`. En SCSS, las variables correspondientes son `var(--color-muted)` y `var(--color-line)`. Para las selecciones usa `var(--surface-selected)`. Usa el color de contenido del tema para el texto de cada botón sólido. Acompaña el color de un estado con una etiqueta explícita.
 
-El azul identifica la acción principal. Reserva el violeta y el cian para diferenciar información secundaria. Deja visibles los colores de la foto y oscurece la zona bajo el texto para que se pueda leer. En la portada, el catálogo, la agenda del organizador y el escáner, [app-ticket-date](../../src/app/shared/ui/ticket-date.ts) presenta el día y el mes en una entrada inclinada, con la fecha completa accesible. Usa `ticket-edge` para separar los importes o el QR del resto de la entrada.
+El azul identifica la acción principal. Reserva el violeta y el cian para diferenciar información secundaria. Deja visibles los colores de la foto y oscurece la zona bajo el texto para que se pueda leer. En la portada, el catálogo, la agenda del organizador y el escáner, [app-ticket-date](../../src/app/shared/ui/ticket-date.ts) presenta el día y el mes en una entrada inclinada, con la fecha completa accesible. Usa `tear` en una separación de borde a borde con dos muescas dentro de un panel con recorte. Usa `ticket-edge` cuando solo haga falta la línea discontinua.
 
 ## Jerarquía y composición
 

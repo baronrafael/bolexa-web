@@ -6,25 +6,159 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#05070D" />
-    <link rel="preconnect" href="https://images.unsplash.com" />
     <link
       rel="preload"
-      href="/fonts/inter-latin-wght-normal.woff2"
+      href="/fonts/outfit-latin-wght-normal.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
+    <script>
+      if (/^\/(?:events\/[^/]+\/?|)$/.test(location.pathname)) {
+        const type = document.createElement('link');
+        type.rel = 'preload';
+        type.href = '/fonts/anton-latin-400-normal.woff2';
+        type.as = 'font';
+        type.type = 'font/woff2';
+        type.crossOrigin = 'anonymous';
+        document.head.append(type);
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="bolexa.svg" />
+    <style>
+      html {
+        background: #05070d;
+        color: #f8fafc;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+      }
+      app-root:has(router-outlet + *):not(:has(app-home > main[aria-busy='true'])) + .startup {
+        display: none;
+      }
+      .startup {
+        background: #05070d;
+        z-index: 35;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        max-width: 80rem;
+        margin: auto;
+        padding-inline: var(--page-gutter, 1rem);
+      }
+      .startup header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 3.3rem;
+      }
+      .startup .rail {
+        height: calc(3rem + 2px);
+        margin: 0.5rem 0 0.9rem;
+        border-radius: 1rem;
+        background: #0e1624;
+      }
+      .startup .pass {
+        border-radius: 1rem;
+        overflow: hidden;
+        background: #111a2b;
+      }
+      .startup .art {
+        height: clamp(15rem, 67vw, 24rem);
+        background: #10192a;
+      }
+      .startup .stub {
+        height: 5rem;
+        border-top: 1px dashed #384761;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem;
+      }
+      .startup .stub::before,
+      .startup .stub::after,
+      .startup .row::before {
+        content: '';
+        display: block;
+        width: 35%;
+        background: #19253a;
+        height: 1.15rem;
+        border-radius: 0.55rem;
+      }
+      .startup .stub::after {
+        height: 2.75rem;
+        border-radius: 0.8rem;
+      }
+      .startup .row {
+        display: inline-grid;
+        width: 48%;
+        gap: 0.6rem;
+        align-items: center;
+        margin-top: 4.15rem;
+      }
+      .startup .row + .row {
+        margin-left: 2%;
+      }
+      .startup .row::before {
+        height: 5.5rem;
+        width: 100%;
+      }
+      .startup .row::after {
+        content: '';
+        width: 37%;
+        height: 1rem;
+        background: #111a2b;
+        border-radius: 0.45rem;
+      }
+      @media (max-width: 21.99rem) {
+        .startup .rail {
+          height: calc(6rem + 3px);
+        }
+      }
+      @media (min-width: 40rem) {
+        .startup .rail {
+          margin-top: 1.25rem;
+        }
+      }
+      @media (min-width: 53rem) {
+        .startup .pass {
+          width: 64%;
+          float: left;
+          margin-right: 3%;
+        }
+        .startup .art {
+          height: clamp(18rem, 26vw, 24rem);
+        }
+        .startup .row {
+          width: 30%;
+        }
+        .startup .row + .row {
+          margin-left: 0;
+        }
+      }
+      @media (min-width: 64rem) {
+        .startup header {
+          height: 4.8rem;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root>
-      <div
-        class="shell-header mx-auto w-full max-w-7xl border-b border-line px-4 sm:px-8 max-[360px]:px-2"
-        role="status"
-      >
-        <span class="brand-link my-1 lg:my-4">Bolexa</span>
-        <span class="text-sm text-muted">Cargando…</span>
+    <app-root></app-root>
+    <div class="startup" role="status">
+      <header>
+        <span class="brand-link">Bolexa</span><span class="text-sm text-muted">Cargando…</span>
+      </header>
+      <div aria-hidden="true">
+        <div class="rail"></div>
+        <div class="pass">
+          <div class="art poster-art"></div>
+          <div class="stub"></div>
+        </div>
+        <div class="row"></div>
+        <div class="row"></div>
       </div>
-    </app-root>
+    </div>
   </body>
 </html>

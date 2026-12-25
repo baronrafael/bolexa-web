@@ -12,7 +12,7 @@ nav a {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--color-muted);
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
 }
 nav a[aria-current] {
   color: var(--color-link);
@@ -39,7 +39,6 @@ header {
   grid-template-columns: auto 1fr;
   padding: 0;
   gap: 1.6rem;
-  border-bottom: 1px dashed var(--color-line);
 }
 .wallet-cover {
   width: 10rem;
@@ -97,9 +96,7 @@ nav a:hover {
     width: 5.5rem;
     min-height: 6rem;
   }
-  nav {
-    margin: 0.45rem 0 1rem;
-  }
+
   header .event-info,
   .entry,
   .purchase {
@@ -125,26 +122,38 @@ nav a:hover {
     text-align: right;
   }
   nav {
-    justify-content: space-between;
-    gap: 0.35rem;
+    margin: 0.8rem 0 1rem;
+    gap: 0.1rem;
+    padding: 0.2rem;
+    background: var(--color-base-200);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-box);
   }
   nav a {
-    font-size: 0.84rem;
-    gap: 0.25rem;
+    flex: 1;
+    border: 0;
+    justify-content: center;
+    min-height: var(--target);
+    border-radius: var(--radius-field);
+    font-size: 0.875rem;
+    padding: 0.25rem 0;
+    gap: 0.3rem;
+  }
+  nav a[aria-current] {
+    background: var(--surface-selected);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
   }
   nav span {
-    padding: 0.1rem 0.27rem;
+    padding: 0;
+    background: none;
+    border: 0;
   }
 }
 @container viewport (width < 23rem) {
   nav a {
     font-size: 0.78rem;
   }
-  nav span {
-    background: none;
-    border: 0;
-    padding: 0;
-  }
+
   .entry app-status-badge {
     grid-column: 2/-1;
   }
@@ -162,9 +171,31 @@ nav a:hover {
   padding-inline: 1rem;
   font-weight: 750;
 }
-@media (max-width: 40rem) {
-  .priority .open-qr {
-    grid-column: 1/-1;
+@container viewport (20rem <= width <= 40rem) {
+  .entry {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.45rem 0.65rem;
+    padding: 0.9rem;
+  }
+  .ordinal {
+    grid-row: 1/3;
+  }
+  .entry app-status-badge {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .entry .action {
+    grid-column: 3;
+    grid-row: 1/3;
+    min-height: var(--target);
+    justify-content: center;
+    padding-inline: 0.65rem;
+    border-radius: var(--radius-field);
+    font-size: 0.875rem;
+  }
+  .action:not(.open-qr) {
+    background: var(--surface-selected);
   }
 }
 
@@ -175,7 +206,7 @@ nav a:hover {
   }
   nav a {
     justify-content: space-between;
-    padding-block: 0.5rem;
+    padding: 0.5rem;
   }
   .wallet-cover,
   .ordinal {

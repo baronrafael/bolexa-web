@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { demoCovers } from '../../data-access/mock/demo-covers';
 import { coverImage, EventCover } from './event-cover';
 
 const photo = 'https://images.unsplash.com/photo-123?fit=crop&w=2000';
@@ -23,6 +24,17 @@ describe('Responsive event covers', () => {
     expect(candidate('poster')).toBe(candidate('hero'));
     expect(candidate('card')).toBe(candidate('hero'));
     expect(coverImage(photo, 'thumbnail').srcset).not.toContain('768w');
+  });
+
+  it('uses the same local photo for saved demo URLs and preserves other variants', () => {
+    for (const url of Object.values(demoCovers)) {
+      const image = coverImage(url, 'poster');
+      expect(image.src).toMatch(/^\/covers\/.+-384\.avif$/);
+      expect(image.srcset).toEqual(coverImage(url, 'hero').srcset);
+      expect(coverImage(url, 'thumbnail').srcset).not.toContain('768w');
+      const signed = url + (url.includes('?') ? '&' : '?') + 'sig=abc';
+      expect(coverImage(signed, 'hero')).toEqual({ src: signed, srcset: null });
+    }
   });
 
   it('removes failed candidates and recovers when the event changes', () => {

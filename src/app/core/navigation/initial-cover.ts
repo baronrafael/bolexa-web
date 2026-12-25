@@ -28,7 +28,7 @@ export function prepareInitialCover() {
       );
   const kind = slug ? 'poster' : 'hero';
   const { srcset } = coverImage(event?.coverImageUrl, kind);
-  if (!srcset) return;
+  if (!srcset || document.querySelector('link[data-first-cover]')) return;
   const link = document.createElement('link');
   link.rel = 'preload';
   link.as = 'image';

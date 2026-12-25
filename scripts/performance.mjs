@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
-// Use a fixed image for repeatable CPU comparisons or measure actual CDN delivery.
+// Use a fixed image for repeatable CPU comparisons or measure the original event photos.
 const args = process.argv.slice(2);
 const realImages = args.includes('--real-images');
 const check = args.includes('--check');
@@ -20,6 +20,7 @@ const mime = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
   css: 'text/css',
+  avif: 'image/avif',
   svg: 'image/svg+xml',
   woff2: 'font/woff2',
 };
@@ -60,7 +61,7 @@ async function mobilePage(browser) {
     uploadThroughput: 125000,
   });
   if (!realImages) {
-    await page.route('https://images.unsplash.com/**', (route) =>
+    await page.route(/\/covers\/[^/]+\.avif$|^https:\/\/images\.unsplash\.com\//, (route) =>
       route.fulfill({ path: join(root, 'event-cover.svg') }),
     );
   }
@@ -73,7 +74,11 @@ async function measure(browser, path, selector) {
     const photos = [];
     if (realImages) {
       page.on('response', (response) => {
-        if (response.url().startsWith('https://images.unsplash.com/')) photos.push(response);
+        if (
+          response.url().startsWith('https://images.unsplash.com/') ||
+          new URL(response.url()).pathname.startsWith('/covers/')
+        )
+          photos.push(response);
       });
     }
     await page.addInitScript(() => {
@@ -109,7 +114,11 @@ async function measure(browser, path, selector) {
       if (
         !photos.length ||
         photos.some((photo) => !photo.ok()) ||
-        !(await first.evaluate((img) => img.currentSrc.startsWith('https://images.unsplash.com/')))
+        !(await first.evaluate(
+          (img) =>
+            img.currentSrc.startsWith('https://images.unsplash.com/') ||
+            new URL(img.currentSrc).pathname.startsWith('/covers/'),
+        ))
       ) {
         throw new Error('No se pudo medir la portada original de ' + path);
       }

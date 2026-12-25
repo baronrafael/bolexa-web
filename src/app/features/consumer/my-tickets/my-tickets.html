@@ -58,7 +58,7 @@
       <div class="grid gap-6">
         @for (group of groups(); track group.id) {
           <article class="panel overflow-hidden" [class.priority]="group.priority">
-            <header>
+            <header class="bg-base-300">
               @if (group.detail?.event?.coverImageUrl; as url) {
                 <div class="wallet-cover">
                   <img
@@ -91,6 +91,7 @@
             @for (row of group.rows; track row.ticket.id) {
               <a
                 class="entry"
+                [class.tear]="$first"
                 [routerLink]="['/my-tickets', row.ticket.id]"
                 [queryParams]="{ vista: tab() === 'historial' ? 'historial' : null }"
               >

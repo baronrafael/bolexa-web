@@ -28,8 +28,23 @@
                 "input": "public"
               },
               {
-                "glob": "inter-latin-wght-normal.woff2",
-                "input": "node_modules/@fontsource-variable/inter/files",
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource-variable/outfit",
+                "output": "fonts/outfit"
+              },
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource/anton",
+                "output": "fonts/anton"
+              },
+              {
+                "glob": "outfit-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/outfit/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "anton-latin-400-normal.woff2",
+                "input": "node_modules/@fontsource/anton/files",
                 "output": "fonts"
               }
             ],
@@ -38,6 +53,7 @@
           },
           "configurations": {
             "production": {
+              "optimization": { "styles": { "inlineCritical": false } },
               "budgets": [
                 {
                   "type": "initial",

@@ -9,7 +9,7 @@ section {
   column-gap: 1.5rem;
   margin-bottom: 0.75rem;
 }
-button {
+.choices button {
   min-height: var(--target);
   color: var(--color-muted);
   font-size: 0.9375rem;
@@ -17,11 +17,11 @@ button {
   cursor: pointer;
   border-bottom: 2px solid transparent;
 }
-button:hover,
+.choices button:hover,
 a:hover strong {
   color: var(--color-link);
 }
-button[aria-pressed='true'] {
+.choices button[aria-pressed='true'] {
   color: var(--color-base-content);
   border-color: var(--color-primary);
 }

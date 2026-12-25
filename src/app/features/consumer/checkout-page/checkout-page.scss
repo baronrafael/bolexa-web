@@ -2,6 +2,7 @@
   margin-top: 1.25rem;
 }
 .booking {
+  background: var(--color-base-300);
   padding-bottom: 0.5rem;
 }
 .booking:has(details[open]) {
@@ -33,6 +34,15 @@ details[open] summary svg {
     top: 1.25rem;
   }
 }
+@media (width >= 64rem) {
+  aside.tear {
+    border-top: 1px solid var(--color-line);
+  }
+  aside.tear::before,
+  aside.tear::after {
+    display: none;
+  }
+}
 @media (width < 64rem) {
   @container viewport (width >= 20rem) {
     form {
@@ -46,7 +56,7 @@ details[open] summary svg {
       border-radius: 0 0 var(--radius-box) var(--radius-box);
       padding-top: 0;
       border-top-style: dashed;
-      border-top-color: var(--color-line-strong);
+      border-top-color: var(--color-control);
     }
     aside h2 {
       display: none;
