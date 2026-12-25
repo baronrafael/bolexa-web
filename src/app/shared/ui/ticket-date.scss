@@ -1,0 +1,39 @@
+:host {
+  display: inline-block;
+  flex: none;
+  transform: rotate(-8deg);
+}
+time {
+  display: grid;
+  text-align: center;
+  width: 3.15rem;
+  padding: 0.32rem 0.4rem 0.37rem;
+  font-weight: 800;
+  font-size: 0.7rem;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+  border-radius: 0.45rem;
+  mask:
+    radial-gradient(circle at 0 2.1rem, transparent 0.18rem, black 0.21rem) left/51% 100% no-repeat,
+    radial-gradient(circle at 100% 2.1rem, transparent 0.18rem, black 0.21rem) right/51% 100%
+      no-repeat;
+}
+b {
+  font-size: 1.45rem;
+  line-height: 1.78rem;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+span {
+  border-top: 1px dashed var(--color-control);
+  padding-top: 0.26rem;
+}
+@media (forced-colors: active) {
+  time {
+    outline: 2px solid CanvasText;
+    mask: none;
+  }
+}

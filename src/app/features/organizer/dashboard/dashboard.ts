@@ -1,4 +1,4 @@
-import { EventCover } from '../../../shared/ui/event-cover';
+import { TicketDate } from '../../../shared/ui/ticket-date';
 import { periods, parsePeriod, Period, salesBreakdown } from '../sales-window';
 import {
   ChangeDetectionStrategy,
@@ -21,7 +21,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [EventCover, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
+  imports: [TicketDate, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +66,9 @@ export class Dashboard {
     });
   }
 
+  protected eventTime(value: string) {
+    return formatDateEsVe(value, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  }
   protected formatDate(value: string): string {
     return formatDateEsVe(value, {
       dateStyle: 'medium',

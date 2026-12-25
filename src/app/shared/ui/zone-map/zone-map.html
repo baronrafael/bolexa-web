@@ -5,7 +5,7 @@
   <p class="mt-1 text-sm text-muted">
     {{
       preview()
-        ? 'Así se verán las zonas, los precios y los cupos disponibles.'
+        ? 'Los precios que verá el comprador incluyen el servicio.'
         : numbered()
           ? 'Toca una zona para elegir butacas o sumar una entrada sin numerar.'
           : 'Toca una zona para añadir una entrada.'
@@ -39,7 +39,9 @@
               >
             }
           </span>
-          <span class="stock">{{ zone.price }} · {{ zone.stock }}</span>
+          <span class="stock"
+            >{{ zone.price }}<span [class.sr-only]="!zone.disabled"> · {{ zone.stock }}</span></span
+          >
           @if (!preview() && !zone.disabled) {
             <span class="sr-only">{{ zone.numbered ? 'Ver butacas' : 'Añadir una entrada' }}</span>
             <span class="action">
@@ -61,6 +63,6 @@
         }
       </div>
     }
-    <span class="text-xs text-muted">Plano orientativo</span>
+    <span class="text-xs text-muted">Plano orientativo · Servicio incluido</span>
   </div>
 </section>

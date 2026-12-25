@@ -58,6 +58,25 @@ describe('My tickets', () => {
     expect(page.querySelectorAll('a[href^="/my-tickets/"]')).toHaveLength(2);
     expect(page.textContent).not.toContain('BLX-');
   });
+  it('prioritizes valid admission on the Caracas event day and keeps listed passes out of QR actions', async () => {
+    const db = TestBed.inject(MockDatabase);
+    const now = Date.now();
+    db.update((state) => {
+      const event = state.events.find((e) => e.id === state.tickets[0].eventId)!;
+      event.startsAt = new Date(now).toISOString();
+      event.endsAt = new Date(now + 3600000).toISOString();
+      const listed = state.tickets[1];
+      listed.listing = { id: 'example', sellerId: listed.userId, price: 35, currency: 'USD' };
+    });
+    const harness = await open('/my-tickets');
+    const page = harness.routeNativeElement!;
+    const next = page.querySelector('article.priority');
+    expect(next?.textContent).toContain('Hoy');
+    expect(next?.querySelectorAll('.open-qr')).toHaveLength(1);
+    expect(next?.querySelector('a[href$="/ticket-1001"]')?.textContent).toContain('Ver QR');
+    expect(next?.querySelector('a[href$="/ticket-1002"]')?.textContent).toContain('En reventa');
+    expect(next?.querySelector('a[href$="/ticket-1002"]')?.textContent).not.toContain('Ver QR');
+  });
   it('changes the QR when navigating between passes and hides it after use', async () => {
     const harness = await open('/my-tickets/ticket-1001');
     const qr = () => harness.routeNativeElement!.querySelector<HTMLImageElement>('button img')?.src;

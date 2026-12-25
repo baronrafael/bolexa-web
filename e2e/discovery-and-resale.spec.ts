@@ -4,6 +4,40 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
 });
 
+test('featured alternatives fit above the dock and the quoted price carries through to checkout', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Eventos destacados' });
+  const heading = hero.getByRole('heading', { level: 1 });
+  const choices = page.getByRole('group', { name: 'Elegir evento destacado' }).getByRole('button');
+  await expect(choices).toHaveCount(2);
+  await page.evaluate(() => document.fonts.ready);
+  const alternate = choices.first();
+  await expect(alternate).toBeInViewport({ ratio: 1 });
+  expect(
+    await alternate.evaluate((row) => {
+      const box = row.getBoundingClientRect();
+      return row.contains(document.elementFromPoint(box.x + box.width / 2, box.bottom - 2));
+    }),
+  ).toBe(true);
+  await alternate.press('Enter');
+  await expect(heading).toHaveText('Lecheria 10K');
+  await expect(heading).toBeFocused();
+  await choices.filter({ hasText: 'Caracas Music Fest' }).click();
+  await expect(heading).toHaveText('Caracas Music Fest');
+  await expect(hero).toContainText('Servicio incluido');
+  await expect(hero).toContainText('37,80');
+  await hero.getByRole('link', { name: /Ver entradas/ }).click();
+  const general = page
+    .getByRole('region', { name: 'Elige tu zona' })
+    .getByRole('button', { name: /General.*Añadir/ });
+  await expect(general).toContainText('37,80');
+  await general.click();
+  await page.getByRole('link', { name: 'Continuar' }).click();
+  await expect(page.locator('app-order-summary .grand-total')).toContainText('37,80');
+});
+
 test('personalized discovery, keyboard suggestions and catalog return path', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Personalizar portada').click();
@@ -46,7 +80,7 @@ test('combined filters apply to the same tier and survive suggestion navigation'
   await limit.selectOption('40');
   const card = page.locator('app-event-card');
   await expect(card).toHaveCount(1);
-  await expect(card).toContainText('26,00');
+  await expect(card).toContainText('28,08');
   const search = page.getByRole('combobox', { name: 'Buscar evento o lugar' });
   await search.fill('stand');
   const option = page.getByRole('listbox').getByRole('option');
@@ -60,7 +94,7 @@ test('combined filters apply to the same tier and survive suggestion navigation'
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Quitar filtro Butacas numeradas' }).click();
     await expect(page).not.toHaveURL(/seated=1/);
-    await expect(card).toContainText('18,00');
+    await expect(card).toContainText('19,44');
   }
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   await expect(page).toHaveURL(/\/events$/);

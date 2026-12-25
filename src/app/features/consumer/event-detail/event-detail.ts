@@ -1,4 +1,5 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
+import { TicketDate } from '../../../shared/ui/ticket-date';
 import { coverSizes, EventCover } from '../../../shared/ui/event-cover';
 import { RelatedEvents } from './related-events';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
@@ -30,7 +31,11 @@ import { appLabels } from '../../../core/content/app-labels';
 import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import { EventDetail as EventDetailModel } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import {
+  formatDateEsVe,
+  formatMoneyEsVe,
+  formatTicketPrice,
+} from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
@@ -40,6 +45,7 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
   providers: [SeatHoldService],
   imports: [
     EventCover,
+    TicketDate,
     RelatedEvents,
     HoldStatus,
     TicketOptions,
@@ -171,6 +177,7 @@ export class EventDetail {
   protected toggleBreakdown() {
     this.showingBreakdown.update((open) => !open);
   }
+  protected readonly ticketPrice = formatTicketPrice;
   protected readonly formatMoney = formatMoneyEsVe;
 
   protected retryLoad(): void {

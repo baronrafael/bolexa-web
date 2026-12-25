@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { appLabels } from '../../../core/content/app-labels';
 import { TicketType } from '../../../data-access/models';
-import { formatMoneyEsVe } from '../../formatting/formatters';
+import { formatTicketPrice } from '../../formatting/formatters';
 
 @Component({
   selector: 'app-ticket-type-selector',
@@ -29,7 +29,7 @@ export class TicketTypeSelector {
   protected readonly availableTickets = computed(() => this.stock().limit);
   protected readonly unavailable = computed(() => !this.availableTickets());
   protected readonly availability = computed(() => this.stock().label);
-  protected readonly formatMoney = formatMoneyEsVe;
+  protected readonly ticketPrice = formatTicketPrice;
 
   protected decrement(): void {
     this.quantityChange.emit(Math.max(this.quantity() - 1, 0));

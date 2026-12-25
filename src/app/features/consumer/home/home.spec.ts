@@ -115,7 +115,8 @@ describe('Event discovery', () => {
     ];
     expect(filterTicketTypes(types, 20, true)).toEqual([]);
     expect(filterTicketTypes(types, 20, false)).toEqual([general]);
-    expect(filterTicketTypes(types, 26, true)).toEqual([platea]);
+    expect(filterTicketTypes(types, 26, true)).toEqual([]);
+    expect(filterTicketTypes(types, 28.08, true)).toEqual([platea]);
   });
   it('excludes the current event and unavailable matches from similar events', () => {
     const current = details[0];
@@ -162,10 +163,19 @@ describe('Event discovery', () => {
       ticketTypes: [{ ...details[0].ticketTypes[0], price, currency }],
     });
     const groups = buildCollections(
-      [withPrice(20, 'USD'), withPrice(1, 'VES'), withPrice(21, 'USD'), withPrice(12, 'USD')],
+      [
+        withPrice(20, 'USD'),
+        withPrice(18.53, 'USD'),
+        withPrice(18.52, 'USD'),
+        withPrice(1, 'VES'),
+        withPrice(21, 'USD'),
+        withPrice(12, 'USD'),
+      ],
       new Set(),
     );
-    expect(groups.find((g) => g.id === 'budget')?.items.map((i) => i.type.price)).toEqual([12, 20]);
+    expect(groups.find((g) => g.id === 'budget')?.items.map((i) => i.type.price)).toEqual([
+      12, 18.52,
+    ]);
   });
   it('explains related events and restores the ranking after removing the last favorite', async () => {
     localStorage.clear();

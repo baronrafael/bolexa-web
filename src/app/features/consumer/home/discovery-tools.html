@@ -1,43 +1,24 @@
-<div class="discovery-head">
-  <h2 id="explore" class="text-3xl font-extrabold tracking-tight sm:text-4xl">
-    {{ labels.explore }}
-  </h2>
-  <form role="search" class="tools" (submit)="$event.preventDefault(); browse.emit()">
-    <app-search-input
-      [id]="'home-search'"
-      [suggestions]="suggestions()"
-      (picked)="picked.emit($event)"
-      label="Buscar por evento, lugar u organizador"
-      [placeholder]="labels.search"
-      [value]="query()"
-      (queryChange)="query.set($event)"
-    />
-    <label class="location"
-      ><svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-        <circle cx="12" cy="10" r="2.8" />
-      </svg>
-      <select class="select" aria-label="Ciudad" #citySelect (change)="city.set(citySelect.value)">
-        <option value="" [selected]="!city()">Cualquier ciudad</option>
-        @for (name of cities(); track name) {
-          <option [value]="name" [selected]="city() === name">{{ name }}</option>
-        }
-      </select>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-    ></label>
-  </form>
-</div>
-<div class="categories" role="group" aria-label="Categorías">
-  <button type="button" [attr.aria-pressed]="selected() === 'all'" (click)="selected.set('all')">
-    {{ labels.all }}
-  </button>
-  @for (category of options(); track category) {
-    <button
-      type="button"
-      [attr.aria-pressed]="selected() === category"
-      (click)="selected.set(category)"
-    >
-      {{ categories[category] }}
-    </button>
-  }
-</div>
+<form role="search" class="tools" (submit)="$event.preventDefault(); browse.emit()">
+  <app-search-input
+    [id]="'home-search'"
+    [suggestions]="suggestions()"
+    (picked)="picked.emit($event)"
+    label="Buscar por evento, lugar u organizador"
+    placeholder="Buscar"
+    [value]="query()"
+    (queryChange)="query.set($event)"
+  />
+  <label class="location"
+    ><svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.8" />
+    </svg>
+    <select class="select" aria-label="Ciudad" #citySelect (change)="city.set(citySelect.value)">
+      <option value="" [selected]="!city()">Venezuela</option>
+      @for (name of cities(); track name) {
+        <option [value]="name" [selected]="city() === name">{{ name }}</option>
+      }
+    </select>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+  ></label>
+</form>

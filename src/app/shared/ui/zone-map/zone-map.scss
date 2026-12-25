@@ -99,6 +99,21 @@ button:hover:enabled svg {
   color: var(--color-base-100);
   background: var(--ink);
 }
+@container (width < 32rem) {
+  .floor {
+    margin-top: 0.75rem;
+    padding-block: 0.75rem;
+    gap: 0.5rem;
+  }
+  .stage {
+    padding-block: 0.35rem;
+    margin-bottom: 0.15rem;
+  }
+  .area {
+    min-height: 4rem;
+    padding-block: 0.48rem 0.6rem;
+  }
+}
 @container (width < 26rem) {
   .stage + .zone {
     width: 94%;

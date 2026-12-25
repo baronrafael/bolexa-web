@@ -1,3 +1,4 @@
+import { ScanEventHeading } from '../scan-event-heading';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,7 +20,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-event-summary',
-  imports: [EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
+  imports: [ScanEventHeading, EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
   templateUrl: './event-summary.html',
   styleUrl: './event-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

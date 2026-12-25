@@ -41,7 +41,10 @@ test('organizer edits two tiers, reorders zones and publishes the reviewed event
   await form.getByRole('checkbox', { name: 'Plano por zonas' }).check();
   await form.getByRole('button', { name: 'Acercar al escenario Balcón' }).click();
   const prices = page.locator('#preview app-tier-prices p');
-  await expect(prices).toHaveText([/Balcón.*15,25/s, /General.*9,50/s]);
+  await expect(prices).toHaveText([
+    /Balcón.*16,47 con servicio.*15,25/s,
+    /General.*10,26 con servicio.*9,50/s,
+  ]);
   await form.getByRole('button', { name: 'Revisar y publicar' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('app-tier-prices p')).toHaveText([
@@ -52,8 +55,8 @@ test('organizer edits two tiers, reorders zones and publishes the reviewed event
   await expect(page.getByRole('heading', { name: 'Ensayo en Caracas' })).toBeFocused();
   await page.getByRole('link', { name: 'Ver en cartelera' }).click();
   await expect(page.locator('app-ticket-options article')).toHaveText([
-    /Balcón.*15,25/s,
-    /General.*9,50/s,
+    /Balcón.*16,47/s,
+    /General.*10,26/s,
   ]);
   await expect(page.getByRole('button', { name: /Agregar entrada|Favorito:/ })).toHaveCount(0);
 });

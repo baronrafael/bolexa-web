@@ -14,7 +14,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { EventDetail } from '../../../data-access/models';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { formatDateEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { buildCollections } from './collections';
 
 @Component({
@@ -68,10 +68,7 @@ export class EventCollections {
           city: venue.city,
           cover: event.coverImageUrl,
           date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
-          caption:
-            'reason' in item
-              ? item.reason
-              : 'Desde ' + formatMoneyEsVe(item.type.price, item.type.currency),
+          caption: 'reason' in item ? item.reason : 'Desde ' + formatTicketPrice(item.type),
         };
       }) ?? []
     );

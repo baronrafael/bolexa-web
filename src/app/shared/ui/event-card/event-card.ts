@@ -1,4 +1,5 @@
 import { availableQuantity } from '../../../data-access/event-availability';
+import { TicketDate } from '../ticket-date';
 import { EventCover } from '../event-cover';
 import { PrepareEvent } from '../../../core/navigation/prepare-event';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
@@ -7,11 +8,11 @@ import { Params, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { lowestAvailable } from '../../search/event-discovery';
 import { EventDetail } from '../../../data-access/models';
-import { formatDateEsVe, formatMoneyEsVe } from '../../formatting/formatters';
+import { formatDateEsVe, formatTicketPrice } from '../../formatting/formatters';
 
 @Component({
   selector: 'app-event-card',
-  imports: [EventCover, RouterLink, FavoriteButton, PrepareEvent],
+  imports: [TicketDate, EventCover, RouterLink, FavoriteButton, PrepareEvent],
   templateUrl: './event-card.html',
   styleUrl: './event-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,15 +31,13 @@ export class EventCard {
   protected readonly availableTickets = computed(() => {
     return this.eventDetail().ticketTypes.reduce((sum, type) => sum + availableQuantity(type), 0);
   });
-  protected readonly date = computed(() => {
-    const start = this.eventDetail().event.startsAt;
-    return {
-      day: formatDateEsVe(start, { day: '2-digit' }),
-      month: formatDateEsVe(start, { month: 'short' }).replace('.', ''),
-      time: formatDateEsVe(start, { weekday: 'short', hour: 'numeric', minute: '2-digit' }),
-      full: formatDateEsVe(start),
-    };
-  });
+  protected readonly time = computed(() =>
+    formatDateEsVe(this.eventDetail().event.startsAt, {
+      weekday: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    }),
+  );
   protected readonly paused = computed(() =>
     this.eventDetail().ticketTypes.some(
       (t) => t.status === 'paused' && t.quantitySold < t.quantityTotal,
@@ -48,5 +47,5 @@ export class EventCard {
     () => this.labels.categories[this.eventDetail().event.category],
   );
 
-  protected readonly formatMoney = formatMoneyEsVe;
+  protected readonly ticketPrice = formatTicketPrice;
 }

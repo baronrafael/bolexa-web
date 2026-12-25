@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { organizerLabels } from '../../../../core/content/organizer-labels';
 import { availableQuantity } from '../../../../data-access/event-availability';
 import { type TicketDraft, validPrice } from '../../../../data-access/event-rules';
-import { formatMoneyEsVe } from '../../../../shared/formatting/formatters';
+import { formatMoneyEsVe, formatTicketPrice } from '../../../../shared/formatting/formatters';
 
 @Component({
   selector: 'app-tier-prices',
@@ -16,5 +16,6 @@ export class TierPrices {
   protected readonly statusLabels = organizerLabels.shared.statusBadge.ticketType;
   protected readonly priceValid = validPrice;
   protected readonly money = formatMoneyEsVe;
+  protected readonly ticketPrice = formatTicketPrice;
   protected readonly available = availableQuantity;
 }

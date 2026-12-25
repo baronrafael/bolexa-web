@@ -1,66 +1,77 @@
+.billboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+.skeleton.spotlight {
+  min-height: clamp(19rem, 62vw, 29rem);
+}
 .spotlight {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-box);
+  background: var(--color-base-300);
+}
+.art {
+  flex: 1;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  min-height: clamp(27rem, 36vw, 32rem);
-  border-radius: var(--radius-box);
-  background-color: #0d182c;
+  display: grid;
+  align-items: end;
+  min-height: clamp(14.7rem, 62vw, 22rem);
+  padding: 5rem 1rem 1rem;
 }
 .cover,
-.shade {
+.art:after {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -1;
-}
-.cover {
   object-fit: cover;
-  object-position: center 53%;
   z-index: -2;
 }
-.shade {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(3, 8, 19, 0.98),
-      rgba(4, 10, 22, 0.85) 26%,
-      rgba(3, 9, 21, 0.62) 60%,
-      transparent 90%
-    ),
-    linear-gradient(0deg, rgba(2, 5, 12, 0.8), transparent 55%);
+.art:after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(0deg, #05070df7, #070910bd 36%, #060b1612 72%);
 }
 .copy {
-  padding: clamp(2rem, 4vw, 4rem);
-  width: 61%;
+  color: white;
+  overflow-wrap: anywhere;
   min-width: 0;
 }
-h1 {
-  font-size: clamp(3.3rem, 6.25vw, 5.75rem);
-  font-weight: 825;
+.copy h1 {
+  font-size: clamp(2rem, 10vw, 3.25rem);
+  font-weight: 845;
   letter-spacing: -0.04em;
   line-height: 1.01;
-  margin: 1.15rem 0 1.35rem;
   max-width: 12ch;
-  overflow-wrap: anywhere;
 }
-.meta {
-  display: grid;
-  gap: 0.45rem;
-  font-size: 1rem;
-  color: var(--color-base-content);
-  font-weight: 500;
+.copy h1:focus {
+  outline: none;
 }
-.meta > * {
+.copy p {
+  font-weight: 580;
+  font-size: 0.8125rem;
+  margin-top: 0.65rem;
+}
+.booking {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0.95rem;
   gap: 0.65rem;
 }
+.booking a {
+  font-size: 0.86rem;
+  min-height: 2.875rem;
+  padding-inline: 0.875rem;
+}
 svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.8;
@@ -68,179 +79,202 @@ svg {
   stroke-linejoin: round;
   flex: none;
 }
-.meta svg {
+.posters button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.78rem;
+  padding: 0.7rem 0;
+  width: 100%;
+}
+.posters button[aria-pressed='true'] {
+  display: none;
+}
+.posters {
+  display: grid;
+  gap: 1px;
+}
+.posters button:not([aria-pressed='true']) ~ button {
+  border-top: 1px solid var(--color-line);
+}
+.posters img {
+  width: 3.7rem;
+  height: 3.7rem;
+  object-fit: cover;
+  border-radius: 0.65rem;
+}
+.info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.1rem;
+  font-size: 0.8125rem;
+}
+.info b {
+  font-size: 0.955rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.posters svg {
+  color: var(--color-muted);
+}
+.posters button:hover b {
   color: var(--color-link);
 }
 .controls {
-  position: absolute;
-  top: 1.5rem;
-  right: 2rem;
-  display: flex;
+  display: none;
+  gap: 0.5rem;
   align-items: center;
-  gap: 0.6rem;
-}
-.position {
-  background: #05070dbd;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
-  font-size: 0.825rem;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 1px 4px #000;
+  justify-content: center;
+  color: var(--color-muted);
 }
 .controls button {
+  width: var(--target);
+  height: var(--target);
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
   border-radius: 50%;
-  border: 1px solid #ffffff70;
-  background: #060b18a6;
-  color: white;
+  border: 1px solid var(--color-line-strong);
 }
 .controls button:hover {
-  background: var(--color-base-300);
+  color: var(--color-link);
+  border-color: currentColor;
 }
-@container viewport (max-width: 48rem) {
-  .spotlight {
-    align-items: flex-end;
-    min-height: clamp(22rem, 51svh, 26rem);
-  }
-  .copy {
-    width: 100%;
-    padding: clamp(5rem, 15svh, 9rem) 1rem 1.5rem;
-  }
-  .cover {
-    object-position: 60% center;
-  }
-  .shade {
-    background: linear-gradient(
-      0deg,
-      #040912 3%,
-      rgba(4, 9, 18, 0.86) 38%,
-      rgba(4, 9, 18, 0.78) 63%,
-      transparent 96%
-    );
-  }
-  .controls {
-    top: 0.9rem;
-    right: 1rem;
-    bottom: auto;
-  }
-
-  h1 {
-    font-size: clamp(2.3rem, 10vw, 3.5rem);
-    margin: 0.8rem 0 1rem;
-  }
-  .meta {
-    font-size: 0.875rem;
-  }
+.discovery {
+  margin-top: 1.5rem;
 }
 @media (prefers-reduced-motion: no-preference) {
   .cover {
-    animation: reveal 0.45s var(--ease-interface);
+    animation: reveal 0.35s var(--ease-interface);
   }
   @keyframes reveal {
     from {
-      opacity: 0.45;
+      opacity: 0.6;
       transform: scale(1.025);
     }
   }
 }
-
-.posters {
-  position: absolute;
-  bottom: 2rem;
-  right: 2rem;
-  display: flex;
-  gap: 0.75rem;
-}
-.posters button {
-  width: clamp(5.25rem, 8vw, 6.75rem);
-  aspect-ratio: 1.35;
-  position: relative;
-  isolation: isolate;
-  border-radius: 0.65rem;
-  background: var(--color-base-300) url('/bolexa.svg') center / 2rem no-repeat;
-  border: 1px solid #ffffff5c;
-  display: grid;
-  align-items: end;
-}
-.posters img,
-.posters button::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  object-fit: cover;
-  z-index: -2;
-}
-.posters button::after {
-  content: '';
-  z-index: -1;
-  background: linear-gradient(transparent 18%, #030712eb);
-}
-.posters span {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: left;
-  padding: 0.55rem 0.65rem;
-}
-.posters button[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px var(--color-base-100),
-    0 0 0 4px var(--color-primary);
-}
-.posters button:focus-visible {
-  outline-offset: 6px;
-}
-.posters button:hover {
-  border-color: white;
-}
-.discovery {
-  margin-top: clamp(2rem, 3.5vw, 3.25rem);
-}
-@container viewport (max-width: 62rem) {
-  .posters {
-    gap: 0.55rem;
-    right: 1.4rem;
+@container viewport (width >= 53rem) {
+  .billboard:has(.more) {
+    grid-template-columns: minmax(0, 1.92fr) minmax(18rem, 1fr);
+    gap: clamp(1.5rem, 2.3vw, 2.25rem);
   }
-}
-@container viewport (max-width: 48rem) {
+  .art {
+    min-height: clamp(18rem, 26vw, 24rem);
+    padding: 6rem 2rem 1.5rem;
+  }
+  .copy p {
+    font-size: 1rem;
+  }
+  .copy h1 {
+    font-size: clamp(3rem, 4.75vw, 4.5rem);
+  }
+  .booking {
+    padding: 1.15rem 2rem;
+  }
+  .booking strong {
+    font-size: 1.35rem;
+  }
+  .booking a {
+    font-size: 1rem;
+    padding-inline: 1.35rem;
+  }
+  .more {
+    display: flex;
+    flex-direction: column;
+    padding-block: 0.5rem;
+  }
   .posters {
-    display: none;
+    margin-block: auto;
+  }
+  .posters img {
+    width: clamp(4.25rem, 7vw, 5.65rem);
+    height: clamp(4.25rem, 7vw, 5.65rem);
+  }
+  .posters button {
+    padding-block: 1.25rem;
+  }
+  .info {
+    font-size: 0.9rem;
+    gap: 0.25rem;
+  }
+  .info b {
+    font-size: 1.16rem;
   }
   .controls {
-    gap: 0.5rem;
+    display: flex;
+    justify-content: end;
+  }
+  .discovery {
+    margin-top: 2.5rem;
+  }
+}
+@container viewport (width < 23rem) {
+  .booking {
+    padding: 0.75rem;
+    gap: 0.25rem;
+  }
+  .booking a {
+    padding-inline: 0.7rem;
+    font-size: 0.8rem;
+  }
+  .booking strong {
+    font-size: 0.92rem;
+  }
+  .info {
+    font-size: 0.75rem;
+  }
+  .info b {
+    font-size: 0.9rem;
   }
 }
 @container viewport (width < 20rem) {
-  .controls {
-    right: 0.5rem;
-    top: 0.5rem;
-    gap: 0.25rem;
+  .booking a {
+    width: 100%;
   }
-  .controls button {
-    width: 1.75rem;
-    height: 1.75rem;
+  .posters img,
+  .posters svg {
+    display: none;
   }
-  .position {
-    font-size: 0.75rem;
-    white-space: nowrap;
+  .copy h1 {
+    font-size: 1.5rem;
   }
-  .copy {
-    padding: 3rem 0.5rem 1rem;
+}
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.75rem 0 1.25rem;
+}
+.categories button {
+  border-radius: var(--radius-field);
+  border: 1px solid var(--color-line-strong);
+  padding: 0.55rem 1rem;
+  min-height: var(--target);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-subtle);
+}
+.categories button:not([aria-pressed='true']):hover {
+  border-color: var(--color-primary);
+  color: white;
+}
+.categories [aria-pressed='true'] {
+  color: var(--color-link);
+  background: var(--surface-selected);
+  border-color: var(--color-primary);
+}
+@container viewport (max-width: 48rem) {
+  .categories {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 1rem var(--page-gutter);
   }
-  h1 {
-    font-size: 1.45rem;
-  }
-  .meta {
-    font-size: 0.8125rem;
-  }
-  .meta > * {
-    gap: 0.25rem;
+  .categories button {
+    flex: none;
+    min-height: var(--target);
   }
 }

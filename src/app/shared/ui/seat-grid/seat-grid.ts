@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { TicketDraft } from '../../../data-access/event-rules';
 import { bestBlock, rowName, seatPosition } from '../../../data-access/seating';
-import { formatMoneyEsVe } from '../../formatting/formatters';
+import { formatTicketPrice } from '../../formatting/formatters';
 import { ticketAvailability } from '../ticket-type-selector/availability';
 
 @Component({
@@ -46,7 +46,7 @@ export class SeatGrid {
   }
   readonly preview = input(false);
   readonly changeSeats = output<string[]>();
-  protected readonly money = formatMoneyEsVe;
+  protected readonly ticketPrice = formatTicketPrice;
   protected readonly stock = computed(() => ticketAvailability(this.type(), this.held().length));
   protected readonly width = computed(() => this.type().seatsPerRow ?? 1);
   protected readonly rowCount = computed(() => Math.ceil(this.type().quantityTotal / this.width()));

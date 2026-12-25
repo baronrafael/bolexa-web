@@ -1,9 +1,7 @@
 <article class="tier" [class.chosen]="quantity() > 0" [class.unavailable]="unavailable()">
   <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
     <h3 class="text-lg font-bold">{{ ticketType().name }}</h3>
-    <span class="numeric text-lg font-bold">{{
-      formatMoney(ticketType().price, ticketType().currency)
-    }}</span>
+    <span class="numeric text-lg font-bold">{{ ticketPrice(ticketType()) }}</span>
   </div>
   @if (ticketType().description; as description) {
     <p class="mt-1 text-sm leading-5 text-muted">{{ description }}</p>

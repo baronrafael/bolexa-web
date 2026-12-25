@@ -1,3 +1,10 @@
+import { priceWithService } from '../../data-access/pricing/checkout-pricing';
+import type { TicketType } from '../../data-access/models';
+
+export function formatTicketPrice(type: Pick<TicketType, 'price' | 'currency'>) {
+  return formatMoneyEsVe(priceWithService(type.price), type.currency);
+}
+
 // Keep the expensive locale setup out of table rows and Angular template checks.
 const dates = new Map<string, Intl.DateTimeFormat>();
 const amounts = new Map<string, Intl.NumberFormat>();

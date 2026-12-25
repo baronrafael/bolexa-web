@@ -1,7 +1,7 @@
-<main class="page max-w-7xl pb-16 pt-8 lg:pt-10">
-  <section class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+<main class="page max-w-7xl pb-16 pt-4 sm:pt-8 lg:pt-10">
+  <section class="flex flex-col gap-2 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
     <div class="flex flex-wrap justify-between items-center gap-x-5">
-      <h1 class="page-title">{{ labels.eventsList.title }}</h1>
+      <h1 class="page-title max-sm:text-2xl">{{ labels.eventsList.title }}</h1>
       @if (preferences.buyer()) {
         <a
           routerLink="/resale"
@@ -25,7 +25,7 @@
   @if (!query().trim()) {
     <app-recent-searches (choose)="setQuery($event)" />
   }
-  <section class="mt-4 border-b border-line pb-4 md:mt-6 md:pb-5">
+  <section class="mt-3 md:border-b border-line md:mt-6 md:pb-5">
     <button
       type="button"
       class="btn btn-outline w-full justify-between md:hidden"
@@ -108,7 +108,7 @@
         </select>
       </label>
       <label class="form-control">
-        <span class="label-text">Precio por entrada</span>
+        <span class="label-text">Precio por entrada con servicio</span>
         <select class="select" #price (change)="setBudget(price.value)">
           <option value="0" [selected]="!budget()">Cualquier precio</option>
           @for (limit of limits; track limit) {
@@ -152,7 +152,7 @@
     }
   </section>
   <section>
-    <div class="my-4 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+    <div class="my-3 md:my-4 flex min-h-9 flex-wrap items-center gap-x-2 md:gap-x-4 gap-y-2">
       <p role="status" class="text-sm font-medium text-muted">
         @if (!loading() && !error()) {
           {{ resultCountLabel() }}
@@ -164,7 +164,7 @@
         </button>
       }
       <label class="ml-auto flex items-center gap-2 text-sm text-muted">
-        Ordenar por
+        <span class="max-sm:sr-only">Ordenar por</span>
         <select
           class="select w-auto font-semibold"
           #order

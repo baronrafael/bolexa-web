@@ -130,6 +130,6 @@ describe('Shared UI', () => {
       ],
     });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('strong').textContent).toContain('79,25');
+    expect(fixture.nativeElement.querySelector('strong').textContent).toContain('85,59');
   });
 });

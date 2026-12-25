@@ -4,11 +4,11 @@ article {
 header {
   isolation: isolate;
   position: relative;
-  padding: 1.25rem;
+  padding: 1rem;
   display: flex;
   align-items: end;
-  min-height: 10rem;
-  background: #0b1425;
+  min-height: 8rem;
+  background: var(--color-base-300);
   color: white;
 }
 header img,
@@ -28,7 +28,6 @@ header:after {
 .access {
   padding: 1rem;
   text-align: center;
-  border-top: 1px dashed var(--color-line);
   align-content: center;
 }
 .zoom {
@@ -39,7 +38,7 @@ header:after {
   padding-bottom: 0.55rem;
 }
 .zoom img {
-  width: min(65vw, 15rem);
+  width: min(70vw, 17rem, max(14rem, 37dvh));
   border-radius: var(--radius-field);
 }
 img {
@@ -77,6 +76,6 @@ dialog img {
   }
   .access {
     border-top: 0;
-    border-left: 1px dashed var(--color-line);
+    border-left: 1px dashed var(--color-line-strong);
   }
 }

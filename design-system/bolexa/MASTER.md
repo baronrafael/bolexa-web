@@ -15,8 +15,8 @@ El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-l
 
 | Uso                                     | Token                        | Color                     |
 | --------------------------------------- | ---------------------------- | ------------------------- |
-| Fondo, panel y nivel elevado            | base-100, base-200, base-300 | #05070D, #090D18, #101626 |
-| Texto, metadatos y separadores          | base-content, muted, line    | #F8FAFC, #A6B2C7, #253045 |
+| Fondo, panel y nivel elevado            | base-100, base-200, base-300 | #05070D, #0A101C, #111A2B |
+| Texto, metadatos y separadores          | base-content, muted, line    | #F8FAFC, #A6B2C7, #2B384F |
 | Texto secundario y borde destacado      | subtle, line-strong          | #CBD5E1, #384761          |
 | Bordes de campos en reposo y al apuntar | control, control-hover       | #63728A, #8B9CBA          |
 | Acción, enlace y foco                   | primary, link, focus         | #389AFF, #73BAFF, #7ECAFF |
@@ -24,6 +24,8 @@ El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-l
 | Éxito, aviso y error                    | success, warning, error      | #22C55E, #F59E0B, #FF7F8C |
 
 Usa las clases semánticas de Tailwind como `text-muted` o `border-line`. En SCSS, las variables correspondientes son `var(--color-muted)` y `var(--color-line)`. Para las selecciones usa `var(--surface-selected)`. Usa el color de contenido del tema para el texto de cada botón sólido. Acompaña el color de un estado con una etiqueta explícita.
+
+El azul identifica la acción principal. Reserva el violeta y el cian para diferenciar información secundaria. Deja visibles los colores de la foto y oscurece la zona bajo el texto para que se pueda leer. En la portada, el catálogo, la agenda del organizador y el escáner, [app-ticket-date](../../src/app/shared/ui/ticket-date.ts) presenta el día y el mes en una entrada inclinada, con la fecha completa accesible. Usa `ticket-edge` para separar los importes o el QR del resto de la entrada.
 
 ## Jerarquía y composición
 
@@ -44,9 +46,15 @@ Comprueba teclado, movimiento reducido, títulos largos y anchos de 320 a 1440 p
 
 ## Selección y compra
 
+En la venta directa, usa `formatTicketPrice` para mostrar el precio de una entrada con el servicio incluido desde la primera vista. El presupuesto en USD compara ese mismo importe. Conserva los precios base de la orden y calcula el servicio una vez sobre el subtotal. Evita multiplicar importes finales ya redondeados. La [reventa](../../docs/reventa.md) conserva su propia regla provisional.
+
 El [plano](../../src/app/shared/ui/zone-map/zone-map.ts) y la lista muestran la misma [selección](../../src/app/features/consumer/ticket-selection.ts). En las zonas sin numerar se puede sumar o restar sin salir del plano. Las zonas numeradas llevan el foco a las butacas. Distingue los estados de disponibilidad con texto además del color y respeta la preferencia de movimiento reducido.
 
 Usa [app-order-summary](../../src/app/shared/ui/order-summary/order-summary.ts) para compartir cantidades, butacas, servicio y total entre evento, compra y confirmación. En la compra móvil, presenta el desglose antes de los datos de contacto. En escritorio, mantenlo junto al formulario. Carga el editor al abrirlo y devuelve el foco a su control al terminar.
+
+## Acceso
+
+En «Mis entradas» prioriza los eventos de hoy en Caracas y los que siguen en curso después de medianoche. Destaca «Ver QR» únicamente para entradas válidas. Mantén la consulta de titularidad y la reventa después de las entradas. En el escáner, el botón principal cambia de «Abrir cámara» a «Validar código» al introducir un código. Registrar el ingreso requiere confirmación.
 
 ## Rendimiento
 

@@ -21,18 +21,12 @@
           />
         }
       }
-      <time
-        class="date-stamp numeric"
-        [attr.datetime]="eventDetail().event.startsAt"
-        [attr.aria-label]="date().full"
-        ><span>{{ date().day }}</span
-        >{{ date().month }}</time
-      >
+      <app-ticket-date class="absolute top-4 left-4" [start]="eventDetail().event.startsAt" />
     </div>
     <div class="flex flex-1 flex-col p-4 sm:p-5">
       <div class="schedule">
         <span>{{ categoryLabel() }}</span
-        ><span>{{ date().time }}</span>
+        ><span>{{ time() }}</span>
       </div>
       <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
         {{ eventDetail().event.title }}
@@ -57,8 +51,9 @@
             <p class="text-sm text-muted">
               {{ labels.from }}
               <strong class="numeric ml-1 text-lg font-bold text-base-content">{{
-                formatMoney(ticketType.price, ticketType.currency)
-              }}</strong>
+                ticketPrice(ticketType)
+              }}</strong
+              ><span class="block text-xs mt-0.5">Servicio incluido</span>
             </p>
             <span class="text-xs text-muted"
               >{{ availableTickets() }}

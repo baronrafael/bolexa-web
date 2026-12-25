@@ -46,13 +46,14 @@ details[open] summary svg {
       border-radius: 0 0 var(--radius-box) var(--radius-box);
       padding-top: 0;
       border-top-style: dashed;
+      border-top-color: var(--color-line-strong);
     }
     aside h2 {
       display: none;
     }
     .buyer {
       order: 1;
-      margin-top: 1.75rem;
+      margin-top: 1.25rem;
     }
   }
   .payment-bar {

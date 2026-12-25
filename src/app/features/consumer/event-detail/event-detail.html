@@ -1,4 +1,4 @@
-<main class="page max-w-7xl pb-36 pt-4 lg:pb-16 lg:pt-6">
+<main class="page max-w-7xl pb-36 pt-1 lg:pb-16 lg:pt-6">
   @if (loading()) {
     <div class="mb-3 flex h-11 items-center" aria-hidden="true">
       <div class="skeleton h-4 w-36"></div>
@@ -34,6 +34,11 @@
     >
     <div class="layout">
       <header class="poster">
+        <app-ticket-date
+          class="absolute top-4 left-4"
+          [start]="detail.event.startsAt"
+          aria-hidden="true"
+        />
         <app-favorite-button
           [title]="detail.event.title"
           [saved]="favorites.stateFor(detail.event.id)"
@@ -47,7 +52,7 @@
         />
         <div class="poster-content">
           <h1>{{ detail.event.title }}</h1>
-          <p class="text-sm font-semibold">{{ categoryLabel() }}</p>
+          <p class="sr-only">{{ categoryLabel() }}</p>
           <time [attr.datetime]="detail.event.startsAt">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <rect x="3" y="5" width="18" height="16" rx="3" />
@@ -86,9 +91,9 @@
             >
           }
         </div>
-        @if (canPurchase() && firstAvailable()) {
+        @if (firstAvailable()) {
           <p class="mb-3 text-sm text-muted">
-            Al precio de las entradas se suma un {{ feePercent }} % de servicio.
+            Precios con el {{ feePercent }} % de servicio incluido.
           </p>
         }
         <app-ticket-options
@@ -170,8 +175,8 @@
               } @else {
                 <p class="empty-price">
                   <span class="text-sm text-muted">Desde </span
-                  ><strong class="numeric">{{ formatMoney(first.price, first.currency) }}</strong>
-                  <span class="text-xs text-muted lg:hidden">+ {{ feePercent }} % de servicio</span>
+                  ><strong class="numeric">{{ ticketPrice(first) }}</strong>
+                  <span class="text-xs text-muted lg:hidden">Servicio incluido</span>
                 </p>
                 <button
                   type="button"

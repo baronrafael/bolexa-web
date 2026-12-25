@@ -109,6 +109,9 @@
     border-radius: var(--radius-box);
     min-width: 0;
   }
+  .ticket-edge {
+    border-top: 1px dashed var(--color-line-strong);
+  }
   .panel-body {
     padding: var(--panel-space);
   }

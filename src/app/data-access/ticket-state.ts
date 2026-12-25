@@ -18,6 +18,13 @@ export function attendeeTicket(ticket: Ticket): Attendee['ticket'] {
     : ticket;
 }
 
+export function isEventDay(startsAt: string, now: number): boolean {
+  return (
+    formatDateEsVe(startsAt, { dateStyle: 'short' }) ===
+    formatDateEsVe(new Date(now), { dateStyle: 'short' })
+  );
+}
+
 export function ticketState(ticket: Ticket, event: Event | undefined, now: number): TicketState {
   if (ticket.status !== 'valid') return ticket.status;
   if (!event || event.status === 'draft' || !ticket.qrCode.trim()) return 'unavailable';
@@ -31,13 +38,7 @@ export function ticketState(ticket: Ticket, event: Event | undefined, now: numbe
     if (now >= end) return 'expired';
   }
   // Without an end time, allow admission throughout the local event day.
-  if (
-    !event.endsAt &&
-    now > start &&
-    formatDateEsVe(event.startsAt, { dateStyle: 'short' }) !==
-      formatDateEsVe(new Date(now), { dateStyle: 'short' })
-  )
-    return 'expired';
+  if (!event.endsAt && now > start && !isEventDay(event.startsAt, now)) return 'expired';
   return ticket.listing ? 'listed' : 'valid';
 }
 

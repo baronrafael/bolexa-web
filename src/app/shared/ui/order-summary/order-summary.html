@@ -20,7 +20,7 @@
             </p>
             @if (item.quantity > 1) {
               <p class="mt-1 text-muted">
-                {{ formatMoney(item.unitPrice, item.currency) }} por entrada
+                {{ formatMoney(item.unitPrice, item.currency) }} por entrada sin servicio
               </p>
             }
           </div>
@@ -32,9 +32,9 @@
     </ul>
   }
 
-  <div class="mt-4 grid gap-2 border-t border-line pt-4 text-sm">
+  <div class="mt-4 grid gap-2 ticket-edge pt-4 text-sm">
     <div class="flex flex-wrap gap-x-3 justify-between text-subtle">
-      <span>{{ labels.subtotal }}</span>
+      <span>{{ labels.subtotal }} sin servicio</span>
       <span>{{ formatMoney(totals().subtotal) }}</span>
     </div>
     <div class="flex flex-wrap gap-x-3 justify-between text-subtle">

@@ -1,3 +1,4 @@
+import { ScanEventHeading } from '../scan-event-heading';
 import { QrReader } from './qr-reader';
 import {
   ChangeDetectionStrategy,
@@ -17,7 +18,6 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScanResult, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
-import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
@@ -36,6 +36,7 @@ interface FeedbackMessage {
 @Component({
   selector: 'app-scanner-page',
   imports: [
+    ScanEventHeading,
     QrReader,
     ActionFeedback,
     EmptyState,
@@ -194,17 +195,6 @@ export class ScannerPage {
     this.currentResult.set(null);
     this.submitted.set(false);
     this.qrCode.set(value);
-  }
-
-  protected formatDate(value?: string): string {
-    if (!value) {
-      return '-';
-    }
-
-    return formatDateEsVe(value, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
   }
 
   protected retryLoad(): void {

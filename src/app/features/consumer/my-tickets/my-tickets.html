@@ -1,13 +1,5 @@
-<main class="page max-w-5xl pb-16 pt-7 lg:pt-12">
-  <div class="flex flex-wrap gap-2 items-center justify-between">
-    <h1 class="page-title">{{ labels.myTickets.title }}</h1>
-    <a class="btn btn-outline" routerLink="/resale">Ver reventa →</a>
-  </div>
-  <a
-    class="inline-flex min-h-11 items-center text-link text-sm font-semibold"
-    routerLink="/security/history"
-    >Historial de titularidad →</a
-  >
+<main class="page max-w-5xl pb-16 pt-5 lg:pt-12">
+  <h1 class="page-title">{{ labels.myTickets.title }}</h1>
   <app-ticket-invitations />
   @if (loading()) {
     <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="3" />
@@ -65,14 +57,14 @@
     } @else {
       <div class="grid gap-6">
         @for (group of groups(); track group.id) {
-          <article class="panel overflow-hidden">
+          <article class="panel overflow-hidden" [class.priority]="group.priority">
             <header>
               @if (group.detail?.event?.coverImageUrl; as url) {
                 <div class="wallet-cover">
                   <img
                     [appEventCover]="url"
-                    coverSize="card"
-                    sizes="(max-width: 640px) calc(100vw - 32px), 240px"
+                    coverSize="thumbnail"
+                    sizes="(max-width: 640px) 88px, 160px"
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -81,6 +73,9 @@
               }
               <div class="event-info min-w-0">
                 <p class="text-link font-semibold text-sm">
+                  @if (group.priority) {
+                    <strong>{{ group.priority }} · </strong>
+                  }
                   {{ formatDate(group.detail?.event?.startsAt) }}
                 </p>
                 <h2 class="my-2 text-xl sm:text-3xl font-bold leading-tight">
@@ -110,7 +105,7 @@
                   </p>
                 </div>
                 <app-status-badge [status]="row.state" [label]="states[row.state]" />
-                <span class="action">
+                <span class="action" [class.open-qr]="group.priority && row.state === 'valid'">
                   @if (row.state === 'valid') {
                     <svg
                       aria-hidden="true"
@@ -153,4 +148,10 @@
       </div>
     }
   }
+  <div class="mt-5 flex flex-wrap gap-x-6 items-center text-link text-sm font-semibold">
+    <a class="inline-flex min-h-11 items-center" routerLink="/security/history"
+      >Historial de titularidad →</a
+    >
+    <a class="inline-flex min-h-11 items-center" routerLink="/resale">Ver reventa →</a>
+  </div>
 </main>

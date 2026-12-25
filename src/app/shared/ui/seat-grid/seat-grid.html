@@ -1,7 +1,7 @@
 <section [attr.aria-label]="'Butacas de ' + type().name">
   <div class="flex flex-wrap justify-between gap-1 font-bold">
     <h3>{{ type().name || 'Vista de butacas' }}</h3>
-    <span>{{ money(type().price, type().currency) }}</span>
+    <span>{{ ticketPrice(type()) }}</span>
   </div>
   <p class="text-sm text-muted mt-1">
     {{ rowCount() }} {{ rowCount() === 1 ? 'fila' : 'filas' }} · {{ stock().label }}

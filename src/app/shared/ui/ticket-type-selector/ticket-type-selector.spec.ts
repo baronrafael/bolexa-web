@@ -27,7 +27,7 @@ describe('TicketTypeSelector', () => {
     fixture.componentRef.setInput('ticketType', { ...ticketType, price: 12.5 });
     fixture.componentRef.setInput('quantity', 1);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('12,50');
+    expect(fixture.nativeElement.textContent).toContain('13,50');
   });
 
   it('emits quantity changes within available bounds', () => {

@@ -1,4 +1,4 @@
-<main class="page max-w-6xl pt-5 pb-56 lg:pb-16">
+<main class="page max-w-6xl pt-1 sm:pt-5 pb-56 lg:pb-16">
   @if (loading()) {
     <div class="skeleton mt-3 h-4 w-36" aria-hidden="true"></div>
     <div class="skeleton mt-7 mb-7 h-12 w-2/3" aria-hidden="true"></div>
@@ -30,9 +30,9 @@
         <path d="m14 6-6 6 6 6" /></svg
       >{{ labels.checkout.backToEvent }}</a
     >
-    <header class="mt-3 mb-7">
+    <header class="mt-1 mb-4 sm:mt-3 sm:mb-7">
       <h1 class="page-title">{{ labels.checkout.title }}</h1>
-      <p class="mt-3 text-sm text-muted">{{ labels.checkout.description }}</p>
+      <p class="mt-2 text-sm text-muted">{{ labels.checkout.description }}</p>
     </header>
     <form
       novalidate
@@ -73,6 +73,7 @@
             <p role="status" class="mt-3 text-sm text-warning">{{ inventoryNotice() }}</p>
           }
           @defer (when editing()) {
+            <p class="mt-2 text-sm text-muted">Precios por entrada con servicio incluido.</p>
             <app-ticket-options
               class="mt-2"
               [options]="selection.options()"
@@ -99,7 +100,7 @@
           }
         </details>
       </fieldset>
-      <fieldset class="buyer min-w-0 grid gap-7" [disabled]="processing()">
+      <fieldset class="buyer min-w-0 grid gap-5 sm:gap-7" [disabled]="processing()">
         <app-buyer-contact-fields
           [contact]="contact()"
           [errors]="submitted() ? errors() : null"

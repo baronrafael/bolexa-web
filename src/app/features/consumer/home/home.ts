@@ -12,6 +12,8 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { TicketDate } from '../../../shared/ui/ticket-date';
+import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { EventCollections } from './event-collections';
 import { featuredEvents } from './collections';
 import { DiscoveryTools } from './discovery-tools';
@@ -23,7 +25,7 @@ import {
   createEventSearch,
   eventSuggestions,
 } from '../../../shared/search/event-discovery';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { formatDateEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { EventCategory } from '../../../data-access/models';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { EventCard } from '../../../shared/ui/event-card/event-card';
@@ -31,6 +33,8 @@ import { EventCard } from '../../../shared/ui/event-card/event-card';
 @Component({
   selector: 'app-home',
   imports: [
+    TicketDate,
+    FavoriteButton,
     EventCover,
     PrepareEvent,
     RecentSearches,
@@ -79,40 +83,29 @@ export class Home {
   protected readonly options = computed(() => [
     ...new Set(this.events().map((d) => d.event.category)),
   ]);
-  protected readonly featured = computed(() =>
+  private readonly featured = computed(() =>
     featuredEvents(this.events(), this.preferences.interests(), this.preferences.city()),
   );
   protected readonly posters = computed(() =>
-    this.featured().map(({ event }) => ({
-      id: event.id,
-      title: event.title,
-      cover: event.coverImageUrl,
-      date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
-    })),
+    this.featured().map(({ event, venue, ticketTypes }) => {
+      const type = lowestAvailable(ticketTypes);
+      return {
+        event,
+        venue,
+        price: type ? formatTicketPrice(type) : null,
+        date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
+        time: formatDateEsVe(event.startsAt, { hour: 'numeric', minute: '2-digit' }),
+      };
+    }),
   );
   protected readonly index = linkedSignal({
     source: () => this.featured()[0]?.event.id,
     computation: () => 0,
   });
-  protected readonly current = computed(() => {
-    const detail = this.featured()[this.index()] ?? this.featured()[0];
-    if (!detail) return null;
-    const { event, venue } = detail;
-    const type = lowestAvailable(detail.ticketTypes);
-    return {
-      event,
-      venue,
-      images: [event.coverImageUrl],
-      date: formatDateEsVe(event.startsAt, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
-      time: formatDateEsVe(event.startsAt, { hour: 'numeric', minute: '2-digit' }),
-      price: type ? formatMoneyEsVe(type.price, type.currency) : null,
-    };
-  });
+  protected readonly current = computed(() => this.posters()[this.index()] ?? this.posters()[0]);
+  protected readonly filtering = computed(
+    () => !!this.city() || !!this.query().trim() || this.selected() !== 'all',
+  );
   protected readonly params = computed(() => ({
     search: this.query().trim() || null,
     city: this.city() || null,
@@ -128,6 +121,11 @@ export class Home {
   );
   protected readonly preview = computed(() => this.results().slice(0, 6));
   protected readonly suggestions = eventSuggestions(this.results, this.query);
+  protected selectPoster(index: number, heading: HTMLElement) {
+    this.index.set(index);
+    heading.focus({ preventScroll: true });
+    if (heading.getBoundingClientRect().top < 0) heading.scrollIntoView({ block: 'center' });
+  }
   protected move(step: number) {
     const length = this.featured().length;
     this.index.update((i) => (i + step + length) % length);

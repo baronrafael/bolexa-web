@@ -32,17 +32,14 @@
     <div>
       <dt>Entradas vendidas</dt>
       <dd>{{ dashboard.ticketsSold }}</dd>
-      <dd class="hint">Órdenes pagadas</dd>
     </div>
     <div>
       <dt>Accesos registrados</dt>
       <dd>{{ dashboard.checkIns }}</dd>
-      <dd class="hint">Validaciones aceptadas</dd>
     </div>
     <div>
       <dt>Próximos eventos</dt>
       <dd>{{ dashboard.upcomingEvents.length }}</dd>
-      <dd class="hint">Publicados</dd>
     </div>
   </dl>
   @if (pending()) {
@@ -132,20 +129,11 @@
       @for (detail of upcoming(); track detail.event.id) {
         @let data = sales(detail);
         <a class="event-row" [routerLink]="['/organizer/events', detail.event.id]">
-          @if (detail.event.coverImageUrl; as src) {
-            <img
-              alt=""
-              [appEventCover]="src"
-              coverSize="thumbnail"
-              sizes="80px"
-              loading="lazy"
-              decoding="async"
-            />
-          }
+          <app-ticket-date [start]="detail.event.startsAt" />
           <div class="grow min-w-0">
             <p class="font-bold">{{ detail.event.title }}</p>
             <p class="mt-1 text-sm text-muted">
-              {{ formatDate(detail.event.startsAt) }} · {{ detail.venue.city }}
+              {{ eventTime(detail.event.startsAt) }} · {{ detail.venue.city }}
             </p>
             <div class="flex flex-wrap justify-between gap-x-2 mt-3 text-sm numeric">
               <span>{{ data.paid }} {{ data.paid === 1 ? 'vendida' : 'vendidas' }}</span

@@ -11,7 +11,11 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { timer, map } from 'rxjs';
-import { ticketState, ticketLabels } from '../../../shared/ui/qr-ticket-card/ticket-state';
+import {
+  isEventDay,
+  ticketState,
+  ticketLabels,
+} from '../../../shared/ui/qr-ticket-card/ticket-state';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { MockAuth } from '../../../core/auth/mock-auth';
@@ -83,8 +87,19 @@ export class MyTickets {
       if (group) group.push(entry);
       else groups.set(id, [entry]);
     }
-    const result = Array.from(groups, ([id, rows]) => ({ id, rows, detail: rows[0].eventDetail }));
-    return active ? result : result.reverse();
+    const result = Array.from(groups, ([id, rows]) => {
+      const detail = rows[0].eventDetail;
+      const startsAt = detail?.event.startsAt;
+      let priority = '';
+      if (startsAt && rows.some((row) => row.state === 'valid')) {
+        if (isEventDay(startsAt, this.now())) priority = 'Hoy';
+        else if (Date.parse(startsAt) < this.now()) priority = 'En curso';
+      }
+      return { id, rows, detail, priority };
+    });
+    return active
+      ? result.sort((a, b) => Number(!!b.priority) - Number(!!a.priority))
+      : result.reverse();
   });
   constructor() {
     effect(() => {

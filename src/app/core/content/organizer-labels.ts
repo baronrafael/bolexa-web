@@ -140,7 +140,7 @@ export const organizerLabels = {
     fields: {
       name: 'Nombre',
       description: 'Descripción',
-      price: 'Precio',
+      price: 'Precio base',
       currency: 'Moneda',
       quantityTotal: 'Cantidad total',
       status: 'Estado',

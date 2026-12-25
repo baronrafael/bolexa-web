@@ -9,17 +9,18 @@
   />
   <button class="btn btn-outline mt-5" (click)="retryLoad()">{{ labels.scannerPage.retry }}</button>
 } @else if (eventSummary(); as summary) {
-  <header class="mb-5">
-    <div class="flex flex-wrap justify-between items-center gap-2">
-      <a class="text-link text-sm py-2" routerLink="/scan/events">← Cambiar evento</a>
-      <a class="text-link text-sm py-2" [routerLink]="['/scan/events', summary.event.id, 'stats']"
+  <header class="mb-4">
+    <div class="mb-2 flex flex-wrap justify-between items-center gap-2">
+      <a class="inline-flex items-center text-link text-sm min-h-11" routerLink="/scan/events"
+        >← Cambiar evento</a
+      >
+      <a
+        class="inline-flex items-center text-link text-sm min-h-11"
+        [routerLink]="['/scan/events', summary.event.id, 'stats']"
         >{{ summary.checkedInTickets }} de {{ summary.totalTickets }} ingresos →</a
       >
     </div>
-    <h1 class="page-title mt-2">{{ summary.event.title }}</h1>
-    <p class="text-muted text-sm mt-2">
-      {{ summary.venue.name }} · {{ formatDate(summary.event.startsAt) }}
-    </p>
+    <app-scan-event-heading [summary]="summary" />
   </header>
   @if (feedback(); as f) {
     <app-action-feedback [title]="f.title" [message]="f.message" [tone]="f.tone" />
@@ -66,10 +67,10 @@
         <article class="panel panel-body">
           <h2 class="section-title">Escanear entrada</h2>
           @if (!validating()) {
-            <app-qr-reader (scanned)="onScan($event)" />
+            <app-qr-reader [manual]="isValidInput()" (scanned)="onScan($event)" />
           }
           <form
-            class="border-t border-line mt-5 pt-4 grid gap-3"
+            class="ticket-edge mt-4 pt-4 grid gap-3"
             (submit)="$event.preventDefault(); validate()"
           >
             <label class="font-semibold text-sm" for="code">Código de la entrada</label>
@@ -88,7 +89,12 @@
             @if (submitted() && !isValidInput()) {
               <p role="alert" class="text-warning">Escribe o pega el código de la entrada.</p>
             }
-            <button class="btn btn-primary min-h-12 w-full" type="submit" [disabled]="validating()">
+            <button
+              class="btn min-h-12 w-full"
+              [class.btn-primary]="isValidInput()"
+              type="submit"
+              [disabled]="validating()"
+            >
               {{ validating() ? 'Validando…' : 'Validar código' }}
             </button>
           </form>
@@ -127,7 +133,7 @@
             }
           </div>
         } @else {
-          <p class="mt-5 rounded-field bg-base-300 p-4 text-sm text-muted">
+          <p class="mt-3 text-sm text-muted">
             {{ labels.scannerPage.noRecent }}
           </p>
         }

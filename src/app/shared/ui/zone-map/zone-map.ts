@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { EventDetail, TicketType } from '../../../data-access/models';
 import type { Seats } from '../../../data-access/seating';
-import { formatMoneyEsVe } from '../../formatting/formatters';
+import { formatTicketPrice } from '../../formatting/formatters';
 import { ticketAvailability } from '../ticket-type-selector/availability';
 
 type Zone = Pick<
@@ -64,7 +64,7 @@ export class ZoneMap {
         numbered: !!type.seatsPerRow,
         id: type.id,
         name: type.name,
-        price: formatMoneyEsVe(type.price, type.currency),
+        price: formatTicketPrice(type),
         count,
         disabled: !limit || full,
         stock: limit && full ? 'Límite alcanzado' : label,

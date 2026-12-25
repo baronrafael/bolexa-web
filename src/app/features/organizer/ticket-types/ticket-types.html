@@ -172,6 +172,12 @@
           />
         </div>
 
+        @if (buyerPrice(); as amount) {
+          <p class="text-sm text-muted" role="status">
+            Con servicio, el comprador verá
+            <strong class="text-base-content numeric">{{ amount }}</strong> por entrada.
+          </p>
+        }
         <div class="grid gap-5 sm:grid-cols-2">
           <app-number-field
             [label]="labels.organizerTicketTypes.fields.quantityTotal"

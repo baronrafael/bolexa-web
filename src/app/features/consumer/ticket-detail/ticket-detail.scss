@@ -1,0 +1,9 @@
+@container viewport (width < 20rem) {
+  nav {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  nav .btn {
+    width: 100%;
+  }
+}

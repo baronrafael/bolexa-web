@@ -4,6 +4,7 @@ import {
   ElementRef,
   viewChild,
   signal,
+  input,
   output,
   OnDestroy,
 } from '@angular/core';
@@ -20,10 +21,29 @@ import {
       [hidden]="!active()"
       class="mt-4 aspect-square max-h-80 w-full rounded-2xl bg-black object-contain"
     ></video>
-    <button type="button" class="btn btn-primary mt-4 w-full" (click)="active() ? stop() : start()">
+    <button
+      type="button"
+      class="btn mt-4 min-h-12 w-full"
+      [class.btn-primary]="!manual() && !active()"
+      [class.btn-outline]="manual() || active()"
+      (click)="active() ? stop() : start()"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        width="22"
+        height="22"
+        stroke="currentColor"
+        stroke-width="1.8"
+        fill="none"
+        stroke-linejoin="round"
+      >
+        <path d="M3 6h4l2-3h6l2 3h4v14H3z" />
+        <circle cx="12" cy="13" r="4" />
+      </svg>
       {{ active() ? 'Cerrar cámara' : 'Abrir cámara' }}
     </button>
-    <label class="btn btn-outline mt-3 w-full relative focus-within:ring-2"
+    <label class="btn btn-ghost text-link mt-1 w-full relative focus-within:ring-2"
       >Leer QR desde una imagen
       <input
         type="file"
@@ -37,6 +57,7 @@ import {
   `,
 })
 export class QrReader implements OnDestroy {
+  readonly manual = input(false);
   readonly scanned = output<string>();
   protected readonly active = signal(false);
   protected readonly error = signal('');

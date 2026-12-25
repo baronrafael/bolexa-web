@@ -1,4 +1,5 @@
 import { computed, Signal } from '@angular/core';
+import { priceWithService } from '../../data-access/pricing/checkout-pricing';
 import { availableQuantity } from '../../data-access/event-availability';
 import { appLabels } from '../../core/content/app-labels';
 import { EventDetail, TicketType } from '../../data-access/models';
@@ -61,12 +62,16 @@ function searchText({ event, venue, organizer }: EventDetail) {
   );
 }
 
+export function withinBudget(type: TicketType, budget: number) {
+  return type.currency === 'USD' && priceWithService(type.price) <= budget;
+}
+
 export function filterTicketTypes(types: TicketType[], budget: number, seated: boolean) {
   return types.filter(
     (type) =>
       availableQuantity(type) > 0 &&
       (!seated || !!type.seatsPerRow) &&
-      (!budget || (type.currency === 'USD' && type.price <= budget)),
+      (!budget || withinBudget(type, budget)),
   );
 }
 

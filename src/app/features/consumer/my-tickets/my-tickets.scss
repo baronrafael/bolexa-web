@@ -2,7 +2,7 @@ nav {
   display: flex;
   gap: clamp(0.75rem, 4vw, 2.25rem);
   border-bottom: 1px solid var(--color-line);
-  margin: 1.25rem 0 1.6rem;
+  margin: 0.75rem 0 1.2rem;
 }
 nav a {
   display: flex;
@@ -42,8 +42,9 @@ header {
   border-bottom: 1px dashed var(--color-line);
 }
 .wallet-cover {
-  width: 15rem;
-  height: 10rem;
+  width: 10rem;
+  height: 100%;
+  min-height: 8rem;
   background: var(--color-base-300) url('/bolexa.svg') center / 3rem no-repeat;
 }
 .wallet-cover img {
@@ -90,11 +91,14 @@ nav a:hover {
 }
 @media (max-width: 40rem) {
   header {
-    display: block;
+    gap: 0;
   }
   .wallet-cover {
-    width: 100%;
-    height: 8rem;
+    width: 5.5rem;
+    min-height: 6rem;
+  }
+  nav {
+    margin: 0.45rem 0 1rem;
   }
   header .event-info,
   .entry,
@@ -132,7 +136,7 @@ nav a:hover {
     padding: 0.1rem 0.27rem;
   }
 }
-@media (max-width: 23rem) {
+@container viewport (width < 23rem) {
   nav a {
     font-size: 0.78rem;
   }
@@ -143,5 +147,50 @@ nav a:hover {
   }
   .entry app-status-badge {
     grid-column: 2/-1;
+  }
+}
+
+.priority {
+  border-color: var(--color-primary);
+}
+.priority .open-qr {
+  min-height: var(--target);
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  justify-content: center;
+  border-radius: var(--radius-field);
+  padding-inline: 1rem;
+  font-weight: 750;
+}
+@media (max-width: 40rem) {
+  .priority .open-qr {
+    grid-column: 1/-1;
+  }
+}
+
+@container viewport (width < 20rem) {
+  nav {
+    display: grid;
+    gap: 0;
+  }
+  nav a {
+    justify-content: space-between;
+    padding-block: 0.5rem;
+  }
+  .wallet-cover,
+  .ordinal {
+    display: none;
+  }
+  .entry,
+  header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.6rem;
+  }
+  header .event-info {
+    padding: 0;
+  }
+  .entry app-status-badge,
+  .entry .action {
+    grid-column: 1;
   }
 }

@@ -1,4 +1,4 @@
-import { calculateOrderTotals, PLATFORM_FEE_RATE } from './checkout-pricing';
+import { calculateOrderTotals, PLATFORM_FEE_RATE, priceWithService } from './checkout-pricing';
 
 describe('calculateOrderTotals', () => {
   it('calculates subtotal, platform fees and total', () => {
@@ -14,6 +14,15 @@ describe('calculateOrderTotals', () => {
       total: 156.6,
       currency: 'USD',
     });
+  });
+
+  it('quotes the checkout price of a single ticket and rounds service once per order', () => {
+    expect(priceWithService(18.52)).toBe(20);
+    expect(priceWithService(18.53)).toBe(20.01);
+    expect(priceWithService(11.07)).toBe(
+      calculateOrderTotals([{ quantity: 1, unitPrice: 11.07, currency: 'VES' }]).total,
+    );
+    expect(calculateOrderTotals([{ quantity: 3, unitPrice: 11.07 }]).total).toBe(35.87);
   });
 
   it('defaults to USD when no items are selected', () => {

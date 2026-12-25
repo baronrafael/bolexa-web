@@ -27,30 +27,6 @@
   }
 }
 
-.date-stamp {
-  position: absolute;
-  top: 0.9rem;
-  left: 0.9rem;
-  min-width: 3.4rem;
-  display: grid;
-  justify-items: center;
-  gap: 0.18rem;
-  padding: 0.5rem 0.45rem;
-  border-radius: 0.625rem;
-  background: var(--color-base-content);
-  color: var(--color-base-100);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  line-height: 1.1;
-  box-shadow: 0 3px 12px #05070d40;
-}
-.date-stamp span {
-  font-size: 1.48rem;
-  font-weight: 850;
-  letter-spacing: -0.035em;
-}
 .schedule {
   display: flex;
   justify-content: space-between;
@@ -67,7 +43,4 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 750;
-}
-.ticket-edge {
-  border-top: 1px dashed var(--color-line-strong);
 }

@@ -9,6 +9,13 @@
         · Sin venta
       }
     </span>
-    <strong>{{ priceValid(type.price) ? money(type.price, type.currency) : '—' }}</strong>
+    @if (priceValid(type.price)) {
+      <span class="grid gap-1 text-right ml-auto">
+        <strong>{{ ticketPrice(type) }} con servicio</strong>
+        <span class="text-xs text-muted">Base {{ money(type.price, type.currency) }}</span>
+      </span>
+    } @else {
+      <strong>—</strong>
+    }
   </p>
 }

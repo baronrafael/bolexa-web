@@ -22,7 +22,7 @@ svg {
   fill: none;
 }
 button[aria-pressed='true'] {
-  color: #ff879f;
+  color: var(--color-primary);
 }
 button[aria-pressed='true'] svg {
   fill: currentColor;

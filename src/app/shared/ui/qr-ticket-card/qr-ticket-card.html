@@ -12,7 +12,7 @@
       }
       <div class="relative">
         <app-status-badge [status]="state()" [label]="statuses[state()]" />
-        <h1 class="mt-3 font-bold leading-tight text-2xl sm:text-3xl">
+        <h1 class="mt-2 font-bold leading-tight text-2xl sm:text-3xl">
           {{ event()?.title ?? 'Evento no disponible' }}
         </h1>
         <p class="mt-2 text-sm font-semibold">{{ start() }}</p>
@@ -21,7 +21,7 @@
         }
       </div>
     </header>
-    <div class="flex flex-wrap gap-x-8 gap-y-2 p-4 sm:p-6">
+    <div class="flex flex-wrap gap-x-5 gap-y-2 px-4 py-3 sm:p-6">
       <div>
         <p class="text-muted text-sm">Entrada</p>
         <p class="font-bold">{{ typeName() ?? 'Sin categoría' }}</p>
@@ -32,7 +32,7 @@
       </div>
     </div>
   </div>
-  <section class="access">
+  <section class="access ticket-edge">
     @if (state() === 'valid') {
       <button type="button" aria-label="Ampliar QR" class="zoom" (click)="viewer.showModal()">
         <img [src]="image()" alt="Código QR de tu entrada" />

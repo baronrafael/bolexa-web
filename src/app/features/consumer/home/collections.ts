@@ -1,6 +1,6 @@
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
-import { lowestAvailable } from '../../../shared/search/event-discovery';
+import { lowestAvailable, withinBudget } from '../../../shared/search/event-discovery';
 
 const themes = [
   { id: 'music', label: 'Música y fiesta', categories: ['concert', 'festival', 'party'] },
@@ -104,7 +104,7 @@ export function buildCollections(
       id: 'budget',
       label: 'Hasta US$20',
       items: available
-        .filter(({ type }) => type.currency === 'USD' && type.price <= 20)
+        .filter(({ type }) => withinBudget(type, 20))
         .sort((a, b) => a.type.price - b.type.price),
     },
   ].filter((group) => group.items.length);

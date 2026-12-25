@@ -24,7 +24,7 @@ import { NumberField } from '../../../shared/form-fields/number-field';
 import { SelectField, SelectFieldOption } from '../../../shared/form-fields/select-field';
 import { TextareaField } from '../../../shared/form-fields/textarea-field';
 import { TextField } from '../../../shared/form-fields/text-field';
-import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { formatMoneyEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
@@ -219,6 +219,9 @@ export class TicketTypes {
   }
 
   protected readonly formatMoney = formatMoneyEsVe;
+  protected readonly buyerPrice = computed(() =>
+    validPrice(this.form().price) ? formatTicketPrice(this.form()) : null,
+  );
 
   protected async save(): Promise<void> {
     this.submitted.set(true);

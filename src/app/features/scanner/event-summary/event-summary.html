@@ -21,51 +21,45 @@
     [description]="labels.scannerEventSummary.notFoundDescription"
   />
 } @else if (summary(); as eventSummary) {
-  <a class="btn btn-ghost mb-6" routerLink="/scan/events">
-    {{ labels.scannerEventSummary.backToEvents }}
-  </a>
-
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+    <a class="inline-flex items-center min-h-11 text-link text-sm" routerLink="/scan/events"
+      >← {{ labels.scannerEventSummary.backToEvents }}</a
+    >
+    <app-status-badge [status]="eventSummary.event.status" />
+  </div>
   <section class="workspace-heading">
-    <div>
-      <div class="flex flex-wrap items-center gap-3">
-        <p class="eyebrow text-primary">
-          {{ labels.scannerEventSummary.eyebrow }}
-        </p>
-        <app-status-badge [status]="eventSummary.event.status" />
-      </div>
-      <h1 class="mt-4 page-title">
-        {{ eventSummary.event.title }}
-      </h1>
-      <p class="mt-4 max-w-2xl text-subtle">
-        {{ labels.scannerEventSummary.description }}
-      </p>
-      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+    <div class="w-full">
+      <app-scan-event-heading [summary]="eventSummary" />
+      <div class="mt-5 flex flex-wrap gap-2 items-center">
         <a
-          class="btn btn-primary"
+          class="btn btn-primary min-h-12 w-full sm:w-auto"
           [routerLink]="['/scan/events', eventSummary.event.id, 'scanner']"
         >
           {{ labels.scannerEventSummary.openScanner }}
         </a>
         <a
-          class="btn btn-ghost"
+          class="btn btn-ghost text-link grow sm:grow-0"
           [routerLink]="['/scan/events', eventSummary.event.id, 'attendees']"
         >
           {{ labels.scannerEventSummary.viewAttendees }}
         </a>
-        <a class="btn btn-ghost" [routerLink]="['/scan/events', eventSummary.event.id, 'stats']">
+        <a
+          class="btn btn-ghost text-link grow sm:grow-0"
+          [routerLink]="['/scan/events', eventSummary.event.id, 'stats']"
+        >
           {{ labels.scannerEventSummary.viewStats }}
         </a>
       </div>
     </div>
   </section>
 
-  <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <section class="mt-5 grid gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
     @for (metric of metricCards(); track metric.title) {
       <app-metric-card [title]="metric.title" [value]="metric.value" [tone]="metric.tone" />
     }
   </section>
 
-  <section class="mt-8 grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
+  <section class="mt-5 grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
     <article class="panel panel-body">
       <h2 class="section-title">
         {{ labels.scannerEventSummary.sections.progress }}

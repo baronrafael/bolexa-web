@@ -3,7 +3,7 @@ import { computed, Directive, input, linkedSignal } from '@angular/core';
 const fallback = '/event-cover.svg';
 
 export const coverSizes = {
-  hero: '(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
+  hero: '(min-width: 1280px) 780px, (min-width: 848px) 62vw, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
   poster:
     '(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
 };

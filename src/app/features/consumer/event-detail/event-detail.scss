@@ -21,7 +21,7 @@ time,
   min-height: var(--target);
   font-size: 0.9rem;
   font-weight: 550;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.45rem;
 }
 .back:hover {
   color: white;
@@ -36,7 +36,7 @@ time,
 .poster {
   display: grid;
   align-items: end;
-  min-height: 20rem;
+  min-height: clamp(14rem, 62vw, 21rem);
   position: relative;
   isolation: isolate;
   border-radius: var(--radius-box);
@@ -55,25 +55,26 @@ time,
 .poster:after {
   content: '';
   z-index: -1;
-  background: linear-gradient(0deg, #030712 0%, rgba(3, 7, 18, 0.8) 35%, rgba(3, 7, 18, 0.2) 85%);
+  background: linear-gradient(0deg, #05070dfa, #05070dc9 34%, #05070d0d 85%);
 }
 .poster-content {
-  padding: clamp(1.2rem, 3vw, 2.5rem);
-  padding-top: 6rem;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  padding-top: 5rem;
 }
 h1 {
   font-size: clamp(2.25rem, 4.4vw, 4rem);
   line-height: 1.03;
   letter-spacing: -0.04em;
   font-weight: 830;
-  margin: 0.8rem 0 1.25rem;
+  max-width: 16ch;
+  margin-bottom: 0.8rem;
 }
 time,
 .location {
   font-size: clamp(0.89rem, 1.3vw, 1rem);
   font-weight: 500;
   line-height: 1.5;
-  margin-top: 0.6rem;
+  margin-top: 0.4rem;
 }
 time svg,
 .location svg {

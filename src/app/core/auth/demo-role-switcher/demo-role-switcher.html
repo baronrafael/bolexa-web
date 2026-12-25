@@ -1,14 +1,17 @@
 <div (keydown)="move($event)" (focusout)="onBlur($event)" class="dropdown">
   <button
-    class="btn btn-sm"
+    class="btn btn-sm max-sm:w-11 max-sm:rounded-full"
     type="button"
     aria-haspopup="menu"
     [attr.title]="auth.currentUser().name"
     [attr.aria-expanded]="isOpen()"
     (click)="toggleMenu()"
   >
-    <span class="hidden sm:inline">{{ labels.auth.areaSwitcherPrefix }}:</span>
-    <span class="font-bold"
+    <span aria-hidden="true" class="sm:hidden text-base font-bold">{{
+      auth.currentUser().name.charAt(0)
+    }}</span>
+    <span class="sr-only">{{ labels.auth.areaSwitcherPrefix }}</span>
+    <span class="font-bold max-sm:sr-only"
       >{{ roleLabel(auth.currentUser().role) }}
       <span class="sr-only">{{ auth.currentUser().name }}</span></span
     >

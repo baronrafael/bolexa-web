@@ -26,6 +26,7 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 
 - Mobile (360 × 740) and tablet (768 × 1024) emulate touch devices. Desktop runs at 1440 × 900.
 - The purchase flow transfers a new ticket between demo accounts, scans screenshots of both QR codes through the image reader, confirms one admission and retries the manual code after a reload.
+- The event-day walkthrough moves the browser clock to five minutes before the concert, opens a valid pass and checks that the navigation bar leaves the entire QR visible.
 - Stress scenarios race two tabs for the last ticket, advance the reservation clock, renew a seat and retry a declined payment. Web Locks coordinate checkout, manual approval and admission within the same browser when supported.
 - The payment review flow checks email validation and verifies that a pending order has no ticket link after a reload.
 - The selection walkthrough edits a basket, reloads checkout and returns to the event with the same quantities, fees and catalog filter.
@@ -33,7 +34,7 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 - The [design system](design-system/bolexa/MASTER.md) tests check 200% text, keyboard navigation, focus on invalid fields and reduced motion. The scanner tests cover both the worker and the fallback when workers are blocked.
 - The rendering tests check which posters load before scrolling, the checkout thumbnail, keyboard focus and page transitions during ticket selection.
 - The purchase tests cover adding and removing tickets on the map, restoring an explicitly emptied basket, editing a seat past the first four rows and checking its number on the receipt.
-- Discovery tests cover saved location, keyboard and touch suggestions, price limits on numbered seats and the return path to search results.
+- Discovery tests cover visible alternatives, saved location, keyboard and touch suggestions, price limits on numbered seats and the return path to search results. They follow the same price from the featured event through zone selection and checkout.
 - Resale tests cover listing, withdrawal across tabs, rejection, purchase by a second account and the original holder losing access.
 
 These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
@@ -63,13 +64,13 @@ Run `npm run perf:check` on an idle machine for browser timing checks. The scrip
 ## Frontend responsibilities
 
 - [Ticket selection](src/app/features/consumer/ticket-selection.ts) holds quantities and numbered seats for one page. Both event detail and checkout derive the picker, order lines and URL from that state. Each page handles its own navigation. [Seat holds](src/app/features/consumer/seat-hold.ts) retain the original expiry across navigation.
-- [Pricing](src/app/data-access/pricing/checkout-pricing.ts) calculates the live total. The [order summary](src/app/shared/ui/order-summary/order-summary.ts) displays supplied totals. Confirmation uses the amounts saved with the order.
+- [Pricing](src/app/data-access/pricing/checkout-pricing.ts) quotes the cost of one ticket with service included. The catalog, budget filters, seat map and organizer preview use that quote. For multiple tickets, checkout rounds the service fee once on the order subtotal. The [order summary](src/app/shared/ui/order-summary/order-summary.ts) displays supplied totals. Confirmation uses the amounts saved with the order.
 - [Buyer contact fields](src/app/features/consumer/buyer-contact-fields/buyer-contact-fields.ts) send edits to profile or checkout. The parent owns validation and saving. The same separation keeps account data and persistence outside the shared favorite button.
 - The [event form](src/app/features/organizer/event-form/event-form.ts) owns the draft, validation and publication. Its child components present ticket types, zone order, preview and prices. Preview and publication review share the same price list.
 
 ## Demo Roles
 
-Use the role switcher in the header.
+Use the role switcher in the header. On smaller screens, tap the current user's initial next to Demo.
 
 - Consumers include `Andrea Perez` and `Lucía Rojas`
 - Organizer: `Producciones Avila`
