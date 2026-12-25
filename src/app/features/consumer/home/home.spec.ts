@@ -10,7 +10,12 @@ import { buildCollections, similarEvents } from './collections';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { Home } from './home';
 import { EventsList } from '../events-list/events-list';
-import { createEventSearch, lowestAvailable } from '../../../shared/search/event-discovery';
+import {
+  createEventSearch,
+  lowestAvailable,
+  eventSuggestions,
+  filterTicketTypes,
+} from '../../../shared/search/event-discovery';
 
 const state = createInitialMockDatabase();
 const details = state.events.map((event) => ({
@@ -69,6 +74,48 @@ describe('Event discovery', () => {
     option.click();
     harness.detectChanges();
     expect(option.getAttribute('aria-pressed')).toBe('false');
+  });
+  it('moves the preferred city to the front without hiding events or affecting another buyer', async () => {
+    const prefs = TestBed.inject(DiscoveryPreferences);
+    const auth = TestBed.inject(MockAuth);
+    const harness = await RouterTestingHarness.create('/');
+    await harness.fixture.whenStable();
+    prefs.preferCity('Lecheria');
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    expect(page.querySelector('h1')?.textContent).toContain('Lecheria 10K');
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+    auth.switchUser('user-lucia');
+    expect(prefs.city()).toBe('');
+    auth.switchUser('user-andrea');
+    expect(prefs.city()).toBe('Lecheria');
+    prefs.preferCity('');
+    harness.detectChanges();
+    expect(page.querySelector('h1')?.textContent).toContain(details[0].event.title);
+  });
+  it('ranks direct title matches before description matches, caps the list and respects filtered results', () => {
+    const matches = signal([...details].reverse());
+    const query = signal('c');
+    const suggestions = eventSuggestions(matches, query);
+    expect(suggestions()).toEqual([]);
+    query.set('CÁ');
+    expect(suggestions()).toHaveLength(4);
+    expect(suggestions()[0].key).toBe('caracas-music-fest');
+    matches.set([]);
+    expect(suggestions()).toEqual([]);
+  });
+  it('requires availability, seat and USD price on the same ticket type', () => {
+    const show = details.find((d) => d.event.slug === 'noches-de-stand-up')!;
+    const [general, platea] = show.ticketTypes;
+    const types = [
+      general,
+      platea,
+      { ...platea, price: 1, currency: 'VES' as const },
+      { ...platea, price: 2, status: 'paused' as const },
+    ];
+    expect(filterTicketTypes(types, 20, true)).toEqual([]);
+    expect(filterTicketTypes(types, 20, false)).toEqual([general]);
+    expect(filterTicketTypes(types, 26, true)).toEqual([platea]);
   });
   it('excludes the current event and unavailable matches from similar events', () => {
     const current = details[0];

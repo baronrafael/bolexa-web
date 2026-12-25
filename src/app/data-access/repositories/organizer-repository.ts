@@ -3,6 +3,7 @@ import { eventErrors, inventoryError, TicketDraft } from '../event-rules';
 import { fulfillOrder } from './order-fulfillment';
 import { isOnSale } from '../event-availability';
 import { inject, Injectable } from '@angular/core';
+import { attendeeTicket } from '../ticket-state';
 import {
   Attendee,
   Currency,
@@ -436,7 +437,7 @@ export class OrganizerRepository {
           throw new Error(`Mock attendee ${ticket.id} has invalid relationships.`);
         }
 
-        return clone({ ticket, ticketType, order, user });
+        return clone({ ticket: attendeeTicket(ticket), ticketType, order, user });
       });
   }
 

@@ -18,7 +18,7 @@
     <a
       class="inline-flex min-h-11 items-center text-muted text-sm hover:text-white"
       routerLink="/my-tickets"
-      [queryParams]="{ vista: state() === 'valid' ? null : 'historial' }"
+      [queryParams]="{ vista: state() === 'valid' || state() === 'listed' ? null : 'historial' }"
       >← {{ labels.ticketDetail.backToTickets }}</a
     >
     @if (index() >= 0 && active().length > 1) {
@@ -63,6 +63,15 @@
         <div class="panel mt-4"><app-event-plan [detail]="detail" /></div>
       }
       <app-ticket-invitations [ticket]="item.ticket" />
+    }
+    @if (state() === 'listed' || canList()) {
+      <a
+        class="btn btn-outline mt-4"
+        routerLink="/resale"
+        [queryParams]="{ ticket: item.ticket.id }"
+      >
+        {{ state() === 'listed' ? 'Gestionar reventa' : 'Revender entrada' }}
+      </a>
     }
     <details class="mt-4 text-sm">
       <summary class="cursor-pointer py-3 text-link font-semibold">Datos de la entrada</summary>

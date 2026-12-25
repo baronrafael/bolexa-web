@@ -44,6 +44,7 @@ export interface User {
   email: string;
   phone?: string;
   interests?: EventCategory[];
+  preferredCity?: string;
   recentSearches?: string[];
   favoriteEventIds?: string[];
   purchasePreferences?: { prefillContact: boolean; paymentMethod: PaymentMethod };
@@ -148,6 +149,7 @@ export interface Order {
 }
 
 export interface Ticket {
+  listing?: { id: string; sellerId: string; price: number; currency: Currency };
   invitation?: { id: string; recipientId: string };
   seat?: string;
   id: string;
@@ -223,8 +225,9 @@ export interface PayOrderInput {
   result: 'approved' | 'manual_review' | 'failed';
 }
 
+export type AdmissionStatus = TicketStatus | 'listed';
 export interface Attendee {
-  ticket: Ticket;
+  ticket: Omit<Ticket, 'status'> & { status: AdmissionStatus };
   ticketType: TicketType;
   order: Order;
   user: User;

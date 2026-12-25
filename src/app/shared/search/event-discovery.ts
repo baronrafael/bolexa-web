@@ -3,6 +3,32 @@ import { availableQuantity } from '../../data-access/event-availability';
 import { appLabels } from '../../core/content/app-labels';
 import { EventDetail, TicketType } from '../../data-access/models';
 import { normalizeSearch } from './normalize-search';
+import { formatDateEsVe } from '../formatting/formatters';
+import type { SearchSuggestion } from '../ui/search-input/search-input';
+
+export function eventSuggestions(matches: Signal<EventDetail[]>, query: Signal<string>) {
+  return computed<SearchSuggestion[]>(() => {
+    const text = normalizeSearch(query());
+    if (text.length < 2) return [];
+    const titles: EventDetail[] = [],
+      other: EventDetail[] = [];
+    for (const detail of matches()) {
+      if (normalizeSearch(detail.event.title).includes(text)) titles.push(detail);
+      else if (other.length < 4) other.push(detail);
+      if (titles.length === 4) break;
+    }
+    return [...titles, ...other].slice(0, 4).map(({ event, venue }) => ({
+      key: event.slug,
+      label: event.title,
+      description:
+        formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }) +
+        ' · ' +
+        venue.name +
+        ' · ' +
+        venue.city,
+    }));
+  });
+}
 
 export function createEventSearch(events: Signal<EventDetail[]>, query: Signal<string>) {
   // Build the index on first use, then only when the underlying catalogue changes.
@@ -32,6 +58,15 @@ function searchText({ event, venue, organizer }: EventDetail) {
       venue.city,
       organizer.name,
     ].join(' '),
+  );
+}
+
+export function filterTicketTypes(types: TicketType[], budget: number, seated: boolean) {
+  return types.filter(
+    (type) =>
+      availableQuantity(type) > 0 &&
+      (!seated || !!type.seatsPerRow) &&
+      (!budget || (type.currency === 'USD' && type.price <= budget)),
   );
 }
 

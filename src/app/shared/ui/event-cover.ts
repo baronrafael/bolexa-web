@@ -2,6 +2,12 @@ import { computed, Directive, input, linkedSignal } from '@angular/core';
 
 const fallback = '/event-cover.svg';
 
+export const coverSizes = {
+  hero: '(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
+  poster:
+    '(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
+};
+
 // Sharing width candidates lets the browser reuse a cover between discovery and checkout.
 const covers = {
   hero: { widths: [384, 540, 768, 1080, 1280, 1600, 2048], defaultWidth: 1280 },

@@ -1,4 +1,5 @@
 import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { PurchaseSafety } from '../purchase-safety';
 import { Location } from '@angular/common';
 import {
   type BuyerContact,
@@ -47,6 +48,7 @@ import {
   selector: 'app-checkout-page',
   providers: [SeatHoldService],
   imports: [
+    PurchaseSafety,
     HoldStatus,
     TicketOptions,
     CheckoutActions,

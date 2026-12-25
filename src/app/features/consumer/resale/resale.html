@@ -1,0 +1,175 @@
+<main class="page max-w-3xl py-8 lg:py-12">
+  <nav
+    aria-label="Volver"
+    class="flex flex-wrap justify-between gap-x-4 text-sm font-semibold text-link"
+  >
+    <a class="inline-flex items-center min-h-11" routerLink="/my-tickets">← Mis entradas</a>
+    @if (ticketId() || offerId() || eventId()) {
+      <a class="inline-flex items-center min-h-11" routerLink="/resale">Toda la reventa →</a>
+    }
+  </nav>
+  <h1 class="page-title mt-3">
+    {{ ticketId() ? 'Revender entrada' : offerId() ? 'Revisar compra' : 'Reventa de entradas' }}
+  </h1>
+  <p class="mt-3 mb-6 text-muted">
+    <strong class="text-base-content">Simulación local.</strong> Sin cobros ni depósitos reales.
+    Solo participan las cuentas de prueba de este navegador.
+  </p>
+  @if (!persisted()) {
+    <p role="alert" class="mb-4 text-warning">
+      No se pudo guardar en este navegador. Los cambios solo durarán esta sesión.
+    </p>
+  }
+  @if (done(); as receipt) {
+    <section class="panel panel-body">
+      <h2 role="status" class="section-title">{{ receipt.message }}</h2>
+      <a class="btn btn-primary mt-5" [routerLink]="['/my-tickets', receipt.ticketId]"
+        >Ver mi entrada</a
+      >
+    </section>
+  } @else if (ticketId() || offerId()) {
+    @let sale = owner();
+    @let offer = selected();
+    @let detail = ticketId() ? sale?.details : offer;
+    @if (detail) {
+      <article class="panel panel-body">
+        <header class="summary">
+          @if (detail.cover) {
+            <img
+              [appEventCover]="detail.cover"
+              coverSize="thumbnail"
+              sizes="80px"
+              width="80"
+              height="80"
+              alt=""
+            />
+          }
+          <div>
+            <p class="text-sm font-semibold text-link">{{ date(detail.startsAt) }}</p>
+            <h2 class="section-title my-1">{{ detail.title }}</h2>
+            <p class="text-sm text-muted">{{ detail.place }}</p>
+          </div>
+        </header>
+        <div class="data-group my-5">
+          <p>
+            1 entrada · {{ detail.type }}
+            @if (detail.seat) {
+              · Butaca {{ detail.seat }}
+            }
+          </p>
+          <p class="flex flex-wrap justify-between gap-1 font-bold text-lg">
+            {{ ticketId() ? 'Precio de venta' : 'Total de compra' }}
+            <span class="numeric">{{ money(detail.price, detail.currency) }}</span>
+          </p>
+          <p class="text-muted text-sm">
+            Precio original de la entrada. Se excluyen los cargos de la primera compra.
+          </p>
+        </div>
+        @if (ticketId()) {
+          @if (sale?.listingId) {
+            <p role="status">En reventa. Retira la publicación si quieres usar la entrada.</p>
+          } @else {
+            <p>
+              Al publicar se desactivan tu QR y las invitaciones. Si no se vende, retira la
+              publicación para recibir un QR nuevo.
+            </p>
+            <p class="my-3 text-muted text-sm">
+              La venta cierra al comenzar el evento. Solo cambia el titular si se aprueba el pago
+              simulado.
+            </p>
+            <button
+              class="btn btn-primary w-full mt-3"
+              [disabled]="busy()"
+              (click)="publish(ticketId()!)"
+            >
+              Publicar entrada
+            </button>
+          }
+        } @else if (offer?.manageId; as ownId) {
+          <a class="btn btn-outline" routerLink="/resale" [queryParams]="{ ticket: ownId }"
+            >Gestionar mi publicación</a
+          >
+        } @else if (offer) {
+          <p>Si se aprueba el pago de prueba, recibirás la entrada en tu cuenta con un QR nuevo.</p>
+          <button
+            class="btn btn-primary w-full mt-5"
+            [disabled]="busy()"
+            (click)="buy(offer.id, 'approved')"
+          >
+            Simular compra
+          </button>
+          <button
+            class="btn btn-ghost w-full mt-2"
+            [disabled]="busy()"
+            (click)="buy(offer.id, 'declined')"
+          >
+            Simular pago rechazado
+          </button>
+        }
+      </article>
+    } @else {
+      <p class="panel panel-body" role="status">
+        La entrada ya no está disponible para reventa. Revisa Mis entradas o consulta otras
+        publicaciones.
+      </p>
+    }
+    @if (sale?.listingId; as listing) {
+      <button class="btn btn-outline mt-4 w-full" [disabled]="busy()" (click)="withdraw(listing)">
+        Retirar publicación
+      </button>
+    }
+    @if (error()) {
+      <p class="mt-4 text-warning" role="alert">{{ error() }}</p>
+    }
+  } @else {
+    <h2 class="section-title">
+      {{ eventId() ? 'Ofertas para este evento' : 'Entradas publicadas' }}
+    </h2>
+    <ul class="divide-y divide-line my-3">
+      @for (offer of offers(); track offer.id) {
+        <li class="flex flex-wrap items-center justify-between gap-4 py-5">
+          <div>
+            <p class="text-link text-sm">{{ date(offer.startsAt) }}</p>
+            <h3 class="font-bold text-lg">{{ offer.title }}</h3>
+            <p class="text-sm text-muted">{{ offer.place }}</p>
+            <p class="mt-2">
+              {{ offer.type }}
+              @if (offer.seat) {
+                · Butaca {{ offer.seat }}
+              }
+              · <strong class="numeric">{{ money(offer.price, offer.currency) }}</strong>
+            </p>
+          </div>
+          @if (offer.manageId) {
+            <a
+              class="btn btn-outline"
+              routerLink="/resale"
+              [queryParams]="{ ticket: offer.manageId }"
+              >Gestionar mi publicación</a
+            >
+          } @else {
+            <a
+              class="btn btn-primary"
+              routerLink="/resale"
+              [queryParams]="{ offer: offer.id, event: eventId() }"
+              >Revisar oferta</a
+            >
+          }
+        </li>
+      } @empty {
+        <li class="text-muted py-4">
+          Por ahora no hay entradas en reventa{{ eventId() ? ' para este evento' : '' }}.
+        </li>
+      }
+    </ul>
+    <div class="border-t border-line pt-6">
+      <h2 class="section-title">¿Ya no puedes ir?</h2>
+      <p class="my-3 text-muted">
+        Abre una entrada vigente y elige «Revender entrada». Para probar la compra, cambia a otra
+        cuenta de comprador en este navegador.
+      </p>
+      <a class="btn btn-outline" routerLink="/my-tickets">Elegir mi entrada</a>
+    </div>
+  }
+  <div class="mt-7 border-t border-line pt-5"><app-purchase-safety /></div>
+</main>

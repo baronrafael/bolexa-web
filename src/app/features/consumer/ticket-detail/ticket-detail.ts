@@ -53,6 +53,14 @@ export class TicketDetail {
     const item = this.current();
     return item ? ticketState(item.ticket, item.eventDetail?.event, this.now()) : 'unavailable';
   });
+  protected readonly canList = computed(() => {
+    const item = this.current();
+    return (
+      this.state() === 'valid' &&
+      !item?.ticket.invitation &&
+      Date.parse(item?.eventDetail?.event.startsAt ?? '') > this.now()
+    );
+  });
   protected readonly active = computed(() =>
     this.items().filter(
       (item) =>

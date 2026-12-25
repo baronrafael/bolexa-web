@@ -79,7 +79,9 @@
                     }}{{ ticket.seat ? ' · Butaca ' + ticket.seat : '' }} · {{ $index + 1 }} de
                     {{ tickets().length }}</span
                   >
-                  <span class="text-link text-sm font-semibold">Ver entrada QR →</span>
+                  <span class="text-link text-sm font-semibold"
+                    >{{ ticket.listing ? 'Gestionar reventa' : 'Ver entrada QR' }} →</span
+                  >
                 </a>
               }
             } @empty {

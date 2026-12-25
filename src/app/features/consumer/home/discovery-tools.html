@@ -4,7 +4,9 @@
   </h2>
   <form role="search" class="tools" (submit)="$event.preventDefault(); browse.emit()">
     <app-search-input
-      id="home-search"
+      [id]="'home-search'"
+      [suggestions]="suggestions()"
+      (picked)="picked.emit($event)"
       label="Buscar por evento, lugar u organizador"
       [placeholder]="labels.search"
       [value]="query()"
@@ -16,7 +18,7 @@
         <circle cx="12" cy="10" r="2.8" />
       </svg>
       <select class="select" aria-label="Ciudad" #citySelect (change)="city.set(citySelect.value)">
-        <option value="" [selected]="!city()">Todas las ciudades</option>
+        <option value="" [selected]="!city()">Cualquier ciudad</option>
         @for (name of cities(); track name) {
           <option [value]="name" [selected]="city() === name">{{ name }}</option>
         }

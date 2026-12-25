@@ -187,7 +187,7 @@ export class Attendees {
     const eventId = this.eventId();
     const attendee = this.selectedAttendee();
 
-    if (!eventId || !attendee || this.validating() || this.checkingIn()) {
+    if (!eventId || !attendee?.ticket.qrCode || this.validating() || this.checkingIn()) {
       return;
     }
 

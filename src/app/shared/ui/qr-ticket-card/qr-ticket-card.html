@@ -53,6 +53,10 @@
       <h2 class="section-title">{{ statuses[state()] }}</h2>
       <p class="mt-2 text-muted">
         @switch (state()) {
+          @case ('listed') {
+            El QR y las invitaciones están desactivados. Retira la publicación para obtener un nuevo
+            código.
+          }
           @case ('used') {
             Ya se registró el acceso con esta entrada.
             @if (ticket().checkedInAt; as checkIn) {

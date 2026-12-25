@@ -9,14 +9,17 @@ export const purchasePages = {
 type Page = keyof typeof purchasePages;
 const requested = new Set<Page>();
 
-export function preparePage(page: Page) {
-  if (requested.has(page)) return;
+export function canPreload() {
   const connection = (
     navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };
     }
   ).connection;
-  if (connection?.saveData || connection?.effectiveType?.includes('2g')) return;
+  return !connection?.saveData && !connection?.effectiveType?.includes('2g');
+}
+
+export function preparePage(page: Page) {
+  if (requested.has(page) || !canPreload()) return;
 
   requested.add(page);
   // Only warm the module cache. Navigation, guards and data loads still belong to the router.

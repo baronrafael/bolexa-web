@@ -15,7 +15,7 @@
         <img
           class="cover"
           coverSize="hero"
-          sizes="(min-width: 1280px) 1216px, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"
+          [sizes]="heroSizes"
           [appEventCover]="cover"
           alt=""
           fetchpriority="high"
@@ -98,11 +98,12 @@
         </div>
       }
     </section>
-    <app-event-collections [events]="events()" />
     <section class="discovery" aria-labelledby="explore">
       <app-discovery-tools
         [cities]="cities()"
         [options]="options()"
+        [suggestions]="suggestions()"
+        (picked)="browse($event)"
         [(city)]="city"
         [(query)]="query"
         [(selected)]="selected"
@@ -124,6 +125,7 @@
           }
         </div>
       } @else {
+        <app-event-collections class="block mb-7" [events]="events()" [cities]="cities()" />
         <p class="sr-only" role="status">
           {{ results().length }}
           {{ results().length === 1 ? catalog.results.singular : catalog.results.plural }}
@@ -178,6 +180,12 @@
     <a class="btn btn-primary shrink-0" routerLink="/sell">{{ labels.organizerCta.action }}</a>
   </section>
   <footer class="flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
-    <a class="brand-link" routerLink="/">Bolexa</a>{{ labels.footer }}
+    <a class="brand-link" routerLink="/">Bolexa</a>
+    @if (preferences.buyer()) {
+      <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/resale"
+        >Reventa de entradas y prevención de estafas</a
+      >
+    }
+    {{ labels.footer }}
   </footer>
 </main>

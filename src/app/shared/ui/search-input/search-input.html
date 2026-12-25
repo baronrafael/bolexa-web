@@ -17,6 +17,15 @@
     class="min-h-11 text-white"
     type="search"
     [id]="id()"
+    [attr.role]="suggestions() ? 'combobox' : null"
+    [attr.autocomplete]="suggestions() ? 'off' : null"
+    [attr.aria-autocomplete]="suggestions() ? 'list' : null"
+    [attr.aria-expanded]="suggestions() ? open() : null"
+    [attr.aria-controls]="open() ? listId() : null"
+    [attr.aria-activedescendant]="open() && active() >= 0 ? listId() + '-' + active() : null"
+    (focus)="expanded.set(true)"
+    (blur)="dismiss()"
+    (keydown)="navigate($event, field)"
     [placeholder]="placeholder()"
     [value]="value()"
     (input)="handleInput($event)"
@@ -28,3 +37,19 @@
     </button>
   }
 </div>
+@if (open()) {
+  <ul [id]="listId()" role="listbox" [attr.aria-label]="label()">
+    @for (item of suggestions(); track item.key) {
+      <li
+        role="option"
+        [id]="listId() + '-' + $index"
+        [attr.aria-selected]="active() === $index"
+        (mousedown)="$event.preventDefault()"
+        (click)="choose(item.key)"
+      >
+        <strong>{{ item.label }}</strong>
+        <span>{{ item.description }}</span>
+      </li>
+    }
+  </ul>
+}

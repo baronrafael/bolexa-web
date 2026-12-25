@@ -1,7 +1,7 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { MockDatabase } from '../mock/mock-database';
-import { ticketState } from '../ticket-state';
+import { assignHolder, ticketState } from '../ticket-state';
 import { Ticket, MockDatabaseState } from '../models';
 
 function available(state: MockDatabaseState, ticket: Ticket) {
@@ -78,10 +78,7 @@ export class Transfers {
         throw new Error('La invitación ya no está disponible para esta cuenta.');
       if (action === 'accept') {
         const recipient = state.users.find((u) => u.id === actor)!;
-        ticket.userId = actor;
-        ticket.holderName = recipient.name;
-        ticket.holderEmail = recipient.email;
-        ticket.qrCode = 'BLX-' + crypto.randomUUID().toUpperCase();
+        assignHolder(ticket, recipient);
       }
       if (action !== 'cancel') {
         (state.buyerUpdates ??= []).push({

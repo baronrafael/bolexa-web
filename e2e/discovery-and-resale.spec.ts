@@ -1,0 +1,152 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://images.unsplash.com/**', (route) => route.abort());
+});
+
+test('personalized discovery, keyboard suggestions and catalog return path', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Personalizar portada').click();
+  await page.getByLabel('Ubicación favorita').selectOption('Lecheria');
+  const featured = page.getByRole('heading', { level: 1 });
+  await expect(featured).toHaveText('Lecheria 10K');
+  await expect(page.locator('app-event-collections ol')).toContainText('Tu ciudad');
+  await page.reload();
+  await expect(featured).toHaveText('Lecheria 10K');
+  await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
+  const search = page.getByRole('combobox', { name: /Buscar por evento/ });
+  await search.fill('cá');
+  await expect(search).toHaveAttribute('aria-expanded', 'true');
+  await search.press('ArrowDown');
+  await expect(page.getByRole('option', { selected: true }).and(page.locator('li'))).toContainText(
+    'Caracas Music Fest',
+  );
+  await search.press('Escape');
+  await expect(search).toHaveValue('cá');
+  await expect(search).toHaveAttribute('aria-expanded', 'false');
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await page.waitForURL('**/events/caracas-music-fest?*');
+  await page.getByRole('link', { name: 'Volver a eventos' }).click();
+  await expect(page.getByRole('combobox', { name: 'Buscar evento o lugar' })).toHaveValue('cá');
+});
+
+test('combined filters apply to the same tier and survive suggestion navigation', async ({
+  page,
+  hasTouch,
+}, testInfo) => {
+  await page.goto('/events');
+  const filters = page.getByRole('button', { name: /^Filtros/ });
+  if (testInfo.project.name === 'mobile') await filters.click();
+  const limit = page.getByLabel('Precio por entrada');
+  await limit.selectOption('20');
+  await page.getByLabel('Con butacas numeradas').check();
+  await expect(page).toHaveURL(/seated=1/);
+  await expect(page.locator('app-event-card')).toHaveCount(0);
+  await limit.selectOption('40');
+  const card = page.locator('app-event-card');
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText('26,00');
+  const search = page.getByRole('combobox', { name: 'Buscar evento o lugar' });
+  await search.fill('stand');
+  const option = page.getByRole('listbox').getByRole('option');
+  await expect(option).toHaveCount(1);
+  if (hasTouch) await option.tap();
+  else await option.click();
+  await page.waitForURL('**/events/noches-de-stand-up?*');
+  await page.getByRole('link', { name: 'Volver a eventos' }).click();
+  await expect(page).toHaveURL(/budget=40&seated=1/);
+  await expect(card).toHaveCount(1);
+  if (testInfo.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Quitar filtro Butacas numeradas' }).click();
+    await expect(page).not.toHaveURL(/seated=1/);
+    await expect(card).toContainText('18,00');
+  }
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(page).toHaveURL(/\/events$/);
+});
+
+test('seller withdraws, relists and transfers the only admission after simulated payment', async ({
+  page,
+}) => {
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const link = (name: string | RegExp) => page.getByRole('link', { name });
+  const qr = page.getByAltText('Código QR de tu entrada');
+  const path = '/my-tickets/ticket-1001';
+  const code = async () => {
+    await page.getByText('Ver código manual').click();
+    return page.locator('details p.select-all').innerText();
+  };
+  const switchTo = async (name: RegExp) => {
+    await button(/Comprador/).click();
+    await page.getByRole('menuitemradio', { name }).click();
+    await page.waitForURL('**/events');
+  };
+  const publish = async () => {
+    await link('Revender entrada').click();
+    await expect(page.locator('main')).toContainText('35,00');
+    await expect(page.locator('main')).toContainText('bolexa.netlify.app');
+    await button('Publicar entrada').click();
+    await link('Ver mi entrada').click();
+    await expect(page.locator('app-qr-ticket-card')).toContainText('En reventa');
+    await expect(qr).toHaveCount(0);
+    await expect(page.getByText('Transferir entrada', { exact: true })).toHaveCount(0);
+  };
+  await page.goto(path);
+  const oldCode = await code();
+  await publish();
+  await link('Gestionar reventa').click();
+  await button('Retirar publicación').click();
+  await link('Ver mi entrada').click();
+  const restored = await code();
+  expect(restored).not.toBe(oldCode);
+  await publish();
+  await switchTo(/Lucía/);
+  await page.goto('/events/caracas-music-fest');
+  await link(/Ver reventa de este evento/).click();
+  await link('Revisar oferta').click();
+  await page.waitForURL((url) => url.searchParams.has('offer'));
+  await expect(page.getByRole('heading', { name: 'Revisar compra' })).toBeVisible();
+  const offerUrl = page.url();
+  await expect(page.locator('main')).not.toContainText(/Andrea|@example|BLX-/);
+  await button('Simular pago rechazado').click();
+  await expect(page.getByRole('alert')).toContainText('sigue en venta');
+  await button('Simular compra').click();
+  await link('Ver mi entrada').click();
+  const buyerCode = await code();
+  expect([oldCode, restored]).not.toContain(buyerCode);
+  await expect(page.locator('app-qr-ticket-card')).toContainText('Lucía');
+  await page.goto(offerUrl);
+  await expect(page.locator('main')).toContainText('ya no está disponible');
+  await expect(button('Simular compra')).toHaveCount(0);
+  await switchTo(/Andrea/);
+  await page.goto('/notifications');
+  await expect(page.getByRole('heading', { name: /Venta simulada/ })).toBeVisible();
+  await page.goto(path);
+  await expect(page.locator('app-empty-state')).toBeVisible();
+  await expect(qr).toHaveCount(0);
+});
+
+test('withdrawing a listing closes a pending purchase in another tab', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/resale?ticket=ticket-1001');
+  await page.getByRole('button', { name: 'Publicar entrada' }).click();
+  await page.getByRole('link', { name: 'Ver mi entrada' }).click();
+  await page.getByRole('link', { name: 'Gestionar reventa' }).click();
+  const buyer = await context.newPage();
+  await buyer.route('https://images.unsplash.com/**', (route) => route.abort());
+  await buyer.goto('/resale');
+  await buyer.getByRole('button', { name: /Comprador/ }).click();
+  await buyer.getByRole('menuitemradio', { name: /Lucía/ }).click();
+  await buyer.waitForURL('**/events');
+  await buyer.goto('/resale');
+  await buyer.getByRole('link', { name: 'Revisar oferta' }).click();
+  await expect(buyer.getByRole('button', { name: 'Simular compra' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retirar publicación' }).click();
+  await expect(buyer.locator('main')).toContainText('ya no está disponible');
+  await expect(buyer.getByRole('button', { name: 'Simular compra' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ver mi entrada' }).click();
+  await expect(page.getByAltText('Código QR de tu entrada')).toBeVisible();
+});

@@ -47,6 +47,7 @@
         >
           <option value="">Todos los estados</option>
           <option value="valid">Sin ingresar</option>
+          <option value="listed">En reventa</option>
           <option value="used">Ingresaron</option>
           <option value="cancelled">Canceladas</option>
           <option value="refunded">Reembolsadas</option>
@@ -124,7 +125,7 @@
                   >
                 </td>
                 <td class="break-all font-mono text-xs text-subtle">
-                  {{ attendee.ticket.qrCode }}
+                  {{ attendee.ticket.qrCode || 'Suspendido' }}
                 </td>
               </tr>
             }

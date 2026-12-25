@@ -1,5 +1,5 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { EventCover } from '../../../shared/ui/event-cover';
+import { coverSizes, EventCover } from '../../../shared/ui/event-cover';
 import { PrepareEvent } from '../../../core/navigation/prepare-event';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
@@ -8,15 +8,21 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
   resource,
   signal,
 } from '@angular/core';
 import { EventCollections } from './event-collections';
+import { featuredEvents } from './collections';
 import { DiscoveryTools } from './discovery-tools';
 import { Router, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { lowestAvailable, createEventSearch } from '../../../shared/search/event-discovery';
+import {
+  lowestAvailable,
+  createEventSearch,
+  eventSuggestions,
+} from '../../../shared/search/event-discovery';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { EventCategory } from '../../../data-access/models';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
@@ -43,9 +49,11 @@ import { EventCard } from '../../../shared/ui/event-card/event-card';
 export class Home {
   protected readonly preferences = inject(DiscoveryPreferences);
   private readonly router = inject(Router);
-  protected browse() {
+  protected browse(slug?: string) {
     this.preferences.remember(this.query());
-    void this.router.navigate(['/events'], { queryParams: this.params() });
+    void this.router.navigate(slug ? ['/events', slug] : ['/events'], {
+      queryParams: this.params(),
+    });
   }
   protected readonly favorites = inject(FavoritesRepository);
   private readonly eventsRepository = inject(EventsRepository);
@@ -54,6 +62,7 @@ export class Home {
   });
 
   protected readonly labels = appLabels.home;
+  protected readonly heroSizes = coverSizes.hero;
   protected readonly catalog = appLabels.eventsList;
   protected readonly categories = appLabels.shared.eventCard.categories;
   protected readonly events = computed(() =>
@@ -70,7 +79,9 @@ export class Home {
   protected readonly options = computed(() => [
     ...new Set(this.events().map((d) => d.event.category)),
   ]);
-  protected readonly featured = computed(() => this.events().slice(0, 3));
+  protected readonly featured = computed(() =>
+    featuredEvents(this.events(), this.preferences.interests(), this.preferences.city()),
+  );
   protected readonly posters = computed(() =>
     this.featured().map(({ event }) => ({
       id: event.id,
@@ -79,7 +90,10 @@ export class Home {
       date: formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }),
     })),
   );
-  protected readonly index = signal(0);
+  protected readonly index = linkedSignal({
+    source: () => this.featured()[0]?.event.id,
+    computation: () => 0,
+  });
   protected readonly current = computed(() => {
     const detail = this.featured()[this.index()] ?? this.featured()[0];
     if (!detail) return null;
@@ -113,6 +127,7 @@ export class Home {
     ),
   );
   protected readonly preview = computed(() => this.results().slice(0, 6));
+  protected readonly suggestions = eventSuggestions(this.results, this.query);
   protected move(step: number) {
     const length = this.featured().length;
     this.index.update((i) => (i + step + length) % length);

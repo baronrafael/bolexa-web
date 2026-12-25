@@ -1,8 +1,9 @@
-import { Event, Ticket } from './models';
+import { Attendee, Event, Ticket, User } from './models';
 import { formatDateEsVe } from '../shared/formatting/formatters';
 
 export const ticketLabels = {
   valid: 'Válida',
+  listed: 'En reventa',
   used: 'Usada',
   cancelled: 'Cancelada',
   refunded: 'Reembolsada',
@@ -10,6 +11,12 @@ export const ticketLabels = {
   unavailable: 'No disponible',
 };
 export type TicketState = keyof typeof ticketLabels;
+
+export function attendeeTicket(ticket: Ticket): Attendee['ticket'] {
+  return ticket.listing && ticket.status === 'valid'
+    ? { ...ticket, status: 'listed', qrCode: '' }
+    : ticket;
+}
 
 export function ticketState(ticket: Ticket, event: Event | undefined, now: number): TicketState {
   if (ticket.status !== 'valid') return ticket.status;
@@ -21,14 +28,26 @@ export function ticketState(ticket: Ticket, event: Event | undefined, now: numbe
   if (event.endsAt) {
     const end = Date.parse(event.endsAt);
     if (!Number.isFinite(end) || end <= start) return 'unavailable';
-    return now >= end ? 'expired' : 'valid';
+    if (now >= end) return 'expired';
   }
   // Without an end time, allow admission throughout the local event day.
   if (
+    !event.endsAt &&
     now > start &&
     formatDateEsVe(event.startsAt, { dateStyle: 'short' }) !==
       formatDateEsVe(new Date(now), { dateStyle: 'short' })
   )
     return 'expired';
-  return 'valid';
+  return ticket.listing ? 'listed' : 'valid';
+}
+
+export function renewCode(ticket: Ticket) {
+  ticket.qrCode = 'BLX-' + crypto.randomUUID().toUpperCase();
+}
+
+export function assignHolder(ticket: Ticket, recipient: User) {
+  ticket.userId = recipient.id;
+  ticket.holderName = recipient.name;
+  ticket.holderEmail = recipient.email;
+  renewCode(ticket);
 }

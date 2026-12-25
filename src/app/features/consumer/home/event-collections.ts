@@ -26,16 +26,29 @@ import { buildCollections } from './collections';
 })
 export class EventCollections {
   readonly events = input.required<EventDetail[]>();
+  readonly cities = input.required<string[]>();
   protected readonly preferences = inject(DiscoveryPreferences);
   protected readonly labels = appLabels.shared.eventCard.categories;
   protected readonly categories = Object.keys(this.labels) as EventCategory[];
   protected toggle(category: EventCategory) {
     this.preferences.toggle(category);
+    this.showPersonal();
+  }
+  protected setCity(city: string) {
+    this.preferences.preferCity(city);
+    this.showPersonal();
+  }
+  private showPersonal() {
     if (this.groups().some((g) => g.id === 'personal')) this.selected.set('personal');
   }
   private readonly favorites = inject(FavoritesRepository);
   protected readonly groups = computed(() =>
-    buildCollections(this.events(), this.favorites.ids(), this.preferences.interests()),
+    buildCollections(
+      this.events(),
+      this.favorites.ids(),
+      this.preferences.interests(),
+      this.preferences.city(),
+    ),
   );
   protected readonly selected = linkedSignal<
     ReturnType<typeof buildCollections>,

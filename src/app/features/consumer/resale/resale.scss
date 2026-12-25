@@ -1,0 +1,16 @@
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  img {
+    width: clamp(3.5rem, 15vw, 5rem);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-field);
+  }
+}
+h2,
+h3,
+p {
+  overflow-wrap: anywhere;
+}

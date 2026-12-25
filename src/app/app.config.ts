@@ -1,13 +1,26 @@
-import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, Router, withViewTransitions } from '@angular/router';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import {
+  provideRouter,
+  Router,
+  withEnabledBlockingInitialNavigation,
+  withViewTransitions,
+} from '@angular/router';
+import { prepareInitialCover } from './core/navigation/initial-cover';
 
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideAppInitializer(prepareInitialCover),
     provideRouter(
       routes,
+      withEnabledBlockingInitialNavigation(),
       withViewTransitions({
         skipInitialTransition: true,
         onViewTransitionCreated({ transition, from, to }) {

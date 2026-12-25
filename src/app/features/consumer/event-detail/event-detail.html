@@ -41,7 +41,7 @@
         />
         <img
           [appEventCover]="detail.event.coverImageUrl"
-          sizes="(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)"
+          [sizes]="posterSizes"
           alt=""
           fetchpriority="high"
         />
@@ -198,6 +198,14 @@
           }
         } @else {
           <p class="mt-4 text-sm text-muted">{{ labels.eventDetail.unavailable }}</p>
+        }
+        @if (canPurchase()) {
+          <a
+            class="flex items-center justify-center min-h-11 mt-2 text-sm text-link font-semibold"
+            routerLink="/resale"
+            [queryParams]="{ event: detail.event.id }"
+            >Ver reventa de este evento →</a
+          >
         }
       </section>
 

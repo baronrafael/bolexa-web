@@ -1,4 +1,34 @@
 :host {
   display: block;
   min-width: 0;
+  position: relative;
+}
+ul {
+  position: absolute;
+  inset: calc(100% + 0.4rem) 0 auto;
+  z-index: 15;
+  max-height: min(22rem, 45dvh);
+  overflow-y: auto;
+  background: var(--color-base-200);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-field);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 32%);
+}
+li {
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+li + li {
+  border-top: 1px solid var(--color-line);
+}
+li:hover,
+li[aria-selected='true'] {
+  background: var(--color-base-300);
+  color: var(--color-link);
+}
+span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }

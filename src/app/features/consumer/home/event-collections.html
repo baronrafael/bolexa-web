@@ -2,14 +2,26 @@
   <details class="mt-3">
     <summary class="cursor-pointer text-link font-semibold text-sm py-3">
       Personalizar portada
+      @if (preferences.city()) {
+        · {{ preferences.city() }}
+      }
       @if (preferences.interests().size) {
         · {{ preferences.interests().size }}
       }
     </summary>
     <p class="text-sm text-muted">
-      Elige tus intereses. Los combinamos con tus favoritos en «Para ti» cuando haya entradas
-      disponibles.
+      Elige una ubicación y tus intereses para los destacados. En «Para ti» también usamos tus
+      favoritos.
     </p>
+    <div class="form-control mt-3 max-w-xs">
+      <label class="label-text" for="preferred-city">Ubicación favorita</label>
+      <select class="select" id="preferred-city" #city (change)="setCity(city.value)">
+        <option value="" [selected]="!preferences.city()">Sin preferencia</option>
+        @for (name of cities(); track name) {
+          <option [value]="name" [selected]="preferences.city() === name">{{ name }}</option>
+        }
+      </select>
+    </div>
     <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Mis intereses">
       @for (category of categories; track category) {
         <button

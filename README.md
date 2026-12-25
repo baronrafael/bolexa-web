@@ -33,6 +33,8 @@ Run `npx playwright install chromium` once, then `npm run test:e2e`. To use an e
 - The [design system](design-system/bolexa/MASTER.md) tests check 200% text, keyboard navigation, focus on invalid fields and reduced motion. The scanner tests cover both the worker and the fallback when workers are blocked.
 - The rendering tests check which posters load before scrolling, the checkout thumbnail, keyboard focus and page transitions during ticket selection.
 - The purchase tests cover adding and removing tickets on the map, restoring an explicitly emptied basket, editing a seat past the first four rows and checking its number on the receipt.
+- Discovery tests cover saved location, keyboard and touch suggestions, price limits on numbered seats and the return path to search results.
+- Resale tests cover listing, withdrawal across tabs, rejection, purchase by a second account and the original holder losing access.
 
 These tests use local demo data and simulated payments. They do not cover a physical camera or synchronization between separate devices.
 
@@ -41,6 +43,8 @@ These tests use local demo data and simulated payments. They do not cover a phys
 Run `npm run perf` with the same Playwright browser setup as the browser tests. It uses a local poster for consistent timing. Run `npm run perf -- --real-images` to download the real Unsplash photos and measure their response sizes. To compare an existing production build, run `node scripts/performance.mjs path/to/browser --real-images`. Use the same image mode, browser and machine for both runs.
 
 The script serves the build on loopback with gzip compression. It takes the median of three cold loads per page for home, event details and checkout. The test uses a 390 × 844 mobile viewport at 2× pixel density, 4 Mbps download, 80 ms latency and 4× CPU slowdown. It reports first and largest contentful paint, layout shifts during load, compressed JS and CSS bytes and request counts.
+
+The initial HTML displays the Bolexa header while Angular resolves the first page. First contentful paint can therefore represent that header. Use largest contentful paint and the browser tests to assess the page itself. The [initial cover hint](src/app/core/navigation/initial-cover.ts) uses the same responsive candidates as the visible image. It skips personalized home pages, checkout and connections with data saving enabled.
 
 The navigation check focuses each link for 700 ms before clicking. It measures the time from the click to the first animation frame with ticket options or checkout controls in the DOM. A separate check reads a sample QR three times and reports the longest main thread task per read. Zero means no task reached 50 ms. These lab measurements exclude backend latency. Only development builds simulate the delay on mock reads.
 
@@ -80,6 +84,7 @@ Organizer and scanner routes are protected by demo role guards. Switch roles bef
 - `/events/caracas-music-fest` event detail
 - `/checkout/event-caracas-music-fest` checkout
 - `/my-tickets` consumer tickets, invitations, calendar downloads and directions
+- `/resale` local resale simulation at the original unit price. See the [walkthrough and production limits](docs/reventa.md).
 - `/notifications` buyer notifications and unread filter
 - `/organizer/dashboard` organizer dashboard
 - `/organizer/events` organizer events

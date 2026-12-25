@@ -1,10 +1,10 @@
 import {
+  AdmissionStatus,
   EventCategory,
   EventStatus,
   OrderStatus,
   OrganizerStatus,
   ScanResultStatus,
-  TicketStatus,
   TicketTypeStatus,
   UserRole,
 } from '../../data-access/models';
@@ -394,11 +394,12 @@ export const appLabels = {
         failed: 'Fallido',
       } satisfies Record<OrderStatus, string>,
       ticket: {
+        listed: 'En reventa',
         valid: 'Válido',
         used: 'Usado',
         cancelled: 'Cancelado',
         refunded: 'Reembolsado',
-      } satisfies Record<TicketStatus, string>,
+      } satisfies Record<AdmissionStatus, string>,
       scan: {
         accepted: 'Válido',
         already_used: 'Ya usado',

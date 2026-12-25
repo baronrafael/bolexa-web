@@ -25,7 +25,16 @@ export function ticketCurrencyError(types: TicketType[]): string | null {
 
 export function catalogFilters(params: ParamMap | undefined): Params {
   const result: Params = {};
-  for (const key of ['search', 'category', 'date', 'city', 'available', 'sort']) {
+  for (const key of [
+    'search',
+    'category',
+    'date',
+    'city',
+    'available',
+    'budget',
+    'seated',
+    'sort',
+  ]) {
     if (params?.has(key)) result[key] = params.get(key);
   }
   if (params?.get('from') === 'favorites') result['from'] = 'favorites';

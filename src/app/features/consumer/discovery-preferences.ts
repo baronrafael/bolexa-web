@@ -10,8 +10,15 @@ export class DiscoveryPreferences {
   private readonly auth = inject(MockAuth);
   readonly buyer = computed(() => (this.auth.hasRole('consumer') ? this.auth.currentUser() : null));
   readonly interests = computed(() => new Set(this.buyer()?.interests));
+  readonly city = computed(() => this.buyer()?.preferredCity ?? '');
   readonly recent = computed(() => this.buyer()?.recentSearches ?? []);
   readonly persisted = this.db.lastSavePersisted;
+  preferCity(city: string) {
+    this.update((user) => {
+      if (city) user.preferredCity = city;
+      else delete user.preferredCity;
+    });
+  }
   toggle(category: EventCategory) {
     this.update((user) => {
       const chosen = new Set(user.interests);
@@ -34,6 +41,7 @@ export class DiscoveryPreferences {
     this.update((user) => (user.recentSearches = []));
   }
   private update(change: (user: User) => void) {
+    this.db.refreshFromStorage();
     const buyer = this.buyer();
     if (!buyer) return;
     this.db.update((state) => {

@@ -107,7 +107,7 @@
                   <div>
                     <p class="text-muted">{{ labels.scannerAttendees.columns.qr }}</p>
                     <p class="break-all font-mono text-xs font-bold text-base-content">
-                      {{ attendee.ticket.qrCode }}
+                      {{ attendee.ticket.qrCode || 'Suspendido' }}
                     </p>
                   </div>
                 </div>
@@ -181,7 +181,7 @@
             <button
               class="btn btn-primary mt-6 w-full min-h-12"
               type="button"
-              [disabled]="validating() || checkingIn()"
+              [disabled]="!attendee.ticket.qrCode || validating() || checkingIn()"
               (click)="validateSelected()"
             >
               {{

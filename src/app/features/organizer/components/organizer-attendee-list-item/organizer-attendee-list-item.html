@@ -33,7 +33,7 @@
     <div>
       <p class="text-muted">{{ labels().columns.qr }}</p>
       <p class="mt-1 break-all font-mono text-xs font-bold text-base-content">
-        {{ attendee().ticket.qrCode }}
+        {{ attendee().ticket.qrCode || 'Suspendido' }}
       </p>
     </div>
   </div>

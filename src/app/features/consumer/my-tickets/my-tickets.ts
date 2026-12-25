@@ -62,14 +62,12 @@ export class MyTickets {
   protected readonly states = ticketLabels;
   protected readonly money = formatMoneyEsVe;
   protected readonly entries = computed(() =>
-    this.items().map((item) => ({
-      ...item,
-      state: ticketState(item.ticket, item.eventDetail?.event, this.now()),
-    })),
+    this.items().map((item) => {
+      const state = ticketState(item.ticket, item.eventDetail?.event, this.now());
+      return { ...item, state, active: state === 'valid' || state === 'listed' };
+    }),
   );
-  protected readonly activeCount = computed(
-    () => this.entries().filter((e) => e.state === 'valid').length,
-  );
+  protected readonly activeCount = computed(() => this.entries().filter((e) => e.active).length);
   protected readonly tabs = computed(() => [
     { id: 'activas', name: 'Activas', count: this.activeCount() },
     { id: 'historial', name: 'Historial', count: this.entries().length - this.activeCount() },
@@ -77,7 +75,7 @@ export class MyTickets {
   ]);
   protected readonly groups = computed(() => {
     const active = this.tab() === 'activas';
-    const entries = this.entries().filter((e) => (e.state === 'valid') === active);
+    const entries = this.entries().filter((e) => e.active === active);
     const groups = new Map<string, typeof entries>();
     for (const entry of entries) {
       const id = entry.ticket.eventId;

@@ -59,6 +59,13 @@ export const routes: Routes = [
           import('./features/consumer/favorites/favorites').then((m) => m.Favorites),
       },
       {
+        path: 'resale',
+        title: 'Reventa de entradas | Bolexa',
+        canMatch: [demoRoleGuard],
+        data: { requiredRole: 'consumer' },
+        loadComponent: () => import('./features/consumer/resale/resale').then((m) => m.Resale),
+      },
+      {
         path: 'my-tickets',
         title: 'Mis entradas | Bolexa',
         canMatch: [demoRoleGuard],

@@ -28,10 +28,31 @@ export function similarEvents(current: EventDetail, events: EventDetail[]) {
     .map((item) => item.detail);
 }
 
+function preferenceScore(detail: EventDetail, interests: ReadonlySet<EventCategory>, city: string) {
+  return (city === detail.venue.city ? 5 : 0) + (interests.has(detail.event.category) ? 4 : 0);
+}
+
+export function featuredEvents(
+  events: EventDetail[],
+  interests: ReadonlySet<EventCategory>,
+  city: string,
+) {
+  if (!city && !interests.size) return events.slice(0, 3);
+  return events
+    .map((detail) => ({
+      detail,
+      score: lowestAvailable(detail.ticketTypes) ? preferenceScore(detail, interests, city) : -1,
+    }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((item) => item.detail);
+}
+
 export function buildCollections(
   events: EventDetail[],
   favorites: ReadonlySet<string>,
   interests: ReadonlySet<EventCategory> = new Set(),
+  city = '',
 ) {
   const saved = events.filter((d) => favorites.has(d.event.id));
   const available = events.flatMap((detail) => {
@@ -44,19 +65,24 @@ export function buildCollections(
     .flatMap((item) => {
       const { event } = item.detail;
       if (favorites.has(event.id)) return [];
-      if (interests.has(event.category))
-        return [
-          {
-            ...item,
-            score: 4,
-            reason: 'Tu interés · ' + appLabels.shared.eventCard.categories[event.category],
-          },
-        ];
-      const best = saved
-        .map((source) => ({ source, score: affinity(source, item.detail) }))
-        .sort((a, b) => b.score - a.score)[0];
-      if (!best?.score) return [];
-      return [{ ...item, score: best.score, reason: 'Por guardar ' + best.source.event.title }];
+      let best = 0,
+        favorite = '';
+      for (const source of saved) {
+        const score = affinity(source, item.detail);
+        if (score > best) {
+          best = score;
+          favorite = source.event.title;
+          if (score === 3) break;
+        }
+      }
+      const score = best + preferenceScore(item.detail, interests, city);
+      if (!score) return [];
+      const reason = interests.has(event.category)
+        ? 'Tu interés · ' + appLabels.shared.eventCard.categories[event.category]
+        : city === item.detail.venue.city
+          ? 'Tu ciudad · ' + city
+          : 'Por guardar ' + favorite;
+      return [{ ...item, score, reason }];
     })
     .sort((a, b) => b.score - a.score);
   return [

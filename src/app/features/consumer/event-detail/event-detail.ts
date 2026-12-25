@@ -1,5 +1,5 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { EventCover } from '../../../shared/ui/event-cover';
+import { coverSizes, EventCover } from '../../../shared/ui/event-cover';
 import { RelatedEvents } from './related-events';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
@@ -80,6 +80,7 @@ export class EventDetail {
   private readonly pageState = createAsyncPageState();
 
   protected readonly labels = appLabels;
+  protected readonly posterSizes = coverSizes.poster;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));

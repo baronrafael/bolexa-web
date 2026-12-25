@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Attendee, ScanResult, ScannerEventSummary } from '../models';
-import { ticketState } from '../ticket-state';
+import { attendeeTicket, ticketState } from '../ticket-state';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, mockDelay, mockReadDelay, nowIso, createMockId } from '../mock/mock-helpers';
 
@@ -58,7 +58,7 @@ export class ScannerRepository {
           throw new Error(`Mock scanner attendee ${ticket.id} has invalid relationships.`);
         }
 
-        return clone({ ticket, ticketType, order, user });
+        return clone({ ticket: attendeeTicket(ticket), ticketType, order, user });
       });
   }
 
@@ -162,6 +162,11 @@ export class ScannerRepository {
 
     const event = state.events.find((e) => e.id === eventId);
     const eligibility = ticketState(ticket, event, Date.now());
+    if (eligibility === 'listed')
+      return {
+        status: 'invalid_ticket',
+        message: 'La entrada está en reventa. El titular debe retirarla antes de ingresar.',
+      };
     if (eligibility !== 'valid' || event?.status !== 'published') {
       return {
         status: eligibility === 'cancelled' ? 'cancelled' : 'invalid_ticket',

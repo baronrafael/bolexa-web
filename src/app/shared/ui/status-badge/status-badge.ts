@@ -33,6 +33,7 @@ export class StatusBadge {
     ...this.labels.scan,
   };
   private readonly statusTones: Record<string, StatusBadgeTone> = {
+    listed: 'warning',
     active: 'success',
     accepted: 'success',
     completed: 'success',

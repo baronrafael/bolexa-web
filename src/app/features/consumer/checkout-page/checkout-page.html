@@ -105,6 +105,7 @@
           [errors]="submitted() ? errors() : null"
           (edited)="patchContact($event)"
         />
+        <app-purchase-safety />
         <app-checkout-payment-method-selector
           class="border-t border-line pt-6"
           [labels]="labels.checkout"
