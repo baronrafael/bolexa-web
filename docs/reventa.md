@@ -2,6 +2,25 @@
 
 La demo funciona entre perfiles del mismo navegador. No cobra al comprador, no guarda fondos y no paga al vendedor. Una invitación es gratuita y no incluye un pago.
 
+## Precio de reventa pendiente
+
+- [ ] Decidir quién fija el precio antes de definir el contrato de reventa del BFF y antes de habilitar cobros. El precio unitario de la orden, sin cargos originales, sigue fijo solo para probar la interfaz. El vendedor aún no puede editarlo.
+
+Las plataformas aplican reglas distintas según el mercado y el evento.
+
+| Referencia                                                                                                                                | Margen del vendedor                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Ticketmaster en EE. UU.](https://help.ticketmaster.com/hc/en-us/articles/9663528775313-How-are-ticket-prices-and-fees-determined)        | En la reventa habitual el vendedor puede pedir más o menos que el valor nominal. En Face Value Exchange el sistema fija lo pagado originalmente, incluidos impuestos y cargos.                                                      |
+| [Ticketmaster España](https://help.ticketmaster.es/hc/es/articles/8066691410193-Quiero-vender-mis-entradas-Qu%C3%A9-precio-debo-ponerles) | El vendedor elige el precio con un máximo del 20 % sobre el original.                                                                                                                                                               |
+| [TicketSwap](https://help.ticketswap.com/en/articles/5123890-pricing-rules-a-quick-overview)                                              | Aplica límites según el mercado. Cuando hay varias fases puede tomar como referencia la última. Las [comisiones](https://help.ticketswap.com/en/articles/5123757-how-much-does-using-ticketswap-cost) afectan al neto del vendedor. |
+| [DICE](https://dicefm.zendesk.com/hc/en-gb/articles/4409669479953-Add-your-tickets-to-the-wait-list)                                      | En eventos con lista de espera habilitada, la entrada se ofrece por su valor original y se reembolsa si se vende.                                                                                                                   |
+| [Venti Argentina, apartado 7.2](https://legals.venti.live/documentacion/terminosycondiciones)                                             | Exige autorización previa por escrito de Venti o del organizador para revender.                                                                                                                                                     |
+| [Ticketmundo Venezuela](https://ve.ticketmundo.com/terms-of-use/)                                                                         | Sus condiciones prohíben la reventa.                                                                                                                                                                                                |
+
+Son reglas de cada servicio. Para Venezuela hay que validar por separado la normativa aplicable y los acuerdos con los organizadores.
+
+Al retomar la decisión, comparar reventa deshabilitada, precio fijo y precio elegido por el vendedor con o sin tope. Definir si la política varía por evento, qué importe sirve de referencia ante descuentos o fases de venta, cómo se tratan cargos e impuestos y cuánto paga el comprador y recibe el vendedor. Documentar las reglas elegidas y probar los límites antes de activar un modelo.
+
 ## Probar una venta
 
 1. Con Andrea, abre **Mis entradas** y elige una entrada General del Caracas Music Fest. Pulsa **Revender entrada**. El precio de prueba es USD 35,00, sin los cargos de la compra original.
@@ -11,6 +30,15 @@ La demo funciona entre perfiles del mismo navegador. No cobra al comprador, no g
 5. Vuelve al enlace de la oferta. Ya no admite compras. En control de acceso, el código anterior no sirve. El de Lucía permite un solo ingreso.
 
 Para probar la retirada, publica otra entrada y abre **Gestionar reventa → Retirar publicación**. El titular obtiene un QR nuevo. Cada publicación tiene un identificador distinto. Una oferta anterior no permite comprar una entrada publicada de nuevo.
+
+## Probar el centro de seguridad
+
+1. Desde **Perfil → Centro de seguridad → Denunciar página**, pega `https://bolexa.netlify.app.ejemplo.test/venta?codigo=prueba`. Compara el dominio completo con `bolexa.netlify.app`. La demo no visita la dirección ni la convierte en enlace. Solo conserva el dominio, el medio elegido y el tipo de exposición. Una coincidencia de dominio no acredita un mensaje.
+2. Guarda el caso, inicia la revisión, agrega una nota ficticia y registra cómo lo resolviste. Puedes reabrirlo. El seguimiento es personal y local. No se envían denuncias ni se realizan investigaciones o devoluciones. Si hubo un pago o se expuso una contraseña real, consulta [qué hacer ante una estafa según la FTC](https://consumidor.ftc.gov/articulos/que-hacer-si-lo-estafaron).
+3. Desde una entrada, informa un problema de QR. Inicia la revisión y genera un código nuevo. Solo el titular actual puede hacerlo y la entrada debe estar pagada, vigente, sin usar, sin invitación y fuera de reventa. El código anterior deja de servir en el simulador.
+4. Revisa **Historial de titularidad** después de una transferencia aceptada o una reventa completada. Compara los perfiles. Los importes solo aparecen para quienes participaron en la venta. No se reconstruyen cambios anteriores a la incorporación del historial.
+
+Los casos y las notas se guardan en el almacenamiento de la demo. Cualquier persona que pueda cambiar de perfil en este navegador podría leerlos. Utiliza únicamente información ficticia.
 
 ## Límites de la simulación
 

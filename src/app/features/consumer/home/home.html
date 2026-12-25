@@ -182,8 +182,11 @@
   <footer class="flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
     <a class="brand-link" routerLink="/">Bolexa</a>
     @if (preferences.buyer()) {
+      <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/security"
+        >Centro de seguridad</a
+      >
       <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/resale"
-        >Reventa de entradas y prevención de estafas</a
+        >Reventa de entradas</a
       >
     }
     {{ labels.footer }}

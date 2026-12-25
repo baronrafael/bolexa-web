@@ -78,7 +78,7 @@ export class Transfers {
         throw new Error('La invitación ya no está disponible para esta cuenta.');
       if (action === 'accept') {
         const recipient = state.users.find((u) => u.id === actor)!;
-        assignHolder(ticket, recipient);
+        assignHolder(state, ticket, recipient, { kind: 'transfer' });
       }
       if (action !== 'cancel') {
         (state.buyerUpdates ??= []).push({

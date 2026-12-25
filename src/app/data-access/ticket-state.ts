@@ -1,4 +1,4 @@
-import { Attendee, Event, Ticket, User } from './models';
+import { Attendee, Event, Ticket, User, MockDatabaseState, OwnershipChange } from './models';
 import { formatDateEsVe } from '../shared/formatting/formatters';
 
 export const ticketLabels = {
@@ -45,7 +45,19 @@ export function renewCode(ticket: Ticket) {
   ticket.qrCode = 'BLX-' + crypto.randomUUID().toUpperCase();
 }
 
-export function assignHolder(ticket: Ticket, recipient: User) {
+export function assignHolder(
+  state: MockDatabaseState,
+  ticket: Ticket,
+  recipient: User,
+  source: OwnershipChange['source'],
+) {
+  (state.ownershipChanges ??= []).push({
+    ticketId: ticket.id,
+    at: new Date().toISOString(),
+    from: ticket.userId,
+    to: recipient.id,
+    source,
+  });
   ticket.userId = recipient.id;
   ticket.holderName = recipient.name;
   ticket.holderEmail = recipient.email;

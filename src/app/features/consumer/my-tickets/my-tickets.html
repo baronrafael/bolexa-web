@@ -3,6 +3,11 @@
     <h1 class="page-title">{{ labels.myTickets.title }}</h1>
     <a class="btn btn-outline" routerLink="/resale">Ver reventa →</a>
   </div>
+  <a
+    class="inline-flex min-h-11 items-center text-link text-sm font-semibold"
+    routerLink="/security/history"
+    >Historial de titularidad →</a
+  >
   <app-ticket-invitations />
   @if (loading()) {
     <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="3" />

@@ -171,5 +171,13 @@
       <a class="btn btn-outline" routerLink="/my-tickets">Elegir mi entrada</a>
     </div>
   }
-  <div class="mt-7 border-t border-line pt-5"><app-purchase-safety /></div>
+  <div class="mt-7 border-t border-line pt-5">
+    <a
+      class="inline-flex items-center min-h-11 mb-3 font-semibold text-link text-sm"
+      routerLink="/security/new"
+      [queryParams]="{ kind: 'resale', ticket: done()?.ticketId || ticketId() }"
+      >Informar un problema de reventa →</a
+    >
+    <app-purchase-safety />
+  </div>
 </main>

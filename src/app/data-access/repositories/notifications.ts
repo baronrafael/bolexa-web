@@ -37,6 +37,27 @@ export class Notifications {
     const read = new Set(state.readNotices?.[user.id]);
     const events = new Map(state.events.map((event) => [event.id, event.title]));
     const notices: Notice[] = [];
+    for (const issue of state.incidents ?? []) {
+      if (issue.userId !== user.id) continue;
+      const step = issue.steps.at(-1)!;
+      notices.push({
+        id: 'case/' + issue.id + '/' + issue.steps.length,
+        title:
+          issue.status === 'resolved'
+            ? 'Incidencia resuelta'
+            : issue.status === 'review'
+              ? 'Incidencia en revisión'
+              : 'Incidencia abierta',
+        event: 'Caso #' + issue.id.slice(0, 8),
+        message:
+          step.kind === 'renewed'
+            ? 'Renovaste el código de tu entrada. El anterior dejó de funcionar.'
+            : 'Actualización de tu caso en la demo.',
+        date: step.at,
+        link: ['/security/incidents', issue.id],
+        action: 'Ver incidencia',
+      });
+    }
     for (const order of state.orders) {
       if (order.userId !== user.id) continue;
       notices.push({

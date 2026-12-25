@@ -85,11 +85,16 @@ Organizer and scanner routes are protected by demo role guards. Switch roles bef
 - `/checkout/event-caracas-music-fest` checkout
 - `/my-tickets` consumer tickets, invitations, calendar downloads and directions
 - `/resale` local resale simulation at the original unit price. See the [walkthrough and production limits](docs/reventa.md).
+- `/security` buyer security center. Use `/security/report` to record a suspicious domain, `/security/new` to open a case and `/security/history` to review changes of ownership. Cases stay in this browser.
 - `/notifications` buyer notifications and unread filter
 - `/organizer/dashboard` organizer dashboard
 - `/organizer/events` organizer events
 - `/scan/events` scanner event selector
 - `/scan/events/event-caracas-music-fest/scanner?qr=BLX-CMF-GEN-1001` scanner with sample QR
+
+## Open product decisions
+
+- [ ] **Resale pricing** — [Compare the options and decide who sets the price](docs/reventa.md#precio-de-reventa-pendiente) before designing the resale BFF or enabling payments. The current fixed unit price is temporary.
 
 ## Demo Happy Path
 

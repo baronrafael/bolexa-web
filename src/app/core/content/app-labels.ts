@@ -12,6 +12,7 @@ import {
 export const appLabels = {
   brand: {
     name: 'Bolexa',
+    demoDomain: 'bolexa.netlify.app',
     scannerName: 'Bolexa Scan',
     homeAriaLabel: 'Inicio de Bolexa',
   },

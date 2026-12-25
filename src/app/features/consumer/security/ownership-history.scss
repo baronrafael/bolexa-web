@@ -1,0 +1,10 @@
+summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+summary::marker {
+  color: var(--color-link);
+}
+summary:hover {
+  color: var(--color-link);
+}

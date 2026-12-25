@@ -1,0 +1,11 @@
+<ol>
+  @for (item of items(); track $index) {
+    <li>
+      <p class="font-semibold">{{ item.label }}</p>
+      @if (item.detail) {
+        <p class="text-sm text-subtle mt-1 whitespace-pre-wrap">{{ item.detail }}</p>
+      }
+      <time [attr.datetime]="item.at" class="text-sm text-muted">{{ date(item.at) }}</time>
+    </li>
+  }
+</ol>

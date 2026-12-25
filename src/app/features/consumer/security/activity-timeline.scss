@@ -1,0 +1,30 @@
+li {
+  position: relative;
+  padding: 0 0 1.15rem 1.45rem;
+  overflow-wrap: anywhere;
+}
+li::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  left: 0.07rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid var(--color-link);
+  border-radius: 50%;
+}
+li:last-child {
+  padding-bottom: 0;
+}
+li:last-child::before {
+  background: var(--color-link);
+}
+li:not(:last-child)::after {
+  position: absolute;
+  content: '';
+  left: 0.36rem;
+  top: 1.25rem;
+  bottom: -0.15rem;
+  background: var(--color-line-strong);
+  width: 1px;
+}

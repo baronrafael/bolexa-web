@@ -1,0 +1,253 @@
+<main class="page max-w-5xl py-7 lg:py-12">
+  <a
+    class="text-link inline-flex items-center min-h-11 text-sm font-semibold"
+    routerLink="/security"
+    >← Centro de seguridad</a
+  >
+  @if (issue(); as item) {
+    @let subject = item.subject;
+    <h1 class="page-title mt-3">{{ labels[subject.kind] }}</h1>
+    <div class="flex flex-wrap gap-3 items-center mt-3">
+      <span class="text-muted numeric">Caso #{{ item.id.slice(0, 8) }}</span>
+      <app-status-badge
+        [status]="item.status"
+        [label]="states[item.status]"
+        [tone]="
+          item.status === 'resolved' ? 'success' : item.status === 'review' ? 'warning' : 'primary'
+        "
+      />
+    </div>
+    <p class="text-sm text-muted mt-3">
+      Seguimiento personal de prueba. Sin envío externo, atención de agentes ni reembolsos reales.
+    </p>
+    @if (!service.persisted()) {
+      <p class="text-warning mt-3" role="alert">
+        El caso solo está disponible durante esta sesión.
+      </p>
+    }
+    <div class="layout mt-7">
+      <section>
+        @if (subject.kind === 'site') {
+          <div class="panel panel-body">
+            <h2 class="text-muted text-sm">Dominio denunciado</h2>
+            <p class="text-lg font-bold break-all">{{ subject.domain }}</p>
+            <p class="mt-3 text-sm">
+              {{ sources[subject.source] }} · {{ exposures[subject.exposure] }}
+            </p>
+          </div>
+        } @else {
+          <h2 class="section-title">Qué ocurrió</h2>
+          <p class="whitespace-pre-wrap text-subtle mt-2">{{ subject.description }}</p>
+          @if (ticket(); as pass) {
+            <a
+              class="text-link inline-flex min-h-11 items-center my-2 text-sm"
+              routerLink="/security/history"
+              [queryParams]="{ ticket: pass.id }"
+              >Ver historial de {{ pass.id }}&nbsp;→</a
+            >
+          }
+          @if (order(); as purchase) {
+            <a
+              class="text-link inline-flex min-h-11 items-center my-2"
+              [routerLink]="['/checkout', purchase.eventId, 'confirmation', purchase.id]"
+              >{{ purchase.title }} · Ver orden {{ purchase.id }} →</a
+            >
+          }
+        }
+        @if (feedback()) {
+          <p id="feedback" tabindex="-1" class="text-link mt-4 font-semibold" role="status">
+            {{ feedback() }}
+          </p>
+        }
+        @if (error()) {
+          <p id="case-error" tabindex="-1" class="text-warning mt-4" role="alert">{{ error() }}</p>
+        }
+        @if (item.status === 'resolved') {
+          <h2 class="section-title mt-6">Caso resuelto</h2>
+          <p class="mt-2 text-muted">
+            Si el problema continúa, reabre la incidencia para conservar lo que ya registraste.
+          </p>
+          <button
+            class="btn btn-outline mt-5"
+            [disabled]="busy()"
+            (click)="change(item, { kind: 'reopened' })"
+          >
+            Reabrir incidencia
+          </button>
+        } @else {
+          <h2 class="section-title mt-6">Qué hacer ahora</h2>
+          <div class="mt-3 text-subtle leading-7">
+            @switch (subject.kind) {
+              @case ('site') {
+                <p>
+                  Evita volver al enlace. Escribe <strong>{{ domain }}</strong> en el navegador y
+                  reporta la página en la plataforma donde la encontraste.
+                </p>
+                @switch (subject.exposure) {
+                  @case ('money') {
+                    <p>
+                      Contacta cuanto antes al banco o proveedor desde su aplicación oficial.
+                      Informa el posible fraude y pregunta si se puede revertir la operación.
+                    </p>
+                  }
+                  @case ('credentials') {
+                    <p>
+                      Desde el sitio auténtico, cambia la contraseña afectada y las que hayas
+                      reutilizado. Activa la verificación en dos pasos si está disponible.
+                    </p>
+                  }
+                  @case ('qr') {
+                    <p>Si la entrada es de esta demo, abre una incidencia de QR para renovarlo.</p>
+                    <a
+                      routerLink="/security/new"
+                      class="text-link font-semibold inline-flex min-h-11 items-center"
+                      >Proteger mi entrada →</a
+                    >
+                  }
+                }
+              }
+              @case ('ticket') {
+                @if (ticket(); as pass) {
+                  @if (pass.current) {
+                    <p>{{ pass.name }}</p>
+                    @if (item.status === 'open') {
+                      <p>
+                        Si compartiste el QR, inicia la revisión para comprobar si puedes renovarlo.
+                      </p>
+                    } @else if (renewed()) {
+                      <p>
+                        Comprueba el código nuevo en Mis entradas. Si el problema quedó resuelto,
+                        registra el resultado.
+                      </p>
+                    }
+                    <a
+                      class="text-link font-semibold inline-flex min-h-11 items-center"
+                      [routerLink]="['/my-tickets', pass.id]"
+                      >Ver mi entrada →</a
+                    >
+                    @if (item.status === 'review') {
+                      @if (service.renewable(pass.id)) {
+                        <details class="border-y border-line" #renewal>
+                          <summary>
+                            {{ renewed() ? 'Volver a renovar el QR' : 'Renovar el QR' }}
+                          </summary>
+                          <p class="text-sm">
+                            El código actual quedará invalidado de inmediato. Solo servirá el nuevo
+                            código de Mis entradas.
+                          </p>
+                          <button
+                            class="btn btn-outline my-4"
+                            [disabled]="busy()"
+                            (click)="change(item, { kind: 'renewed' }, renewal)"
+                          >
+                            Generar un QR nuevo
+                          </button>
+                        </details>
+                      } @else {
+                        <p class="text-sm text-muted">
+                          Solo puedes renovar entradas pagadas y vigentes sin usar. Retira la
+                          reventa o cancela la invitación si sigue pendiente.
+                        </p>
+                      }
+                    }
+                  } @else {
+                    <p>
+                      La entrada dejó de estar en tu cuenta. Solo su titular puede renovar el QR.
+                    </p>
+                  }
+                } @else {
+                  <p>
+                    Para renovar un código, abre la entrada en tu cuenta e informa el problema desde
+                    allí.
+                  </p>
+                  <a class="text-link" routerLink="/my-tickets">Revisar Mis entradas →</a>
+                }
+              }
+              @case ('payment') {
+                <p>
+                  Consulta la orden antes de repetir el pago. Si ves un cargo real, comunícate con
+                  el banco desde su canal oficial. Esta demo no procesa pagos.
+                </p>
+              }
+              @case ('resale') {
+                <p>
+                  Comprueba el último cambio de titular y revisa tus notificaciones. Una invitación
+                  gratuita no es un pago. Si la venta no se completó, puedes retirar la publicación.
+                </p>
+                <a class="text-link" routerLink="/resale">Ver mis publicaciones →</a>
+              }
+              @case ('account') {
+                <p>
+                  Comprueba el perfil seleccionado y el correo de prueba. Si compartiste una
+                  contraseña real, cámbiala en el servicio afectado desde su dirección oficial.
+                </p>
+                <a class="text-link" routerLink="/profile">Revisar perfil →</a>
+              }
+            }
+          </div>
+          @if (item.status === 'open') {
+            <button
+              class="btn btn-primary mt-5"
+              [disabled]="busy()"
+              (click)="change(item, { kind: 'review' })"
+            >
+              Iniciar revisión
+            </button>
+          } @else {
+            <section class="mt-6">
+              <label class="form-control">
+                <span class="label-text">¿Cómo lo resolviste?</span>
+                <select class="select" id="resolution" #resolution>
+                  <option value="">Elige un resultado</option>
+                  @for (outcome of resolutions; track outcome) {
+                    <option [value]="outcome">{{ outcomes[outcome] }}</option>
+                  }
+                </select>
+              </label>
+              <button
+                class="btn btn-primary mt-3"
+                [disabled]="busy()"
+                (click)="resolve(item, resolution.value)"
+              >
+                Marcar como resuelta
+              </button>
+            </section>
+          }
+          <details #notes class="mt-5 border-t border-line">
+            <summary>Añadir información</summary>
+            <label class="form-control">
+              <span class="label-text">Nota de prueba</span>
+              <textarea
+                class="textarea"
+                #message
+                maxlength="500"
+                [value]="note()"
+                (input)="note.set(message.value)"
+                autocomplete="off"
+              ></textarea>
+              <span class="text-sm text-muted"
+                >No incluyas enlaces, datos personales, códigos ni contraseñas.</span
+              >
+            </label>
+            <button
+              class="btn btn-outline mt-3"
+              [disabled]="busy()"
+              (click)="change(item, { kind: 'note', text: note() }, notes)"
+            >
+              Guardar nota
+            </button>
+          </details>
+        }
+      </section>
+      <aside>
+        <h2 class="section-title mb-5">Actividad del caso</h2>
+        <app-activity-timeline [items]="timeline()" />
+      </aside>
+    </div>
+  } @else {
+    <h1 class="page-title mt-3">Caso no disponible</h1>
+    <p class="text-muted mt-3">
+      Revisa tus incidencias desde el perfil con el que abriste el caso.
+    </p>
+  }
+</main>

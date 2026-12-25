@@ -73,6 +73,20 @@
         {{ state() === 'listed' ? 'Gestionar reventa' : 'Revender entrada' }}
       </a>
     }
+    <div class="flex flex-wrap gap-x-6 mt-4 text-sm font-semibold text-link">
+      <a
+        class="inline-flex items-center min-h-11"
+        routerLink="/security/history"
+        [queryParams]="{ ticket: item.ticket.id }"
+        >Historial de titularidad →</a
+      >
+      <a
+        class="inline-flex items-center min-h-11"
+        routerLink="/security/new"
+        [queryParams]="{ ticket: item.ticket.id }"
+        >Informar un problema →</a
+      >
+    </div>
     <details class="mt-4 text-sm">
       <summary class="cursor-pointer py-3 text-link font-semibold">Datos de la entrada</summary>
       <p class="break-all text-muted">{{ item.ticket.holderEmail }}</p>

@@ -1,0 +1,17 @@
+.domain {
+  overflow-wrap: anywhere;
+  background: var(--color-base-200);
+  border-inline-start: 3px solid var(--color-primary);
+  padding: 1rem;
+  font-size: 0.95rem;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: var(--target);
+  cursor: pointer;
+}
+.choice input {
+  flex: none;
+}

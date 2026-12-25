@@ -1,0 +1,112 @@
+<main class="page max-w-5xl pt-7 pb-16 lg:pt-12">
+  <h1 class="page-title">Centro de seguridad</h1>
+  <p class="text-muted mt-3 max-w-prose">
+    Revisa si tus entradas siguen en tu cuenta y registra problemas. Los casos se guardan en este
+    navegador y no se envían a soporte.
+  </p>
+  <section class="action-row">
+    <div class="flex items-start gap-3">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        width="32"
+        height="32"
+        class="shrink-0 text-link"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      >
+        <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM12 8v4m0 4h.01" />
+      </svg>
+      <div>
+        <h2 class="section-title">¿Viste una copia de Bolexa?</h2>
+        <p class="text-sm mt-2 text-muted">
+          Comprueba el dominio sin abrir el enlace. La dirección de la demo es
+          <strong class="text-base-content">{{ domain }}</strong
+          >.
+        </p>
+      </div>
+    </div>
+    <a class="btn btn-primary" routerLink="/security/report">Denunciar página</a>
+  </section>
+  <div class="layout">
+    <section>
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <h2 class="section-title">Mis incidencias</h2>
+        <a class="btn btn-outline" routerLink="/security/new">Nueva incidencia</a>
+      </div>
+      @if (service.cases().length) {
+        <p class="mt-3 mb-1 text-sm text-muted" role="status">
+          {{
+            pending() === 0
+              ? 'Todo resuelto'
+              : pending() === 1
+                ? '1 caso pendiente'
+                : pending() + ' casos pendientes'
+          }}
+        </p>
+        @for (issue of service.cases(); track issue.id) {
+          <a class="case" [routerLink]="['/security/incidents', issue.id]">
+            <div>
+              <h3 class="font-semibold">{{ labels[issue.subject.kind] }}</h3>
+              @if (issue.subject.kind === 'site') {
+                <p class="text-sm text-muted">{{ issue.subject.domain }}</p>
+              }
+              <p class="text-xs text-muted mt-2">
+                #{{ issue.id.slice(0, 8) }} · {{ date(issue.steps.at(-1)!.at) }}
+              </p>
+            </div>
+            <app-status-badge
+              [label]="states[issue.status]"
+              [status]="issue.status"
+              [tone]="
+                issue.status === 'resolved'
+                  ? 'success'
+                  : issue.status === 'review'
+                    ? 'warning'
+                    : 'primary'
+              "
+            />
+          </a>
+        }
+      } @else {
+        <p class="text-muted my-4 max-w-prose">
+          No tienes incidencias. Si hay un problema con un pago, una entrada o una transferencia,
+          abre un caso aquí.
+        </p>
+      }
+      @if (!service.persisted()) {
+        <p role="alert" class="text-warning mt-3">
+          Los cambios solo se guardaron durante esta sesión.
+        </p>
+      }
+    </section>
+    <aside>
+      <h2 class="section-title">Tus entradas</h2>
+      <p class="text-sm mt-2 text-muted">
+        Revisa la emisión, las invitaciones aceptadas y las reventas completadas de cada entrada.
+      </p>
+      <a
+        routerLink="/security/history"
+        class="text-link font-semibold inline-flex min-h-11 items-center"
+        >Historial de titularidad →</a
+      >
+      <details class="mt-4 border-t border-line">
+        <summary>Si ya enviaste dinero</summary>
+        <p>
+          Contacta al banco o proveedor de pago desde su canal oficial. Informa lo ocurrido y
+          pregunta si puedes detener o disputar el pago. Conserva los comprobantes fuera de la demo.
+        </p>
+      </details>
+      <details class="border-t border-line">
+        <summary>Si compartiste un QR</summary>
+        <p>
+          Crea una incidencia de entrada. Si sigues siendo titular y el código sigue vigente, podrás
+          renovarlo durante la revisión.
+        </p>
+      </details>
+    </aside>
+  </div>
+</main>

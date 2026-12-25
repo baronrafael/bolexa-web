@@ -137,7 +137,11 @@ export class ResaleRepository {
           );
         const sellerId = ticket.userId;
         // Reassign the existing admission without adding inventory or organizer revenue.
-        assignHolder(ticket, buyer);
+        assignHolder(state, ticket, buyer, {
+          kind: 'resale',
+          amount: details.price,
+          currency: details.currency,
+        });
         delete ticket.listing;
         const receipt = {
           id: listingId,

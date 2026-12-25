@@ -1,0 +1,51 @@
+<main class="page max-w-3xl py-7 lg:py-12">
+  <a
+    class="inline-flex min-h-11 text-link text-sm items-center font-semibold"
+    routerLink="/security"
+    >← Centro de seguridad</a
+  >
+  <h1 class="page-title mt-3">Historial de titularidad</h1>
+  <p class="mt-3 text-muted">
+    Estos movimientos pertenecen a tu perfil de prueba. Las identidades de otros titulares son
+    privadas.
+  </p>
+  @if (ticketId()) {
+    <a class="inline-flex items-center min-h-11 text-link" routerLink="/security/history"
+      >Ver todas mis entradas →</a
+    >
+  }
+  @for (row of rows(); track row.id) {
+    <details class="panel panel-body mt-5" [open]="!!ticketId() || rows().length === 1">
+      <summary>
+        <span class="font-bold">{{ row.name }}</span>
+        <span
+          class="block mt-1 text-sm font-semibold"
+          [class.text-link]="row.current"
+          [class.text-muted]="!row.current"
+        >
+          {{ row.current ? 'En tu cuenta' : 'Ya no está en tu cuenta' }}
+        </span>
+      </summary>
+      @if (row.partial) {
+        <p class="text-sm text-warning mt-4">
+          El historial es parcial. Hay cambios anteriores que esta versión no registró.
+        </p>
+      }
+      <app-activity-timeline class="block my-5" [items]="row.movements" />
+      <div class="flex gap-x-5 flex-wrap items-center">
+        @if (row.current) {
+          <a class="btn btn-outline" [routerLink]="['/my-tickets', row.id]">Ver mi entrada</a>
+        }
+        <a
+          class="inline-flex items-center min-h-11 text-link text-sm font-semibold"
+          routerLink="/security/new"
+          [queryParams]="{ ticket: row.id, kind: 'resale' }"
+          >Informar un problema →</a
+        >
+      </div>
+    </details>
+  } @empty {
+    <p class="mt-6">No hay movimientos disponibles para esta cuenta.</p>
+    <a class="btn btn-outline mt-4" routerLink="/my-tickets">Mis entradas</a>
+  }
+</main>

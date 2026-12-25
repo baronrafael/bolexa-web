@@ -111,6 +111,12 @@
             <dd class="break-all select-all">{{ currentOrder.id }}</dd>
           </div>
         </dl>
+        <a
+          class="inline-flex items-center min-h-11 mt-2 text-sm text-link"
+          routerLink="/security/new"
+          [queryParams]="{ order: currentOrder.id }"
+          >Informar un problema con la compra →</a
+        >
       </aside>
     </div>
   } @else if (notFound()) {

@@ -282,7 +282,43 @@ export interface BuyerUpdate {
   message: string;
 }
 
+export interface OwnershipChange {
+  ticketId: string;
+  from: string;
+  to: string;
+  at: string;
+  source: { kind: 'transfer' } | { kind: 'resale'; amount: number; currency: Currency };
+}
+
+export type IncidentSubject =
+  | {
+      kind: 'site';
+      domain: string;
+      source: 'social' | 'message' | 'search' | 'other';
+      exposure: 'visited' | 'credentials' | 'money' | 'qr';
+    }
+  | {
+      kind: 'ticket' | 'resale' | 'payment' | 'account';
+      ticketId?: string;
+      orderId?: string;
+      description: string;
+    };
+export type IncidentStep =
+  | { kind: 'opened' }
+  | { kind: 'review' | 'reopened' | 'renewed' }
+  | { kind: 'note'; text: string }
+  | { kind: 'resolved'; outcome: 'secured' | 'recovered' | 'clarified' | 'reported' };
+export interface Incident {
+  id: string;
+  userId: string;
+  subject: IncidentSubject;
+  status: 'open' | 'review' | 'resolved';
+  steps: (IncidentStep & { at: string })[];
+}
+
 export interface MockDatabaseState {
+  ownershipChanges?: OwnershipChange[];
+  incidents?: Incident[];
   buyerUpdates?: BuyerUpdate[];
   readNotices?: Record<string, string[]>;
   seatHolds?: SeatHold[];
