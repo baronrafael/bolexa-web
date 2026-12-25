@@ -90,6 +90,57 @@ test('the mobile billboard uses local fonts and photos from the first view', asy
   expect(external).toEqual([]);
 });
 
+test('late fonts replace the system fallback in both the interface and the poster', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Reading rendered fonts requires the Chromium DevTools protocol.',
+  );
+  let resume!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/fonts/*.woff2', async (route) => {
+    await hold;
+    await route.continue();
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(page.locator('.more h2')).toBeVisible();
+    // Let the browser paint with the fallback before the local font arrives.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  } finally {
+    resume();
+  }
+  await page.evaluate(() => document.fonts.ready);
+  const { root } = await session.send('DOM.getDocument');
+  for (const [selector, family] of [
+    ['.more h2', 'Outfit'],
+    ['.spotlight h1', 'Anton'],
+  ]) {
+    const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+    await expect
+      .poll(async () => {
+        const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
+        return fonts
+          .filter((face) => face.isCustomFont)
+          .map((face) => face.familyName)
+          .join(' ');
+      })
+      .toContain(family);
+  }
+});
+
 test('page motion follows navigation, keeps focus and respects reduced motion', async ({
   page,
 }) => {

@@ -13,7 +13,7 @@ Comprador, organizador y control de acceso comparten los estilos de [src/styles.
 
 El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-link` junto al nombre visible. La cabecera de carga y la aplicación comparten el mismo símbolo. La compilación incrusta la marca en el HTML para hacerla visible desde el primer fotograma.
 
-Usa Outfit variable para navegación, precios, controles y lectura. Reserva `poster-title` (Anton en mayúsculas) para el nombre del evento sobre la foto de portada y de detalle. Las dos familias se sirven en WOFF2 latino desde el mismo origen con `font-display: optional` para evitar que cambie la composición si la fuente tarda.
+Usa Outfit variable para navegación, precios, controles y lectura. Reserva `poster-title` (Anton en mayúsculas) para el nombre del evento sobre la foto de portada y de detalle. Las dos familias se sirven en WOFF2 latino desde el mismo origen. Precarga Outfit en todas las rutas y Anton solo en las que usan carteles. Usa `font-display: swap` en ambas para que se apliquen aunque la descarga termine después de la primera pintura.
 
 | Uso                                     | Token                        | Color                     |
 | --------------------------------------- | ---------------------------- | ------------------------- |

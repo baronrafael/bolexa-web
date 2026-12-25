@@ -48,14 +48,14 @@
   font-family: Outfit;
   font-style: normal;
   font-weight: 100 900;
-  font-display: optional;
+  font-display: swap;
   src: url('/fonts/outfit-latin-wght-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: Anton;
   font-style: normal;
   font-weight: 400;
-  font-display: optional;
+  font-display: swap;
   src: url('/fonts/anton-latin-400-normal.woff2') format('woff2');
 }
 @theme static {
