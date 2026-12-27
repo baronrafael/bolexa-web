@@ -38,12 +38,15 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
     await button(/Comprador/).click();
     await page.getByRole('menuitemradio', { name }).click();
   };
-  const readTicket = async () => {
+  const readTicket = async (expanded = false) => {
     await page.getByText('Ver código manual').click();
     const code = await page.locator('details p.select-all').innerText();
-    const image = page.getByAltText('Código QR de tu entrada');
+    if (expanded) await button('Ampliar QR').click();
+    const image = page.getByAltText(expanded ? 'Código QR ampliado' : 'Código QR de tu entrada');
     await fits();
-    return { code, buffer: await image.screenshot({ animations: 'disabled' }) };
+    const buffer = await image.screenshot({ animations: 'disabled' });
+    if (expanded) await page.keyboard.press('Escape');
+    return { code, buffer };
   };
   await page.goto('/events/caracas-music-fest');
   await button('Agregar entrada General').click();
@@ -58,13 +61,13 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
   await ticket.click();
   const original = await readTicket();
   await page.getByText('Transferir entrada', { exact: true }).click();
-  await page.getByLabel('Invitar a una cuenta').selectOption('user-lucia');
+  await page.getByRole('radio', { name: /Lucía Rojas/ }).check();
   await button('Crear invitación').click();
   await expect(page.getByText('Invitación pendiente', { exact: true })).toBeVisible();
   await switchTo(/Lucía/);
   await button('Aceptar entrada').click();
   await page.getByRole('link', { name: /Ver mi entrada/ }).click();
-  const transferred = await readTicket();
+  const transferred = await readTicket(true);
   expect(transferred.code).not.toBe(original.code);
   await expect(page.getByRole('link', { name: 'Ver orden' })).toHaveCount(0);
   await switchTo(/Carlos Entrada/);

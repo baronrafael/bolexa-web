@@ -1,82 +1,80 @@
-@if (loading()) {
+@if (data.loading()) {
   <app-loading-state [title]="labels.organizerAttendees.loadingTitle" [rows]="5" />
-} @else if (notFound()) {
+} @else if (data.errorMessage(); as message) {
+  <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
+    [title]="labels.organizerEventDetail.errorTitle"
+    [description]="message"
+    (retry)="data.retry()"
+  />
+} @else if (data.notFound()) {
   <app-empty-state
+    [page]="true"
     actionLink="/organizer/events"
     [actionLabel]="labels.organizerAttendees.backToEvents"
     [title]="labels.organizerAttendees.notFoundTitle"
     [description]="labels.organizerAttendees.notFoundDescription"
   />
 } @else {
-  @if (eventId(); as currentEventId) {
-    <app-organizer-event-subnav [eventId]="currentEventId" />
-  }
-
-  <section class="workspace-heading">
-    <div>
-      <h1 class="mt-4 page-title">
-        {{ labels.organizerAttendees.title }}
-      </h1>
-      <p class="mt-3 max-w-2xl text-muted">
-        {{ eventTitle() }} · {{ labels.organizerAttendees.description }}
-      </p>
-    </div>
-  </section>
-
-  <section class="mt-8 grid gap-4 md:grid-cols-3">
+  <h1 class="page-title">{{ labels.organizerAttendees.title }}</h1>
+  <p class="sr-only">
+    {{ data.detail()?.event?.title }} · {{ labels.organizerAttendees.description }}
+  </p>
+  <dl class="counts numeric">
     @for (metric of metrics(); track metric.title) {
-      <app-metric-card [title]="metric.title" [value]="metric.value" [tone]="metric.tone" />
+      <div>
+        <dt>{{ metric.title }}</dt>
+        <dd [class.text-success]="metric.tone === 'success'">{{ metric.value }}</dd>
+      </div>
     }
-  </section>
-
+  </dl>
   @if (attendees().length > 0) {
-    <section class="mt-8 panel panel-body">
-      <div class="grid gap-3 xl:grid-cols-[minmax(0,1fr)_12rem_13rem]">
-        <app-search-input
-          label="Buscar asistentes"
-          [placeholder]="labels.organizerAttendees.searchPlaceholder"
-          [value]="searchQuery()"
-          (queryChange)="searchQuery.set($event)"
-        />
-        <select
-          class="select w-full"
-          aria-label="Estado de entrada"
-          #state
-          [value]="status()"
-          (change)="status.set(state.value)"
+    <app-organizer-list-tools
+      label="Buscar asistentes por nombre, correo, entrada u orden"
+      [placeholder]="labels.organizerAttendees.searchPlaceholder"
+      [query]="searchQuery()"
+      (queryChange)="searchQuery.set($event)"
+      [filters]="activeFilters()"
+      summary="{{ filteredAttendees().length }} de {{ attendees().length }} entradas"
+      (cleared)="clearFilters()"
+    >
+      <div filters class="fields">
+        <label class="form-control"
+          ><span class="label-text">Estado de entrada</span>
+          <select
+            class="select"
+            aria-label="Estado de entrada"
+            #state
+            (change)="status.set(state.value)"
+          >
+            @for (option of states; track option.value) {
+              <option [value]="option.value" [selected]="status() === option.value">
+                {{ option.label }}
+              </option>
+            }
+          </select></label
         >
-          <option value="">Todos los estados</option>
-          <option value="valid">Sin ingresar</option>
-          <option value="listed">En reventa</option>
-          <option value="used">Ingresaron</option>
-          <option value="cancelled">Canceladas</option>
-          <option value="refunded">Reembolsadas</option>
-        </select>
-        <select
-          class="select w-full"
-          aria-label="Tipo de entrada"
-          #tier
-          (change)="typeId.set(tier.value)"
+        <label class="form-control"
+          ><span class="label-text">Tipo de entrada</span>
+          <select
+            class="select"
+            aria-label="Tipo de entrada"
+            #tier
+            (change)="typeId.set(tier.value)"
+          >
+            <option value="" [selected]="!typeId()">Todos los tipos</option>
+            @for (type of types(); track type[0]) {
+              <option [value]="type[0]" [selected]="typeId() === type[0]">{{ type[1] }}</option>
+            }
+          </select></label
         >
-          <option value="" [selected]="!typeId()">Todos los tipos</option>
-          @for (type of types(); track type[0]) {
-            <option [value]="type[0]" [selected]="typeId() === type[0]">{{ type[1] }}</option>
-          }
-        </select>
       </div>
-      <div class="mt-4 flex flex-wrap items-center gap-3">
-        <span role="status" class="text-muted text-sm mr-auto"
-          >{{ filteredAttendees().length }} de {{ attendees().length }} entradas</span
-        >
-        @if (status() || typeId() || searchQuery()) {
-          <button class="btn btn-ghost" (click)="clearFilters()">Limpiar filtros</button>
-        }
-        <app-csv-export [rows]="csvRows()" [filename]="'asistentes-' + eventId()" />
-      </div>
-    </section>
-
+      <app-csv-export [rows]="csvRows()" [filename]="'asistentes-' + data.eventId()" />
+    </app-organizer-list-tools>
     @if (filteredAttendees().length > 0) {
-      <section class="mt-6 grid gap-4 lg:hidden">
+      <section aria-label="Asistentes">
         @for (attendee of filteredAttendees(); track attendee.ticket.id) {
           <app-organizer-attendee-list-item
             [attendee]="attendee"
@@ -84,53 +82,6 @@
             [checkInLabel]="checkInLabel(attendee)"
           />
         }
-      </section>
-
-      <section class="mt-6 hidden overflow-x-auto panel lg:block">
-        <table class="table">
-          <thead>
-            <tr class="text-muted">
-              <th>{{ labels.organizerAttendees.columns.holder }}</th>
-              <th>{{ labels.organizerAttendees.columns.ticketType }}</th>
-              <th>{{ labels.organizerAttendees.columns.status }}</th>
-              <th>{{ labels.organizerAttendees.columns.checkIn }}</th>
-              <th>{{ labels.organizerAttendees.columns.order }}</th>
-              <th>{{ labels.organizerAttendees.columns.qr }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (attendee of filteredAttendees(); track attendee.ticket.id) {
-              <tr>
-                <td>
-                  <p class="font-bold text-base-content">
-                    {{ attendee.ticket.holderName }}
-                    @if (attendee.ticket.userId !== attendee.order.userId) {
-                      <span class="text-link text-xs">Transferida</span>
-                    }
-                  </p>
-                  <p class="text-sm text-muted">{{ attendee.ticket.holderEmail }}</p>
-                </td>
-                <td class="font-bold text-base-content">
-                  {{ attendee.ticketType.name
-                  }}{{ attendee.ticket.seat ? ' · ' + attendee.ticket.seat : '' }}
-                </td>
-                <td><app-status-badge [status]="attendee.ticket.status" /></td>
-                <td class="text-subtle">{{ checkInLabel(attendee) }}</td>
-                <td class="break-all text-subtle">
-                  <a
-                    class="inline-flex min-h-11 items-center text-link underline"
-                    [routerLink]="['/organizer/events', eventId(), 'orders']"
-                    [queryParams]="{ order: attendee.order.id }"
-                    >{{ attendee.order.id }}</a
-                  >
-                </td>
-                <td class="break-all font-mono text-xs text-subtle">
-                  {{ attendee.ticket.qrCode || 'Suspendido' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
       </section>
     } @else {
       <div class="mt-6">

@@ -1,0 +1,45 @@
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem 1.25rem;
+  align-items: start;
+  padding-block: 1.3rem;
+  margin-block: 1rem;
+  border-block: 1px solid var(--color-line);
+}
+.totals dt {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.totals dd {
+  font-size: 1.48rem;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+  line-height: 1.18;
+  margin-top: 0.22rem;
+}
+.totals div:first-child dd {
+  color: var(--color-link);
+}
+@container viewport (width < 45rem) {
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem 0.75rem;
+  }
+  .totals dd {
+    font-size: 1.35rem;
+  }
+}
+@container viewport (width < 23rem) {
+  .totals dd {
+    font-size: 1.13rem;
+  }
+  .totals dt {
+    font-size: 0.83rem;
+  }
+}
+@container viewport (width < 19rem) {
+  .totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

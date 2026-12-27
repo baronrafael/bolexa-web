@@ -36,7 +36,6 @@ export const organizerLabels = {
     emptyOrdersDescription: 'Aquí verás las últimas compras y su estado.',
     errorTitle: 'No pudimos cargar el resumen',
     errorDescription: 'Vuelve a intentarlo para consultar ventas y accesos.',
-    retry: 'Reintentar carga',
     loadingTitle: 'Cargando resumen',
   },
   organizerEvents: {
@@ -113,7 +112,7 @@ export const organizerLabels = {
       },
       {
         label: 'Asistentes',
-        description: 'Ver titulares, códigos QR e ingresos.',
+        description: 'Ver titulares, entradas e ingresos.',
         segment: 'attendees',
       },
       {
@@ -126,7 +125,6 @@ export const organizerLabels = {
     notFoundDescription: 'No encontramos este evento para el organizador demo.',
     errorTitle: 'No pudimos cargar el evento',
     errorDescription: 'Comprueba tu conexión y vuelve a cargar el evento.',
-    retry: 'Reintentar carga',
     loadingTitle: 'Cargando detalle del evento',
   },
   organizerTicketTypes: {
@@ -165,8 +163,8 @@ export const organizerLabels = {
     validation: {
       required: 'Indica un nombre, un precio desde 0 con hasta dos decimales y al menos un cupo.',
       notFound: 'No encontramos este evento para el organizador demo.',
-      quantityBelowSold: (sold: number) =>
-        'Ya se vendieron ' + sold + ' entradas. Elige una cantidad de ' + sold + ' o más.',
+      quantityBelowOccupied: (occupied: number) =>
+        'Hay ' + occupied + ' cupos ocupados. Elige una cantidad de ' + occupied + ' o más.',
     },
     emptyTitle: 'Sin tipos de entrada',
     emptyDescription: 'Crea un tipo de entrada para definir el precio y los cupos.',
@@ -178,7 +176,7 @@ export const organizerLabels = {
     description: 'Consulta el estado de cada pago y las entradas emitidas.',
     backToEvents: 'Volver a eventos',
     filters: {
-      search: 'Comprador, orden o referencia',
+      search: 'Buscar orden',
       status: 'Estado',
       paymentMethod: 'Método de pago',
       allStatuses: 'Todos los estados',
@@ -219,10 +217,10 @@ export const organizerLabels = {
   },
   organizerAttendees: {
     eyebrow: 'Asistentes',
-    title: 'Lista de entrada',
+    title: 'Asistentes',
     description: 'Consulta quién ingresó y busca entradas por titular u orden.',
     backToEvents: 'Volver a eventos',
-    searchPlaceholder: 'Nombre, correo, entrada u orden',
+    searchPlaceholder: 'Buscar asistente',
     exportCsv: 'Exportar CSV',
     columns: {
       holder: 'Titular',
@@ -230,10 +228,10 @@ export const organizerLabels = {
       status: 'Estado',
       checkIn: 'Ingreso',
       order: 'Orden',
-      qr: 'QR',
+      ticket: 'Entrada',
     },
     metrics: {
-      total: 'Total asistentes',
+      total: 'Entradas',
       checkedIn: 'Ingresados',
       pending: 'Pendientes',
     },

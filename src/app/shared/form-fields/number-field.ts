@@ -10,6 +10,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         class="input"
         type="number"
         [required]="required()"
+        [readOnly]="readOnly()"
+        [attr.inputmode]="step() === '0.01' ? 'decimal' : 'numeric'"
         [min]="min()"
         [step]="step()"
         [attr.aria-describedby]="invalid() ? describedBy() : null"
@@ -27,6 +29,7 @@ export class NumberField {
   readonly min = input<number | null>(null);
   readonly step = input<string | number>('1');
   readonly required = input(false);
+  readonly readOnly = input(false);
   readonly invalid = input(false);
   readonly describedBy = input<string | null>(null);
 

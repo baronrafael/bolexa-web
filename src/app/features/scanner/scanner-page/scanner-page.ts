@@ -1,3 +1,6 @@
+import { watchScanEvent } from '../watch-scan-event';
+import { formatDateEsVe } from '../../../shared/formatting/formatters';
+import { AdmissionProgress } from '../admission-progress/admission-progress';
 import { ScanEventHeading } from '../scan-event-heading';
 import { QrReader } from './qr-reader';
 import {
@@ -23,7 +26,7 @@ import {
   ActionFeedback,
   ActionFeedbackTone,
 } from '../../../shared/ui/action-feedback/action-feedback';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { ScanResultPanel } from '../../../shared/ui/scan-result-panel/scan-result-panel';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
@@ -36,10 +39,12 @@ interface FeedbackMessage {
 @Component({
   selector: 'app-scanner-page',
   imports: [
+    AdmissionProgress,
     ScanEventHeading,
     QrReader,
     ActionFeedback,
     EmptyState,
+    ErrorState,
     LoadingState,
     RouterLink,
     ScanResultPanel,
@@ -72,7 +77,8 @@ export class ScannerPage {
   protected readonly eventSummary = signal<ScannerEventSummary | null>(null);
   protected readonly qrCode = signal('');
   protected readonly currentResult = signal<ScanResult | null>(null);
-  protected readonly recentResults = signal<ScanResult[]>([]);
+  protected readonly previousResults = signal<ScanResult[]>([]);
+  protected readonly formatDate = formatDateEsVe;
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
   protected readonly isValidInput = computed(() => this.qrCode().trim().length > 0);
   protected readonly canCheckIn = computed(
@@ -84,24 +90,28 @@ export class ScannerPage {
 
   constructor() {
     effect(() => {
-      const eventId = this.eventId();
+      // Clear a previous validation only when the event or its QR link changes.
+      this.eventId();
       const qrCode = this.routeQueryParams()?.get('qr')?.trim();
 
       this.generation++;
       this.validating.set(false);
       this.checkingIn.set(false);
-      this.recentResults.set([]);
+      this.previousResults.set([]);
       this.updateQrCode(qrCode ?? '');
-
-      if (eventId) {
-        void this.loadEvent(eventId);
-      }
+    });
+    watchScanEvent(this.eventId, (id) => {
+      if (!this.checkingIn())
+        this.currentResult.update((result) => this.scannerRepository.recheckPending(id, result));
+      void this.loadEvent(id, this.eventSummary()?.event.id !== id || this.loading());
     });
   }
 
   private readonly reader = viewChild(QrReader);
   protected next(camera = false) {
     const generation = this.generation;
+    const previous = this.currentResult();
+    if (previous) this.previousResults.update((results) => [previous, ...results].slice(0, 5));
     this.updateQrCode('');
     afterNextRender(
       () => {
@@ -121,7 +131,11 @@ export class ScannerPage {
   protected async validate(): Promise<void> {
     this.submitted.set(true);
 
-    if (!this.isValidInput() || this.validating() || this.checkingIn()) {
+    if (!this.isValidInput()) {
+      this.codeInput()?.nativeElement.focus();
+      return;
+    }
+    if (this.validating() || this.checkingIn()) {
       return;
     }
 
@@ -132,6 +146,7 @@ export class ScannerPage {
     }
 
     const generation = this.generation;
+    this.reader()?.stop();
     this.validating.set(true);
     this.feedback.set(null);
 
@@ -177,7 +192,6 @@ export class ScannerPage {
 
       if (generation !== this.generation) return;
       this.recordResult(result);
-      void this.loadEvent(eventId, false);
     } catch {
       if (generation !== this.generation) return;
       this.feedback.set({
@@ -207,15 +221,15 @@ export class ScannerPage {
 
   private recordResult(result: ScanResult): void {
     this.currentResult.set(result);
-    this.recentResults.update((results) => {
-      const replace =
-        results[0]?.status === 'accepted' &&
-        !results[0].checkedInAt &&
-        result.ticket &&
-        results[0].ticket?.id === result.ticket.id;
-      return [result, ...results.slice(replace ? 1 : 0)].slice(0, 5);
-    });
-    afterNextRender(() => this.resultBox()?.nativeElement.focus(), { injector: this.injector });
+
+    afterNextRender(
+      () => {
+        const panel = this.resultBox()?.nativeElement;
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   private async loadEvent(eventId: string, showLoading = true): Promise<void> {

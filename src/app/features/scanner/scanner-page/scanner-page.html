@@ -1,34 +1,35 @@
 @if (loading()) {
   <app-loading-state [title]="labels.scannerPage.loadingTitle" [rows]="5" />
 } @else if (errorMessage(); as message) {
-  <app-empty-state
+  <app-error-state
+    [page]="true"
     actionLink="/scan/events"
-    [actionLabel]="labels.scannerPage.backToEvents"
+    actionLabel="Eventos de acceso"
     [title]="labels.scannerPage.errorTitle"
     [description]="message"
+    (retry)="retryLoad()"
   />
-  <button class="btn btn-outline mt-5" (click)="retryLoad()">{{ labels.scannerPage.retry }}</button>
 } @else if (eventSummary(); as summary) {
-  <header class="mb-4">
-    <div class="mb-2 flex flex-wrap justify-between items-center gap-2">
-      <a class="inline-flex items-center text-link text-sm min-h-11" routerLink="/scan/events"
-        >← Cambiar evento</a
-      >
-      <a
-        class="inline-flex items-center text-link text-sm min-h-11"
-        [routerLink]="['/scan/events', summary.event.id, 'stats']"
-        >{{ summary.checkedInTickets }} de {{ summary.totalTickets }} ingresos →</a
-      >
-    </div>
+  <header class="gate-heading">
     <app-scan-event-heading [summary]="summary" />
+    <a [routerLink]="['/scan/events', summary.event.id, 'stats']">
+      <span class="sr-only">Ver estadísticas de ingreso. </span>
+      <app-admission-progress [summary]="summary" />
+    </a>
   </header>
   @if (feedback(); as f) {
     <app-action-feedback [title]="f.title" [message]="f.message" [tone]="f.tone" />
   }
-  <section class="grid gap-5 lg:grid-cols-2 items-start">
+  <section class="workbench">
     <div class="grid gap-4 min-w-0">
       @if (currentResult(); as result) {
-        <div #resultBox tabindex="-1" class="grid gap-3 scroll-mt-24 outline-none">
+        <div
+          #resultBox
+          tabindex="-1"
+          class="grid gap-3 scroll-my-3 outline-none"
+          role="group"
+          aria-label="Resultado de la validación"
+        >
           <app-scan-result-panel [result]="result" />
           @if (canCheckIn()) {
             <button
@@ -49,7 +50,7 @@
               Escanear siguiente con cámara
             </button>
           }
-          @if (!persisted() && result.checkedInAt) {
+          @if (!persisted() && result.status === 'accepted' && result.checkedInAt) {
             <p role="alert" class="text-warning">
               No se pudo guardar en el navegador. El registro solo está disponible en esta pestaña.
             </p>
@@ -64,20 +65,20 @@
           </button>
         </div>
       } @else {
-        <article class="panel panel-body">
-          <h2 class="section-title">Escanear entrada</h2>
-          @if (!validating()) {
+        <article class="reader">
+          <h2 class="section-title">{{ labels.scannerPage.cameraTitle }}</h2>
+          <div class="camera" [attr.inert]="validating() || null">
             <app-qr-reader [manual]="isValidInput()" (scanned)="onScan($event)" />
-          }
-          <form
-            class="ticket-edge mt-4 pt-4 grid gap-3"
-            (submit)="$event.preventDefault(); validate()"
-          >
+          </div>
+          <form class="manual" (submit)="$event.preventDefault(); validate()">
             <label class="font-semibold text-sm" for="code">Código de la entrada</label>
             <input
               #codeInput
               id="code"
               class="input w-full min-h-12 font-mono"
+              enterkeyhint="go"
+              autocapitalize="characters"
+              autocorrect="off"
               autocomplete="off"
               spellcheck="false"
               [placeholder]="labels.scannerPage.qrPlaceholder"
@@ -85,14 +86,18 @@
               [value]="qrCode()"
               (input)="updateQrCode(codeInput.value)"
               [attr.aria-invalid]="submitted() && !isValidInput()"
+              [attr.aria-describedby]="submitted() && !isValidInput() ? 'code-error' : null"
             />
             @if (submitted() && !isValidInput()) {
-              <p role="alert" class="text-warning">Escribe o pega el código de la entrada.</p>
+              <p id="code-error" role="alert" class="text-warning">
+                Escribe o pega el código de la entrada.
+              </p>
             }
             <button
               class="btn min-h-12 w-full"
               [class.btn-primary]="isValidInput()"
               type="submit"
+              [class.btn-outline]="!isValidInput()"
               [disabled]="validating()"
             >
               {{ validating() ? 'Validando…' : 'Validar código' }}
@@ -100,48 +105,59 @@
           </form>
         </article>
       }
-      <a
-        class="btn btn-outline min-h-12"
-        [routerLink]="['/scan/events', summary.event.id, 'attendees']"
-        >Buscar asistente</a
+      <a class="lookup" [routerLink]="['/scan/events', summary.event.id, 'attendees']"
+        ><svg aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7" />
+          <path d="m15 15 6 6" />
+        </svg>
+        Buscar asistente</a
       >
-      <p class="text-muted text-sm">{{ labels.scannerPage.offlineDescription }}</p>
     </div>
-    <div class="min-w-0">
-      <article class="panel panel-body">
-        <h2 class="section-title">{{ labels.scannerPage.recentTitle }}</h2>
-        @if (recentResults().length > 0) {
-          <div class="mt-5 grid gap-3">
-            @for (result of recentResults(); track $index) {
-              <div>
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                  @if (result.status === 'accepted' && result.checkedInAt) {
-                    <span class="text-success font-bold">Ingreso registrado</span>
-                  } @else {
-                    @if (result.status === 'accepted') {
-                      <span class="text-link font-semibold">Validada sin ingreso</span>
-                    } @else {
-                      <app-status-badge [status]="result.status" />
-                    }
-                  }
-                  @if (result.holderName) {
-                    <p class="font-bold text-base-content">{{ result.holderName }}</p>
-                  }
-                </div>
-                <p class="mt-3 text-sm text-subtle">{{ result.message }}</p>
-              </div>
-            }
-          </div>
-        } @else {
-          <p class="mt-3 text-sm text-muted">
-            {{ labels.scannerPage.noRecent }}
-          </p>
+    <aside aria-labelledby="activity">
+      <h2 class="section-title" id="activity">{{ labels.scannerPage.recentTitle }}</h2>
+      <ol>
+        @for (result of previousResults(); track $index) {
+          <li>
+            <div class="activity-line">
+              <strong>{{ result.holderName || 'Sin titular identificado' }}</strong>
+              @if (result.status === 'accepted') {
+                @if (result.checkedInAt) {
+                  <span class="text-success">Ingreso registrado</span>
+                } @else {
+                  <span class="text-muted">Sin ingreso</span>
+                }
+              } @else {
+                <app-status-badge [status]="result.status" />
+              }
+            </div>
+            <p class="text-muted text-sm">
+              @if (result.status === 'accepted' && result.checkedInAt) {
+                <time [attr.datetime]="result.checkedInAt">{{
+                  formatDate(result.checkedInAt)
+                }}</time>
+                ·
+              }
+              @if (result.ticket; as ticket) {
+                {{ result.ticketType?.name }}
+                @if (ticket.seat) {
+                  · {{ ticket.seat }}
+                }
+                · {{ ticket.id }}
+              } @else {
+                {{ result.message }}
+              }
+            </p>
+          </li>
+        } @empty {
+          <li class="text-muted text-sm">Aquí verás las cinco lecturas anteriores.</li>
         }
-      </article>
-    </div>
+      </ol>
+      <p class="demo">{{ labels.scannerPage.offlineDescription }}</p>
+    </aside>
   </section>
 } @else {
   <app-empty-state
+    [page]="true"
     actionLink="/scan/events"
     [actionLabel]="labels.scannerPage.backToEvents"
     [title]="labels.scannerPage.notFoundTitle"

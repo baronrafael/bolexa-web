@@ -90,15 +90,29 @@ describe('Manual entry', () => {
         .click();
       harness.detectChanges();
     };
-    await wait('BLX-CMF-GEN-1001');
-    click('BLX-CMF-GEN-1001');
+    await wait('ticket-1001');
+    expect(page.textContent).not.toContain('BLX-CMF-GEN-1001');
+    click('ticket-1001');
     click('Validar entrada');
     return { page, wait, click, harness };
   }
   it('never shows success when a second operator already admitted the holder', async () => {
-    const { page, wait, click } = await open();
+    const { page, wait } = await open();
     await wait('Confirmar ingreso');
     await TestBed.inject(ScannerRepository).checkIn(id, 'BLX-CMF-GEN-1001', 'user-carlos-entrada');
+    await wait('Ya usado');
+    expect(page.textContent).not.toContain('Ingreso registrado');
+    expect(page.textContent).not.toContain('Confirmar ingreso');
+  });
+  it('checks the original code again when an admission races a second operator', async () => {
+    const repo = TestBed.inject(ScannerRepository);
+    const { page, click, wait } = await open();
+    await wait('Confirmar ingreso');
+    const original = repo.checkIn.bind(repo);
+    vi.spyOn(repo, 'checkIn').mockImplementationOnce(async (...args) => {
+      await original(...args);
+      return original(...args);
+    });
     click('Confirmar ingreso');
     await wait('Ya usado');
     expect(page.textContent).not.toContain('Ingreso registrado');
@@ -109,7 +123,7 @@ describe('Manual entry', () => {
     const original = repo.validateTicket.bind(repo);
     const validate = vi.spyOn(repo, 'validateTicket').mockImplementation(original);
     const { page, click, harness } = await open();
-    click('BLX-CMF-GEN-1002');
+    click('ticket-1002');
     await validate.mock.results[0].value;
     harness.detectChanges();
     expect(page.querySelector('aside')?.textContent).toContain('ticket-1002');

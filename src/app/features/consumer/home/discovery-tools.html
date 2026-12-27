@@ -3,6 +3,7 @@
     [id]="'home-search'"
     [suggestions]="suggestions()"
     (picked)="picked.emit($event)"
+    (submitted)="browse.emit()"
     label="Buscar por evento, lugar u organizador"
     placeholder="Buscar eventos"
     [value]="query()"
@@ -21,4 +22,5 @@
     </select>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
   ></label>
+  <button type="submit" class="btn btn-primary">Buscar</button>
 </form>

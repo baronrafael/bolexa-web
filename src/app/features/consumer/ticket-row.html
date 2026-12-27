@@ -1,0 +1,48 @@
+@let status = state();
+<div class="pass">
+  <p class="type">
+    <ng-content />
+    @if (count() > 1) {
+      <span class="ordinal numeric"
+        >· <span class="sr-only">Entrada </span>{{ position() }} de {{ count() }}</span
+      >
+    }
+  </p>
+  @if (holder()) {
+    <p class="holder">{{ holder() }}</p>
+  }
+  @if (status === 'transferred') {
+    <p class="holder">Entrada transferida</p>
+  } @else {
+    <app-status-badge class="plain" [status]="status" [label]="labels[status]" />
+  }
+  @if (invited()) {
+    <p class="text-link text-sm">Invitación pendiente</p>
+  }
+</div>
+@if (status !== 'transferred') {
+  <span class="action" [class.open-qr]="highlight() && status === 'valid'">
+    @if (status === 'valid') {
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-4M14 19v3m7-9v2" />
+      </svg>
+      @if (receipt()) {
+        <span>Ver <span class="long">entrada </span>QR</span>
+      } @else {
+        <span>Ver QR</span>
+      }
+    } @else if (receipt() && status === 'listed') {
+      Gestionar reventa
+    } @else {
+      Ver detalle
+    }
+  </span>
+}

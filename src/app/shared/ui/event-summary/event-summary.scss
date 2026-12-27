@@ -1,0 +1,121 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-width: 0;
+}
+.cover {
+  width: 5.25rem;
+  height: 6.75rem;
+  object-fit: cover;
+  flex: none;
+  background: var(--color-base-300);
+  border-radius: var(--radius-field);
+}
+.info {
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.date {
+  color: var(--color-link);
+  font-weight: 560;
+}
+time span {
+  display: inline-block;
+}
+:is(h1, h2) {
+  color: var(--color-base-content);
+  font-size: 1.16rem;
+  font-weight: 680;
+  line-height: 1.2;
+  margin-block: 0.25rem;
+  text-wrap: pretty;
+}
+.venue {
+  color: var(--color-muted);
+  text-wrap: balance;
+}
+:host(.ticket) {
+  background: var(--color-base-300);
+  gap: 1rem;
+  .cover {
+    align-self: stretch;
+    width: 6rem;
+    height: auto;
+    min-height: 6.5rem;
+    border-radius: 0;
+    min-width: 0;
+  }
+  .info {
+    padding: 1rem 1rem 1rem 0;
+  }
+  .info:first-child {
+    padding-left: 1rem;
+  }
+  :is(h1, h2) {
+    font-size: 1.3rem;
+  }
+}
+@container viewport (width >= 40rem) {
+  :host,
+  :host(.ticket) {
+    gap: 1.25rem;
+  }
+  .cover {
+    width: 8rem;
+    height: 7rem;
+  }
+  :host(.ticket) .cover {
+    width: 9rem;
+    min-height: 7.5rem;
+  }
+  :is(h1, h2),
+  :host(.ticket) :is(h1, h2) {
+    font-size: 1.5rem;
+  }
+}
+@container viewport (width < 375px) {
+  :host,
+  :host(.ticket) {
+    gap: 0.75rem;
+  }
+  .cover {
+    width: 4.25rem;
+    height: 6rem;
+  }
+  :host(.ticket) .cover {
+    width: 5rem;
+  }
+}
+@container viewport (width < 20rem) {
+  :host {
+    display: block;
+  }
+  .cover,
+  :host(.ticket) .cover {
+    width: 100%;
+    height: 4rem;
+    min-height: 0;
+    margin-bottom: 0.625rem;
+  }
+  :host(.ticket) .info {
+    padding: 0 0.75rem 0.75rem;
+  }
+}
+
+@container viewport (width >= 48rem) {
+  :host(.pass) {
+    display: block;
+    .cover {
+      width: 100%;
+      height: 12.25rem;
+    }
+    .info {
+      padding: 1.25rem 1.5rem;
+    }
+    h1 {
+      font-size: 1.65rem;
+    }
+  }
+}

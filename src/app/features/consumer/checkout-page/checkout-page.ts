@@ -1,12 +1,7 @@
 import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { PurchaseSafety } from '../purchase-safety';
 import { Location } from '@angular/common';
-import {
-  type BuyerContact,
-  checkoutDefaults,
-  contactErrors,
-  paymentOptions,
-} from '../buyer-details';
+import { type BuyerContact, checkoutDefaults, contactErrors } from '../buyer-details';
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
@@ -29,20 +24,17 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { availableQuantity, isOnSale } from '../../../data-access/event-availability';
-import { EventDetail } from '../../../data-access/models';
+import type { EventDetail, PaymentMethod } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
+import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 import { CheckoutActions } from './components/checkout-actions/checkout-actions';
 import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
-import { CheckoutEventSummary } from './components/checkout-event-summary/checkout-event-summary';
-import {
-  CheckoutPaymentMethodSelector,
-  PaymentOption,
-} from './components/checkout-payment-method-selector/checkout-payment-method-selector';
+import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
+import { CheckoutPaymentMethodSelector } from './components/checkout-payment-method-selector/checkout-payment-method-selector';
 
 @Component({
   selector: 'app-checkout-page',
@@ -53,9 +45,10 @@ import {
     TicketOptions,
     CheckoutActions,
     BuyerContactFields,
-    CheckoutEventSummary,
+    EventSummary,
     CheckoutPaymentMethodSelector,
     EmptyState,
+    ErrorState,
     LoadingState,
     OrderSummary,
     RouterLink,
@@ -89,9 +82,8 @@ export class CheckoutPage {
   protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
   private readonly defaults = checkoutDefaults(this.auth.currentUser());
   protected readonly contact = signal<BuyerContact>(this.defaults);
-  protected readonly paymentMethod = signal<PaymentOption>(this.defaults.paymentMethod);
+  protected readonly paymentMethod = signal<PaymentMethod>(this.defaults.paymentMethod);
   protected readonly paymentReference = signal('');
-  protected readonly paymentOptions = paymentOptions;
   protected readonly returnParams = computed(() => ({
     ...catalogFilters(this.routeQueryParams()),
     ...this.selection.params(),
@@ -108,16 +100,6 @@ export class CheckoutPage {
   protected readonly isFormValid = computed(
     () => !Object.values(this.errors()).some(Boolean) && !this.paymentReferenceError(),
   );
-  protected readonly eventDate = computed(() => {
-    const eventDetail = this.eventDetail();
-
-    return eventDetail
-      ? formatDateEsVe(eventDetail.event.startsAt, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        })
-      : '';
-  });
 
   constructor() {
     effect(() => {
@@ -147,7 +129,7 @@ export class CheckoutPage {
     toggle.scrollIntoView?.({ block: 'start' });
   }
 
-  protected updatePaymentMethod(method: PaymentOption): void {
+  protected updatePaymentMethod(method: PaymentMethod): void {
     if (method !== this.paymentMethod()) this.paymentReference.set('');
     this.paymentMethod.set(method);
   }
@@ -285,7 +267,10 @@ export class CheckoutPage {
     } catch {
       if (this.pageState.isCurrent(requestId)) {
         this.eventDetail.set(null);
-        this.pageState.setError(requestId, 'No pudimos cargar el evento. Vuelve a intentarlo.');
+        this.pageState.setError(
+          requestId,
+          'Reintenta para consultar el evento con la misma selección.',
+        );
       }
     } finally {
       this.pageState.finish(requestId);

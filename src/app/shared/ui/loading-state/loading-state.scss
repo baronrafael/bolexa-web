@@ -1,0 +1,26 @@
+:host(.compact) {
+  .event-grid {
+    display: block;
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: var(--list-width) 1fr;
+    align-items: center;
+    background: none;
+    border: none;
+    border-top: 1px solid var(--color-line);
+    border-radius: 0;
+    padding-block: var(--list-padding);
+  }
+  .aspect-video {
+    aspect-ratio: var(--list-ratio);
+    border-radius: var(--radius-field);
+  }
+  .panel > .grid {
+    gap: 0.5rem;
+    padding: 0 1rem;
+  }
+  .grid > .skeleton:last-child {
+    margin-top: 0;
+  }
+}

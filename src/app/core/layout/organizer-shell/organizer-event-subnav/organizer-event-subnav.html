@@ -1,0 +1,34 @@
+<ng-content />
+<button
+  #toggle
+  type="button"
+  aria-controls="event-links"
+  [attr.aria-expanded]="expanded()"
+  (click)="expanded.set(!expanded())"
+>
+  Secciones <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+</button>
+<nav
+  id="event-links"
+  [class.open]="expanded()"
+  [attr.aria-label]="labels.ariaLabel"
+  (keydown.escape)="expanded.set(false); toggle.focus()"
+>
+  @for (item of labels.items; track item.segment) {
+    <a
+      [routerLink]="linkFor(item.segment)"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      [routerLinkActiveOptions]="{
+        paths: 'exact',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      }"
+      (click)="expanded.set(false)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[item.segment]" /></svg
+      >{{ item.label }}
+    </a>
+  }
+</nav>

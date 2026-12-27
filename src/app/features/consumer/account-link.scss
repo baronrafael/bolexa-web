@@ -1,0 +1,51 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--target);
+  padding-block: 0.75rem;
+  line-height: 1.35;
+  font-weight: 580;
+}
+:host(button) {
+  width: 100%;
+  text-align: left;
+}
+:host(:has(small)) {
+  padding-block: 1rem;
+}
+:host(:hover) {
+  color: var(--color-link);
+}
+svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: var(--color-link);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+small {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+:host::after {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid var(--color-muted);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  margin-inline: auto 0.35rem;
+}
+@container viewport (width < 20rem) {
+  svg {
+    display: none;
+  }
+}

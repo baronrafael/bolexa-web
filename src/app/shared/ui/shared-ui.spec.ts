@@ -54,16 +54,31 @@ describe('Shared UI', () => {
     fixture.componentRef.setInput('eyebrow', 'Mis entradas');
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Mis entradas');
+    expect(fixture.nativeElement.querySelector('h2')?.textContent).toContain(
+      'Sin entradas activas',
+    );
+    fixture.componentRef.setInput('page', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain(
+      'Sin entradas activas',
+    );
+    expect(fixture.nativeElement.querySelector('h2')).toBeNull();
   });
   it('offers an accessible retry from the error message', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(ErrorState);
+    fixture.componentRef.setInput('page', true);
+    fixture.componentRef.setInput('actionLabel', 'Mis entradas');
+    fixture.componentRef.setInput('actionLink', '/my-tickets');
     fixture.componentRef.setInput('title', 'No se pudo cargar');
     fixture.componentRef.setInput('description', 'Comprueba la conexión');
-    fixture.componentRef.setInput('retryLabel', 'Reintentar');
     const retry = vi.fn();
     fixture.componentInstance.retry.subscribe(retry);
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('[role=alert] button').click();
+    const alert = fixture.nativeElement.querySelector('[role=alert]');
+    expect(alert.querySelector('h1')?.textContent).toContain('No se pudo cargar');
+    expect(alert.querySelector('a')?.getAttribute('href')).toBe('/my-tickets');
+    alert.querySelector('button.btn-primary').click();
     expect(retry).toHaveBeenCalledOnce();
   });
   it('returns focus to search after clearing its value', () => {

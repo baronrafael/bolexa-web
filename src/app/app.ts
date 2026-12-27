@@ -46,10 +46,11 @@ export class App {
         event.urlAfterRedirects.includes('#')
       )
         return;
+      const animate = !router.currentNavigation()?.extras.info;
       afterNextRender(
         () => {
           if (router.url !== event.urlAfterRedirects) return;
-          this.focusContent()?.ownerDocument.defaultView?.scrollTo?.(0, 0);
+          this.focusContent(animate)?.ownerDocument.defaultView?.scrollTo?.(0, 0);
         },
         { injector: this.injector },
       );
@@ -58,9 +59,10 @@ export class App {
   protected skip() {
     this.focusContent()?.scrollIntoView?.({ block: 'start' });
   }
-  private focusContent() {
+  private focusContent(animate = false) {
     const target = this.host.nativeElement.querySelector('main');
     if (target) {
+      if (animate) target.classList.add('page-enter');
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
     }

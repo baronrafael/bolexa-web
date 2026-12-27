@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://images.unsplash.com/**', (route) =>
@@ -22,7 +22,7 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   await last.scrollIntoViewIfNeeded();
   await expect(last.locator('img')).toBeVisible();
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
-  const thumbnail = page.locator('app-checkout-event-summary img');
+  const thumbnail = page.locator('app-checkout-page app-event-summary img');
   await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
   await expect(preload).toHaveCount(0);
   const size = await thumbnail.evaluate(width);
@@ -30,9 +30,7 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   expect(size).toBeLessThanOrEqual(160);
 });
 
-test('the initial header persists while the application loads and gives way to the event', async ({
-  page,
-}) => {
+async function duringStartup<T>(page: Page, path: string, read: () => Promise<T>): Promise<T> {
   let resume!: () => void;
   const hold = new Promise<void>((resolve) => {
     resume = resolve;
@@ -41,17 +39,73 @@ test('the initial header persists while the application loads and gives way to t
     await hold;
     await route.continue();
   });
-  const opening = page.goto('/events/noches-de-stand-up', { waitUntil: 'commit' });
-  await opening;
-  const startup = page.locator('.startup[role=status]');
   try {
-    await expect(startup).toBeVisible();
-    await expect(startup).toContainText('Bolexa');
-    await expect(startup.locator('.brand-link')).toHaveCSS('color', 'rgb(248, 250, 252)');
-    await expect(startup).toHaveCSS('background-color', 'rgb(5, 7, 13)');
+    await page.goto(path, { waitUntil: 'commit' });
+    await expect(page.locator('.startup[role=status]')).toBeVisible();
+    return await read();
   } finally {
     resume();
   }
+}
+
+test('account, checkout and staff screens start with a stable brand and no home poster', async ({
+  page,
+}) => {
+  for (const [path, user, brand] of [
+    ['/profile', 'user-andrea', 'Bolexa'],
+    ['/my-tickets', 'user-andrea', 'Bolexa'],
+    ['/checkout/event-caracas-music-fest?tt-cmf-general=1', 'user-andrea', 'Bolexa'],
+    ['/organizer/dashboard', 'user-producciones-avila', 'Bolexa'],
+    ['/scan/events', 'user-carlos-entrada', 'Bolexa Scan'],
+  ]) {
+    await page.addInitScript(
+      ({ path, user }) => {
+        if (location.pathname === path.split('?')[0])
+          localStorage.setItem('bolexa.current-user-id.v1', user);
+      },
+      { path, user },
+    );
+    const before = await duringStartup(page, path, async () => {
+      const header = page.locator('.startup .brand-link');
+      await expect(header).toHaveText(brand);
+      await expect(page.locator('.startup .work-start')).toBeVisible();
+      await expect(page.locator('.startup .art')).toBeHidden();
+      await page.evaluate(() => document.fonts.ready);
+      return header.boundingBox();
+    });
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('.startup')).toBeHidden();
+    const after = await page.locator('app-root .brand-link:visible').first().boundingBox();
+    expect(Math.abs(before!.x - after!.x)).toBeLessThan(3);
+    expect(Math.abs(before!.y - after!.y)).toBeLessThan(3);
+  }
+});
+test('the home poster keeps its size and position as the page takes over', async ({ page }) => {
+  if (page.viewportSize()!.width < 640) await page.setViewportSize({ width: 320, height: 680 });
+  const before = await duringStartup(page, '/', async () => {
+    await expect(page.locator('body')).toHaveCSS('font-family', /^Outfit/);
+    return page.locator('.startup .art').boundingBox();
+  });
+  const poster = page.locator('.spotlight .art');
+  await expect(poster).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const after = await poster.boundingBox();
+  expect(before).not.toBeNull();
+  expect(after).not.toBeNull();
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(before![key] - after![key]), key).toBeLessThan(2);
+  }
+});
+
+test('the initial header persists while the application loads and gives way to the event', async ({
+  page,
+}) => {
+  const startup = page.locator('.startup[role=status]');
+  await duringStartup(page, '/events/noches-de-stand-up', async () => {
+    await expect(startup).toContainText('Bolexa');
+    await expect(startup.locator('.brand-link')).toHaveCSS('color', 'rgb(248, 250, 252)');
+    await expect(startup).toHaveCSS('background-color', 'rgb(5, 7, 13)');
+  });
   const poster = page.locator('app-event-detail header.poster img');
   await expect(poster).toBeVisible();
   await expect(startup).toBeHidden();
@@ -148,27 +202,36 @@ test('page motion follows navigation, keeps focus and respects reduced motion', 
   await page.addInitScript(() => {
     let count = 0;
     document.addEventListener('animationstart', (event) => {
-      if (event.animationName === 'page-in')
+      if (
+        event.animationName === 'page-in' &&
+        event.target instanceof HTMLElement &&
+        event.target.matches('main')
+      ) {
         document.documentElement.dataset['pages'] = String(++count);
+      }
     });
   });
   await page.goto('/');
   const root = page.locator('html');
-  await page.locator('.spotlight a').first().click();
+  const featured = page.locator('.spotlight a').first();
+  await expect(featured).toBeVisible();
+  await expect(root).not.toHaveAttribute('data-pages');
+  await featured.click();
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   await expect(add).toBeEnabled();
   await expect(page.locator('main')).toBeFocused();
-  const supported = await page.evaluate(() => 'startViewTransition' in document);
-  if (supported) await expect(root).toHaveAttribute('data-pages', '1');
+  await expect(root).toHaveAttribute('data-pages', '1');
   await add.click();
   await page.waitForURL(/tt-cmf-general=1/);
   await expect(add).toBeFocused();
+  await expect(root).toHaveAttribute('data-pages', '1');
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.locator('app-checkout-actions')).toBeVisible();
-  if (supported) await expect(root).toHaveAttribute('data-pages', '2');
+  await expect(root).toHaveAttribute('data-pages', '2');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('link', { name: /Volver al evento/ }).click();
   await expect(page.locator('app-ticket-options output').first()).toHaveText('1');
   await expect(page.locator('main')).toBeFocused();
-  if (supported) await expect(root).toHaveAttribute('data-pages', '2');
+  await expect(page.locator('main')).toHaveCSS('animation-name', 'none');
+  await expect(root).toHaveAttribute('data-pages', '2');
 });

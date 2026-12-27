@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { appLabels } from '../../../../../core/content/app-labels';
 
 type CheckoutLabels = typeof appLabels.checkout;
@@ -15,10 +15,8 @@ export class CheckoutActions {
   readonly selectedCount = input.required<number>();
   readonly expired = input(false);
   readonly processing = input.required<boolean>();
-  readonly showNoTicketsWarning = input(false);
 
   readonly amount = input.required<string>();
-  readonly requestManualReview = output<void>();
 
   protected readonly isDisabled = computed(
     () => this.expired() || this.selectedCount() === 0 || this.processing(),

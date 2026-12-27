@@ -37,7 +37,7 @@ import {
   formatTicketPrice,
 } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 
 @Component({
@@ -52,6 +52,7 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
     ZoneMap,
     FavoriteButton,
     EmptyState,
+    ErrorState,
     LoadingState,
     OrderSummary,
     RouterLink,
@@ -112,7 +113,7 @@ export class EventDetail {
       ? formatDateEsVe(eventDetail.event.startsAt, {
           weekday: 'short',
           day: 'numeric',
-          month: 'long',
+          month: 'short',
           year: 'numeric',
         })
       : '';

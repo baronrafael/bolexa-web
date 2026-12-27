@@ -1,0 +1,78 @@
+@if (item().ticket.invitation; as invite) {
+  <section class="pending">
+    <h2 tabindex="-1" data-transfer-focus>Invitación pendiente</h2>
+    @if (pending(); as user) {
+      <p class="person">
+        {{ user.name }} <span>{{ user.email }}</span>
+      </p>
+      <p>
+        Tu QR sigue activo hasta que {{ user.name }} acepte. Si usas la entrada antes, la invitación
+        se cancela.
+      </p>
+      <p class="note">Para responder en la demo, cambia a la cuenta de {{ user.name }}.</p>
+    }
+    @if (error()) {
+      <p role="alert" class="text-error">{{ error() }}</p>
+    }
+    <button class="btn btn-outline" type="button" (click)="cancel(invite.id)">
+      Cancelar invitación
+    </button>
+  </section>
+} @else {
+  <button
+    appAccountLink="transfer"
+    type="button"
+    aria-haspopup="dialog"
+    data-transfer-focus
+    (click)="open(sheet)"
+  >
+    Transferir entrada
+  </button>
+  <dialog #sheet aria-labelledby="invite-title">
+    <div class="heading">
+      <h2 id="invite-title" class="section-title">Invitación gratuita</h2>
+      <button class="close" type="button" aria-label="Cerrar" autofocus (click)="sheet.close()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+      </button>
+    </div>
+    <p class="pass">
+      {{ item().eventDetail?.event?.title }}
+      <span
+        >{{ item().ticketTypeName ?? 'Entrada' }}
+        @if (position(); as page) {
+          · {{ page.number }} de {{ page.count }}
+        }
+      </span>
+    </p>
+    <fieldset>
+      <legend>Invitar a una cuenta de la demo</legend>
+      @for (user of transfers.recipients(); track user.id) {
+        <label>
+          <span class="person"
+            >{{ user.name }} <span>{{ user.email }}</span></span
+          >
+          <input
+            type="radio"
+            name="recipient"
+            [value]="user.id"
+            [checked]="chosen() === user.id"
+            (change)="chosen.set(user.id)"
+          />
+        </label>
+      } @empty {
+        <p class="note">No hay otra cuenta de comprador disponible.</p>
+      }
+    </fieldset>
+    <p class="terms">
+      Cuando la otra persona acepte, recibirá un QR nuevo y el tuyo dejará de funcionar. La compra
+      seguirá en tu cuenta.
+    </p>
+    <p class="note">Solo funciona en este navegador. No se enviará un correo.</p>
+    @if (error()) {
+      <p role="alert" class="text-error">{{ error() }}</p>
+    }
+    <button type="button" class="btn btn-primary" [disabled]="!chosen()" (click)="invite(sheet)">
+      Crear invitación
+    </button>
+  </dialog>
+}

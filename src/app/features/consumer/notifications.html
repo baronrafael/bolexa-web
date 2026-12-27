@@ -1,90 +1,106 @@
-<main class="page max-w-3xl pt-8 pb-16 lg:pt-12">
-  <h1 class="page-title">Notificaciones</h1>
-  <div class="flex items-center justify-between flex-wrap gap-x-4 mt-5 mb-4">
-    <div class="flex gap-1 rounded-full bg-base-200 p-1">
+<main class="page max-w-3xl pt-5 pb-8 lg:pt-12">
+  <h1 class="page-title min-h-11 flex items-center">Notificaciones</h1>
+  <div class="tools">
+    <div class="filters" role="group" aria-label="Filtrar notificaciones">
       @for (unread of [false, true]; track unread) {
         <button
           type="button"
-          class="btn rounded-full min-h-11"
-          [class.btn-primary]="onlyUnread() === unread"
-          [class.btn-ghost]="onlyUnread() !== unread"
           [attr.aria-pressed]="onlyUnread() === unread"
           (click)="onlyUnread.set(unread)"
         >
-          {{ unread ? 'Sin leer · ' + inbox.unread() : 'Todas' }}
+          {{ unread ? 'Sin leer' : 'Todas' }}
+          <span class="numeric">{{ unread ? inbox.unread() : inbox.items().length }}</span>
         </button>
       }
     </div>
     @if (inbox.unread()) {
-      <button
-        type="button"
-        class="text-link min-h-11 text-sm font-semibold hover:underline"
-        (click)="inbox.markRead()"
-      >
+      <button type="button" class="mark-all" (click)="markRead()">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 12 5 5L18 6m-6 10 2 2 8-9" /></svg>
         Marcar todas como leídas
       </button>
     }
   </div>
-  <p class="sr-only" role="status">{{ inbox.unread() }} notificaciones sin leer</p>
+  <p class="sr-only" role="status">
+    {{
+      inbox.unread() === 1 ? '1 notificación sin leer' : inbox.unread() + ' notificaciones sin leer'
+    }}
+  </p>
   @if (!inbox.persisted()) {
-    <p role="alert" class="text-warning mb-3">Los cambios solo se guardaron en esta sesión.</p>
+    <p role="alert" class="text-warning mt-3">Los cambios solo se guardaron en esta sesión.</p>
   }
-  <div class="panel overflow-hidden divide-y divide-line">
-    @for (item of visible(); track item.id) {
-      <article
-        class="relative px-5 pt-5 pb-3 sm:px-7 [overflow-wrap:anywhere]"
-        [class]="item.read ? '' : 'bg-primary/5'"
-      >
-        <div class="flex items-center justify-between flex-wrap gap-x-4 gap-y-1 text-sm">
-          <h2 class="flex items-center gap-2 font-semibold" [class.text-link]="!item.read">
-            @if (!item.read) {
-              <span class="size-2 rounded-full bg-primary"></span
-              ><span class="sr-only">Sin leer · </span>
-            }
-            {{ item.title }}
-          </h2>
-          <time class="text-muted text-xs" [attr.datetime]="item.date">{{ date(item.date) }}</time>
+  @for (item of visible(); track item.id) {
+    <article [attr.data-index]="$index" [class.unread]="!item.read">
+      <svg class="kind" viewBox="0 0 24 24" aria-hidden="true">
+        <path [attr.d]="icons[item.kind]" />
+      </svg>
+      <div>
+        <div class="meta">
+          <p aria-hidden="true">{{ item.title }}</p>
+          <time [attr.datetime]="item.date">{{ date(item.date) }}</time>
         </div>
-        <p class="text-lg font-bold mt-2">{{ item.event }}</p>
-        <p class="text-sm text-muted mt-1">{{ item.message }}</p>
-        <div class="flex flex-wrap items-center justify-between gap-x-3 mt-1 text-sm">
-          <a
-            class="inline-flex items-center min-h-11 font-semibold text-link hover:underline"
-            [routerLink]="item.link"
-            (click)="inbox.markRead(item.id)"
-            >{{ item.action }} <span class="sr-only"> · {{ item.event }}</span> →</a
-          >
-          @if (!item.read) {
-            <button
-              type="button"
-              class="min-h-11 text-muted hover:text-base-content"
-              (click)="inbox.markRead(item.id)"
+        <div class="subject">
+          <h2>
+            <span class="sr-only"
+              >{{ item.read ? 'Leída' : 'Sin leer' }} · {{ item.title }} ·
+            </span>
+            {{ item.event }}
+          </h2>
+          @if (item.kind === 'payment') {
+            <strong class="numeric">{{ money(item.order.total, item.order.currency) }}</strong>
+          }
+        </div>
+        @if (item.kind === 'payment') {
+          @let order = item.order;
+          <p class="detail">
+            @if (order.method; as method) {
+              {{ methods[method] }} ·
+            }
+            <span class="sr-only">Orden </span><bdi>{{ order.id }}</bdi>
+          </p>
+        } @else {
+          <p class="detail">
+            {{ item.kind === 'case' ? incidentMessages[item.step] : item.message }}
+          </p>
+        }
+        <div class="actions">
+          <a [routerLink]="item.link" [queryParams]="item.query" (click)="inbox.markRead(item.id)"
+            >{{ item.action }}
+            <span class="sr-only">
+              · {{ item.event }} · {{ item.kind === 'payment' ? item.order.id : item.title }}</span
             >
-              Marcar como leída<span class="sr-only"> · {{ item.title }} · {{ item.event }}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+          </a>
+          @if (!item.read) {
+            <button type="button" (click)="markRead(item.id, $index)">
+              Marcar como leída
+              <span class="sr-only">
+                · {{ item.title }} · {{ item.event }} · {{ date(item.date) }}</span
+              >
             </button>
           }
         </div>
-      </article>
-    } @empty {
-      <div class="text-center px-4 py-12">
-        <h2 class="section-title">
-          {{ onlyUnread() ? 'Estás al día' : 'Aún no tienes notificaciones' }}
-        </h2>
-        <p class="mt-2 text-sm text-muted">
-          {{
-            onlyUnread()
-              ? 'No quedan avisos sin leer.'
-              : 'Aquí verás pagos, invitaciones y cambios en tus eventos.'
-          }}
-        </p>
-        @if (onlyUnread()) {
-          <button type="button" class="btn btn-outline mt-5" (click)="onlyUnread.set(false)">
-            Ver todas
-          </button>
-        } @else {
-          <a class="btn btn-primary mt-5" routerLink="/events">Explorar eventos</a>
-        }
       </div>
+    </article>
+  } @empty {
+    @if (onlyUnread()) {
+      <div class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-9-9m-4 8 4 4L22 5" />
+        </svg>
+        <h2 class="section-title">Estás al día</h2>
+        <p class="detail">No quedan avisos sin leer.</p>
+        <button type="button" class="btn btn-outline show-all mt-4" (click)="showAll()">
+          Ver todas
+        </button>
+      </div>
+    } @else {
+      <app-empty-state
+        class="account"
+        title="Aún no tienes notificaciones"
+        description="Aquí verás pagos, invitaciones y cambios en tus eventos."
+        actionLink="/events"
+        actionLabel="Explorar eventos"
+      />
     }
-  </div>
+  }
 </main>

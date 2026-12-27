@@ -1,46 +1,50 @@
-<section style="overflow-wrap: anywhere" [class]="panelClass()" aria-live="polite">
-  <div class="flex items-center gap-3">
-    <app-state-icon [name]="icon()" class="text-3xl" />
-    <h2 class="text-xl sm:text-2xl font-extrabold leading-tight text-white">{{ title() }}</h2>
+<section [class]="panelClass()" aria-live="polite" aria-atomic="true">
+  <div class="decision">
+    <app-state-icon [name]="icon()" />
+    <h2>{{ title() }}</h2>
   </div>
-  <p class="mt-3 text-base leading-7 text-current/90">{{ message() }}</p>
-
-  @if (result(); as scanResult) {
-    @if (scanResult.holderName || scanResult.ticketType || scanResult.checkedInAt) {
-      <div
-        class="mt-3 grid gap-3 rounded-2xl border border-line bg-base-100/50 p-4 text-sm text-base-content"
-      >
-        @if (scanResult.holderName) {
-          <div class="flex flex-wrap justify-between gap-2">
-            <span class="text-muted">{{ labels.holder }}</span>
-            <span class="font-bold text-base-content">{{ scanResult.holderName }}</span>
+  <p>
+    @if (pending()) {
+      Entrada válida.
+    }
+    {{ message() }}
+  </p>
+  @if (result(); as item) {
+    @if (item.ticket || item.holderName || item.ticketType || item.checkedInAt) {
+      <dl>
+        @if (item.holderName) {
+          <div>
+            <dt>{{ labels.holder }}</dt>
+            <dd>{{ item.holderName }}</dd>
           </div>
         }
-        @if (scanResult.ticketType) {
-          <div class="flex flex-wrap justify-between gap-2">
-            <span class="text-muted">{{ labels.ticketType }}</span>
-            <span class="font-bold text-base-content">{{ scanResult.ticketType.name }}</span>
+        @if (item.ticketType) {
+          <div>
+            <dt>{{ labels.ticketType }}</dt>
+            <dd>{{ item.ticketType.name }}</dd>
           </div>
         }
-        @if (scanResult.ticket; as ticket) {
-          <div class="flex flex-wrap justify-between gap-2">
-            <span class="text-muted">Entrada</span><span class="font-mono">{{ ticket.id }}</span>
-          </div>
-          @if (ticket.seat) {
-            <div class="flex flex-wrap justify-between gap-2">
-              <span class="text-muted">Butaca</span><strong>{{ ticket.seat }}</strong>
-            </div>
-          }
-        }
-        @if (scanResult.checkedInAt) {
-          <div class="flex flex-wrap justify-between gap-2">
-            <span class="text-muted">Ingreso</span>
-            <span class="font-bold text-base-content">{{
-              formatDate(scanResult.checkedInAt)
-            }}</span>
+        @if (item.ticket?.seat) {
+          <div>
+            <dt>Butaca</dt>
+            <dd>{{ item.ticket?.seat }}</dd>
           </div>
         }
-      </div>
+        @if (item.ticket) {
+          <div>
+            <dt>Entrada</dt>
+            <dd class="font-mono">{{ item.ticket.id }}</dd>
+          </div>
+        }
+        @if (item.checkedInAt) {
+          <div>
+            <dt>{{ item.status === 'already_used' ? 'Ingreso previo' : labels.checkedInAt }}</dt>
+            <dd>
+              <time [attr.datetime]="item.checkedInAt">{{ formatDate(item.checkedInAt) }}</time>
+            </dd>
+          </div>
+        }
+      </dl>
     }
   }
 </section>

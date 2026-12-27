@@ -1,9 +1,21 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  color: var(--color-link);
+  font-size: 0.95rem;
+  font-weight: 580;
+}
 .payment-bar {
-  margin-top: 1.25rem;
+  margin-top: 1rem;
 }
 .booking {
-  background: var(--color-base-300);
-  padding-bottom: 0.5rem;
+  overflow: hidden;
+  min-width: 0;
+}
+details {
+  padding-inline: var(--panel-space);
 }
 .booking:has(details[open]) {
   padding-bottom: var(--panel-space);
@@ -21,6 +33,31 @@ details[open] summary svg {
   summary svg {
     transition: rotate var(--duration-ui) var(--ease-interface);
   }
+}
+.simulations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+  font-size: 0.9rem;
+}
+.simulations h2 {
+  width: 100%;
+  font-weight: 620;
+}
+.simulations button {
+  color: var(--color-muted);
+  font-weight: 500;
+  min-height: var(--target);
+  text-align: left;
+}
+.simulations button:hover:enabled {
+  color: var(--color-link);
+}
+.simulations button:disabled {
+  opacity: 0.55;
 }
 @container viewport (width >= 64rem) {
   .checkout-layout {
@@ -68,7 +105,7 @@ details[open] summary svg {
   }
   .payment-bar {
     margin-top: 0;
-    padding-bottom: calc(0.25rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
   app-checkout-actions {
     display: block;

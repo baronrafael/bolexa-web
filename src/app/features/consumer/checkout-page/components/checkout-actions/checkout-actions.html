@@ -1,4 +1,4 @@
-@if (showNoTicketsWarning() && !selectedCount()) {
+@if (!selectedCount()) {
   <p class="mb-2 text-sm text-warning">{{ labels().noTicketsSelected }}</p>
 }
 <button
@@ -12,12 +12,4 @@
     <span>{{ labels().approvedCta }}</span
     ><span class="numeric font-extrabold text-base lg:hidden">{{ amount() }}</span>
   }
-</button>
-<button
-  type="button"
-  class="w-full min-h-11 text-sm font-semibold text-link hover:underline disabled:text-muted"
-  [disabled]="isDisabled()"
-  (click)="requestManualReview.emit()"
->
-  {{ labels().manualReviewCta }}
 </button>

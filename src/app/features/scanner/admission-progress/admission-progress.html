@@ -1,0 +1,21 @@
+@let event = summary();
+@if (event.totalTickets) {
+  <div class="line numeric">
+    <span
+      ><strong>{{ event.checkedInTickets }}</strong> de {{ event.totalTickets }} ingresos</span
+    >
+    <span>{{ pending() }} {{ pending() === 1 ? 'pendiente' : 'pendientes' }}</span>
+    <strong class="text-success">{{ percent() }} %</strong>
+  </div>
+  <div
+    class="meter"
+    role="progressbar"
+    aria-label="Entradas registradas"
+    [attr.aria-valuenow]="event.checkedInTickets"
+    [attr.aria-valuemax]="event.totalTickets"
+  >
+    <div class="bg-success" [style.width.%]="percent()"></div>
+  </div>
+} @else {
+  <p class="text-muted">Aún no hay entradas activas.</p>
+}

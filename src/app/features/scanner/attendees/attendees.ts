@@ -1,3 +1,4 @@
+import { watchScanEvent } from '../watch-scan-event';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,14 +17,15 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { scannerLabels } from '../../../core/content/scanner-labels';
 import { Attendee, ScanResult, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
-import { normalizeSearch } from '../../../shared/search/normalize-search';
+import { normalizeSearch } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import {
   ActionFeedback,
   ActionFeedbackTone,
 } from '../../../shared/ui/action-feedback/action-feedback';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { ScanResultPanel } from '../../../shared/ui/scan-result-panel/scan-result-panel';
+import { ScanEventHeading } from '../scan-event-heading';
 import { SearchInput } from '../../../shared/ui/search-input/search-input';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
@@ -38,9 +40,11 @@ interface FeedbackMessage {
   imports: [
     ActionFeedback,
     EmptyState,
+    ErrorState,
     LoadingState,
     RouterLink,
     ScanResultPanel,
+    ScanEventHeading,
     SearchInput,
     StatusBadge,
   ],
@@ -171,8 +175,12 @@ export class Attendees {
         this.pendingOnly.set(false);
         this.searchQuery.set('');
         this.limit.set(30);
-        void this.loadData(eventId);
       }
+    });
+    watchScanEvent(this.eventId, (id) => {
+      if (!this.checkingIn())
+        this.currentResult.update((result) => this.scannerRepository.recheckPending(id, result));
+      void this.loadData(id, this.eventSummary()?.event.id !== id || this.loading());
     });
   }
 
@@ -215,10 +223,10 @@ export class Attendees {
 
   protected async checkInSelected(): Promise<void> {
     const eventId = this.eventId();
-    const attendee = this.selectedAttendee();
+    const validatedTicket = this.currentResult()?.ticket;
     const scannerUserId = this.auth.currentScannerUserId();
 
-    if (!eventId || !attendee || !scannerUserId || !this.canCheckIn() || this.checkingIn()) {
+    if (!eventId || !validatedTicket || !scannerUserId || !this.canCheckIn() || this.checkingIn()) {
       return;
     }
 
@@ -229,7 +237,7 @@ export class Attendees {
     try {
       const result = await this.scannerRepository.checkIn(
         eventId,
-        attendee.ticket.qrCode,
+        validatedTicket.qrCode,
         scannerUserId,
       );
       if (generation !== this.generation) return;
@@ -240,8 +248,7 @@ export class Attendees {
           message: 'No se pudo guardar el ingreso en el navegador.',
           tone: 'error',
         });
-      await this.loadData(eventId, false);
-      if (generation === this.generation) this.focusSelection();
+      this.focusSelection();
     } catch {
       if (generation !== this.generation) return;
       this.feedback.set({

@@ -1,9 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { MockDatabase } from '../mock/mock-database';
-import { OrderStatus } from '../models';
+import type { OrderStatus, PaymentMethod, IncidentStep, Currency } from '../models';
 import { Transfers } from './transfers';
-import { formatMoneyEsVe } from '../../shared/formatting/formatters';
 
 const paymentLabels: Record<OrderStatus, string> = {
   paid: 'Pago confirmado',
@@ -14,15 +13,23 @@ const paymentLabels: Record<OrderStatus, string> = {
   refunded: 'Pago reembolsado',
   expired: 'Orden vencida',
 };
-interface Notice {
+type Notice = {
   id: string;
   title: string;
   event: string;
-  message: string;
   date: string;
   link: string[];
+  query?: { recibo: string };
   action: string;
-}
+} & (
+  | { kind: 'case'; step: IncidentStep['kind']; message?: never }
+  | {
+      kind: 'payment';
+      order: { id: string; method?: PaymentMethod; total: number; currency: Currency };
+      message?: never;
+    }
+  | { kind: 'invite' | 'update'; message: string }
+);
 
 @Injectable({ providedIn: 'root' })
 export class Notifications {
@@ -41,6 +48,7 @@ export class Notifications {
       if (issue.userId !== user.id) continue;
       const step = issue.steps.at(-1)!;
       notices.push({
+        kind: 'case',
         id: 'case/' + issue.id + '/' + issue.steps.length,
         title:
           issue.status === 'resolved'
@@ -49,10 +57,7 @@ export class Notifications {
               ? 'Incidencia en revisión'
               : 'Incidencia abierta',
         event: 'Caso #' + issue.id.slice(0, 8),
-        message:
-          step.kind === 'renewed'
-            ? 'Renovaste el código de tu entrada. El anterior dejó de funcionar.'
-            : 'Actualización de tu caso en la demo.',
+        step: step.kind,
         date: step.at,
         link: ['/security/incidents', issue.id],
         action: 'Ver incidencia',
@@ -61,10 +66,16 @@ export class Notifications {
     for (const order of state.orders) {
       if (order.userId !== user.id) continue;
       notices.push({
+        kind: 'payment',
         id: 'order/' + order.id + '/' + order.status,
         title: paymentLabels[order.status],
         event: events.get(order.eventId) ?? 'Compra',
-        message: formatMoneyEsVe(order.total, order.currency) + ' · Orden ' + order.id,
+        order: {
+          id: order.id,
+          method: order.paymentMethod,
+          total: order.total,
+          currency: order.currency,
+        },
         date: order.updatedAt,
         link: ['/checkout', order.eventId, 'confirmation', order.id],
         action: 'Ver orden',
@@ -73,17 +84,20 @@ export class Notifications {
     for (const update of state.buyerUpdates ?? []) {
       if (update.userId !== user.id) continue;
       notices.push({
+        kind: 'update',
         id: 'update/' + update.id,
         title: update.title,
         message: update.message,
         event: events.get(update.eventId) ?? 'Entrada',
         date: update.createdAt,
-        link: ['/my-tickets'],
-        action: 'Mis entradas',
+        link: update.resale ? ['/resale'] : ['/my-tickets'],
+        query: update.resale ? { recibo: update.id } : undefined,
+        action: update.resale ? 'Ver recibo' : 'Mis entradas',
       });
     }
     for (const invite of this.transfers.incoming()) {
       notices.push({
+        kind: 'invite',
         id: 'invite/' + invite.invite,
         title: 'Invitación recibida',
         event: invite.title,

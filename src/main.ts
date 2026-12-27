@@ -7,4 +7,7 @@ bootstrapApplication(App, appConfig)
     await app.whenStable();
     document.querySelector('.startup')?.remove();
   })
-  .catch((err) => console.error(err));
+  .catch((err) => {
+    console.error(err);
+    window.dispatchEvent(new Event('bolexa:load-error'));
+  });

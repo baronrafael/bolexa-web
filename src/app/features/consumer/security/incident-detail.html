@@ -1,12 +1,8 @@
-<main class="page max-w-5xl py-7 lg:py-12">
-  <a
-    class="text-link inline-flex items-center min-h-11 text-sm font-semibold"
-    routerLink="/security"
-    >← Centro de seguridad</a
-  >
+<main class="page max-w-5xl pt-1 pb-10 lg:pt-6">
+  <a appBackLink routerLink="/security">Centro de seguridad</a>
   @if (issue(); as item) {
     @let subject = item.subject;
-    <h1 class="page-title mt-3">{{ labels[subject.kind] }}</h1>
+    <h1 class="page-title mt-2">{{ labels[subject.kind] }}</h1>
     <div class="flex flex-wrap gap-3 items-center mt-3">
       <span class="text-muted numeric">Caso #{{ item.id.slice(0, 8) }}</span>
       <app-status-badge
@@ -18,20 +14,20 @@
       />
     </div>
     <p class="text-sm text-muted mt-3">
-      Seguimiento personal de prueba. Sin envío externo, atención de agentes ni reembolsos reales.
+      Caso local de la demo. No se envía a soporte ni genera reembolsos.
     </p>
     @if (!service.persisted()) {
       <p class="text-warning mt-3" role="alert">
         El caso solo está disponible durante esta sesión.
       </p>
     }
-    <div class="layout mt-7">
+    <div class="layout mt-5">
       <section>
         @if (subject.kind === 'site') {
-          <div class="panel panel-body">
+          <div class="domain">
             <h2 class="text-muted text-sm">Dominio denunciado</h2>
-            <p class="text-lg font-bold break-all">{{ subject.domain }}</p>
-            <p class="mt-3 text-sm">
+            <p class="text-lg font-bold">{{ subject.domain }}</p>
+            <p class="mt-2 text-sm text-subtle">
               {{ sources[subject.source] }} · {{ exposures[subject.exposure] }}
             </p>
           </div>
@@ -76,7 +72,7 @@
           </button>
         } @else {
           <h2 class="section-title mt-6">Qué hacer ahora</h2>
-          <div class="mt-3 text-subtle leading-7">
+          <div class="mt-2 text-subtle leading-6">
             @switch (subject.kind) {
               @case ('site') {
                 <p>
@@ -174,7 +170,9 @@
                   Comprueba el último cambio de titular y revisa tus notificaciones. Una invitación
                   gratuita no es un pago. Si la venta no se completó, puedes retirar la publicación.
                 </p>
-                <a class="text-link" routerLink="/resale">Ver mis publicaciones →</a>
+                <a class="text-link" routerLink="/resale" [queryParams]="{ vista: 'vender' }"
+                  >Ver mis publicaciones →</a
+                >
               }
               @case ('account') {
                 <p>
@@ -197,13 +195,25 @@
             <section class="mt-6">
               <label class="form-control">
                 <span class="label-text">¿Cómo lo resolviste?</span>
-                <select class="select" id="resolution" #resolution>
+                <select
+                  class="select"
+                  id="resolution"
+                  #resolution
+                  [attr.aria-invalid]="resolutionError() ? 'true' : null"
+                  [attr.aria-describedby]="resolutionError() ? 'resolution-error' : null"
+                  (change)="resolutionError.set(false)"
+                >
                   <option value="">Elige un resultado</option>
                   @for (outcome of resolutions; track outcome) {
                     <option [value]="outcome">{{ outcomes[outcome] }}</option>
                   }
                 </select>
               </label>
+              @if (resolutionError()) {
+                <p class="mt-2 text-error text-sm" id="resolution-error" role="alert">
+                  Selecciona cómo se resolvió el caso.
+                </p>
+              }
               <button
                 class="btn btn-primary mt-3"
                 [disabled]="busy()"
@@ -245,7 +255,7 @@
       </aside>
     </div>
   } @else {
-    <h1 class="page-title mt-3">Caso no disponible</h1>
+    <h1 class="page-title mt-2">Caso no disponible</h1>
     <p class="text-muted mt-3">
       Revisa tus incidencias desde el perfil con el que abriste el caso.
     </p>

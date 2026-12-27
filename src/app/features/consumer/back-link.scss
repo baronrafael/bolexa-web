@@ -1,0 +1,16 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: var(--target);
+  color: var(--color-link);
+  font-size: 0.95rem;
+  font-weight: 580;
+}
+svg {
+  flex: none;
+}
+:host(:hover) span {
+  text-decoration: underline;
+}

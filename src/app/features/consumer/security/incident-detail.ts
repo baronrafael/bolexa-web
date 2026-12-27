@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { BackLink } from '../back-link';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Security } from '../../../data-access/repositories/security';
@@ -26,7 +27,7 @@ const stepLabels = {
 
 @Component({
   selector: 'app-incident-detail',
-  imports: [RouterLink, ActivityTimeline, StatusBadge],
+  imports: [BackLink, RouterLink, ActivityTimeline, StatusBadge],
   templateUrl: './incident-detail.html',
   styleUrl: './incident-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,10 +80,11 @@ export class IncidentDetail {
   protected readonly error = signal('');
   protected readonly feedback = signal('');
   protected readonly note = signal('');
+  protected readonly resolutionError = signal(false);
   protected resolve(issue: Incident, value: string) {
     const outcome = this.resolutions.find((o) => o === value);
     if (!outcome) {
-      this.error.set('Selecciona cómo se resolvió el caso.');
+      this.resolutionError.set(true);
       this.focus('#resolution');
       return;
     }
@@ -94,6 +96,7 @@ export class IncidentDetail {
     panel?: HTMLDetailsElement,
   ) {
     if (this.busy()) return;
+    this.resolutionError.set(false);
     this.busy.set(true);
     this.error.set('');
     this.feedback.set('');

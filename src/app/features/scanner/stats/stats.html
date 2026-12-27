@@ -1,99 +1,61 @@
 @if (loading()) {
   <app-loading-state [title]="labels.scannerStats.loadingTitle" [rows]="5" />
 } @else if (errorMessage(); as message) {
-  <app-empty-state
+  <app-error-state
+    [page]="true"
     actionLink="/scan/events"
-    [actionLabel]="labels.scannerEvents.title"
-    [eyebrow]="labels.scannerStats.eyebrow"
+    actionLabel="Eventos de acceso"
     [title]="labels.scannerStats.errorTitle"
     [description]="message"
+    (retry)="retryLoad()"
   />
-
-  <div class="mt-5 text-center">
-    <button class="btn btn-error" type="button" (click)="retryLoad()">
-      {{ labels.scannerStats.retry }}
-    </button>
-  </div>
 } @else if (eventSummary(); as summary) {
-  <a class="btn btn-ghost mb-6" [routerLink]="['/scan/events', summary.event.id, 'scanner']">
-    {{ labels.scannerStats.backToScanner }}
-  </a>
-
-  <section class="workspace-heading">
-    <div>
-      <p class="eyebrow text-primary">
-        {{ labels.scannerStats.eyebrow }}
-      </p>
-      <h1 class="mt-4 page-title">
-        {{ labels.scannerStats.title }}
-      </h1>
-      <p class="mt-4 max-w-2xl text-subtle">
-        {{ summary.event.title }} · {{ labels.scannerStats.description }}
-      </p>
-    </div>
+  <app-scan-event-heading [summary]="summary" />
+  <section class="counts">
+    <h2 class="section-title">{{ labels.scannerStats.title }}</h2>
+    <app-admission-progress [summary]="summary" />
+    <p class="text-muted text-sm mt-4">{{ labels.scannerStats.description }}</p>
   </section>
-
-  <section class="mt-5 grid gap-2 grid-cols-2 xl:grid-cols-4">
-    @for (metric of metricCards(); track metric.title) {
-      <app-metric-card [title]="metric.title" [value]="metric.value" [tone]="metric.tone" />
-    }
-  </section>
-
-  <section class="mt-8 panel panel-body">
-    <div class="flex items-center justify-between gap-4 text-sm">
-      <h2 class="section-title">{{ labels.scannerStats.metrics.progress }}</h2>
-      <p class="font-bold text-success">{{ progress() }}%</p>
-    </div>
-    <div
-      role="progressbar"
-      aria-label="Entradas registradas"
-      [attr.aria-valuenow]="progress()"
-      class="mt-4 meter"
-    >
-      <div class="bg-success" [style.width.%]="progress()"></div>
-    </div>
-  </section>
-
-  <section class="mt-8 panel panel-body">
+  <section class="recent">
     <h2 class="section-title">{{ labels.scannerStats.recentTitle }}</h2>
-
     @if (recentCheckIns().length > 0) {
-      <div class="mt-5 grid gap-3">
+      <ol>
         @for (attendee of recentCheckIns(); track attendee.ticket.id) {
-          <article class="border-t border-line py-4">
-            <div class="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h3 class="font-black text-white">{{ attendee.ticket.holderName }}</h3>
-                <p class="break-all text-sm text-muted">{{ attendee.ticket.holderEmail }}</p>
-              </div>
-              <app-status-badge [status]="attendee.ticket.status" />
+          <li>
+            <div>
+              <h3>{{ attendee.ticket.holderName }}</h3>
+              <p class="text-muted text-sm">{{ attendee.ticket.holderEmail }}</p>
             </div>
-            <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <p class="text-muted">{{ labels.scannerStats.ticketType }}</p>
-                <p class="font-bold text-base-content">{{ attendee.ticketType.name }}</p>
-              </div>
-              <div>
-                <p class="text-muted">{{ labels.scannerStats.checkedInAt }}</p>
-                <p class="font-bold text-base-content">
-                  {{ formatDate(attendee.ticket.checkedInAt) }}
-                </p>
-              </div>
-            </div>
-          </article>
+            <p>
+              {{ attendee.ticketType.name }}
+              @if (attendee.ticket.seat) {
+                · {{ attendee.ticket.seat }}
+              }
+            </p>
+            <time
+              class="text-sm numeric text-subtle"
+              [attr.datetime]="attendee.ticket.checkedInAt"
+              >{{ formatDate(attendee.ticket.checkedInAt) }}</time
+            >
+          </li>
         }
-      </div>
+      </ol>
     } @else {
       <div class="mt-5">
         <app-empty-state
+          class="account"
           [title]="labels.scannerStats.noRecentTitle"
           [description]="labels.scannerStats.noRecentDescription"
         />
       </div>
     }
   </section>
+  <a class="btn btn-primary mt-6" [routerLink]="['/scan/events', summary.event.id, 'scanner']">{{
+    labels.scannerStats.backToScanner
+  }}</a>
 } @else {
   <app-empty-state
+    [page]="true"
     actionLink="/scan/events"
     [actionLabel]="labels.scannerEvents.title"
     [title]="labels.scannerStats.notFoundTitle"

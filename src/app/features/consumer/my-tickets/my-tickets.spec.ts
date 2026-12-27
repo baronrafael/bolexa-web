@@ -77,6 +77,20 @@ describe('My tickets', () => {
     expect(next?.querySelector('a[href$="/ticket-1002"]')?.textContent).toContain('En reventa');
     expect(next?.querySelector('a[href$="/ticket-1002"]')?.textContent).not.toContain('Ver QR');
   });
+  it('shows the seat and position to distinguish passes and keeps used tickets out of QR actions', async () => {
+    TestBed.inject(MockDatabase).update((db) => {
+      db.tickets[1].seat = 'E2';
+    });
+    const harness = await open('/my-tickets');
+    const active = harness.routeNativeElement!.querySelector('a[href$="/ticket-1002"]');
+    expect(active?.textContent).toContain('Butaca E2');
+    expect(active?.textContent).toContain('2 de 2');
+    await harness.navigateByUrl('/my-tickets?vista=historial');
+    harness.detectChanges();
+    const history = harness.routeNativeElement!;
+    expect(history.querySelector('a[href*="ticket-1003"]')?.textContent).toContain('Usada');
+    expect(history.textContent).not.toContain('Ver QR');
+  });
   it('changes the QR when navigating between passes and hides it after use', async () => {
     const harness = await open('/my-tickets/ticket-1001');
     const qr = () => harness.routeNativeElement!.querySelector<HTMLImageElement>('button img')?.src;
@@ -99,6 +113,11 @@ describe('My tickets', () => {
     const links = harness.routeNativeElement!.querySelectorAll('a[href^="/checkout/"]');
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toContain('order-1002');
+    expect(links[0].textContent).toContain('En revisión');
+    expect(links[0].textContent).toContain('Zelle');
+    expect(links[0].textContent).not.toContain(
+      createInitialMockDatabase().orders[1].paymentReference!,
+    );
   });
   it('rejects direct links to another account', async () => {
     TestBed.inject(MockDatabase).update((db) => {

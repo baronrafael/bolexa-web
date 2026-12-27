@@ -1,0 +1,43 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  column-gap: 1.75rem;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--color-line);
+  font-weight: 560;
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
+svg {
+  width: 1.3rem;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  color: var(--color-muted);
+}
+input {
+  margin-left: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+label:focus-within,
+label:has(:checked),
+label:has(:checked) svg,
+label:hover {
+  color: var(--color-link);
+}
+@container viewport (width < 20rem) {
+  svg {
+    display: none;
+  }
+}

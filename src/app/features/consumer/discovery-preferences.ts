@@ -2,7 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { EventCategory, User } from '../../data-access/models';
-import { normalizeSearch } from '../../shared/search/normalize-search';
+import { normalizeSearch } from '../../shared/formatting/formatters';
 
 @Injectable({ providedIn: 'root' })
 export class DiscoveryPreferences {

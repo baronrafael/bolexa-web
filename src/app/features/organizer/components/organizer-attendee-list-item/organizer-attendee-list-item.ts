@@ -9,6 +9,7 @@ type OrganizerAttendeesLabels = typeof organizerLabels.organizerAttendees;
 @Component({
   selector: 'app-organizer-attendee-list-item',
   imports: [RouterLink, StatusBadge],
+  styleUrl: './organizer-attendee-list-item.scss',
   templateUrl: './organizer-attendee-list-item.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,0 +1,56 @@
+<main class="page max-w-xl pt-3 pb-8 lg:pt-9">
+  <a class="back" routerLink="/profile" [replaceUrl]="true">
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M20 12H4m7-7-7 7 7 7" />
+    </svg>
+    {{ labels.profile.title }}
+  </a>
+  <h1 id="editor-title" class="page-title">
+    {{ payment ? labels.profile.method : labels.profile.edit }}
+  </h1>
+  <p class="mt-2 text-subtle">
+    {{
+      payment
+        ? 'Este método aparecerá seleccionado al comprar. Puedes elegir otro en cada compra.'
+        : 'Los cambios se aplican a tus próximas compras. Las entradas emitidas se mantienen igual.'
+    }}
+  </p>
+  <form class="mt-6" novalidate (submit)="$event.preventDefault(); save()">
+    @if (payment) {
+      <fieldset aria-labelledby="editor-title">
+        <app-payment-choices
+          [selected]="draft().paymentMethod"
+          (chosen)="patch({ paymentMethod: $event })"
+        />
+      </fieldset>
+    } @else {
+      <app-buyer-contact-fields
+        [showHeading]="false"
+        [contact]="draft()"
+        [errors]="submitted() ? errors() : null"
+        (edited)="patch($event)"
+      />
+    }
+    <p class="text-muted text-sm mt-5">{{ labels.profile.description }}</p>
+    <div class="actions">
+      @if (dirty()) {
+        <button type="submit" class="btn btn-primary">
+          {{ payment ? labels.profile.saveMethod : labels.profile.save }}
+        </button>
+      }
+      <button type="button" class="btn btn-ghost text-link" (click)="back()">
+        {{ labels.profile.cancel }}
+      </button>
+    </div>
+  </form>
+</main>

@@ -1,54 +1,37 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Transfers } from '../../data-access/repositories/transfers';
-import { Ticket } from '../../data-access/models';
+import { MockAuth } from '../../core/auth/mock-auth';
 import { formatDateEsVe } from '../../shared/formatting/formatters';
+import { injectFocusAfterRender } from '../../shared/ui/focus-after-render';
 
 @Component({
   selector: 'app-ticket-invitations',
   imports: [RouterLink],
   templateUrl: './ticket-invitations.html',
+  styleUrl: './ticket-invitations.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketInvitations {
-  readonly ticket = input<Ticket>();
+  private readonly auth = inject(MockAuth);
+  private readonly userId = computed(() => this.auth.currentUser().id);
+  private readonly focus = injectFocusAfterRender();
   protected readonly transfers = inject(Transfers);
   protected readonly date = formatDateEsVe;
-  protected readonly pending = computed(() =>
-    this.transfers.recipients().find((u) => u.id === this.ticket()?.invitation?.recipientId),
-  );
-  protected readonly chosen = signal('');
-  protected readonly feedback = signal('');
-  protected readonly error = signal('');
-  protected readonly accepted = signal('');
-  protected invite(ticket: Ticket, recipient: string) {
-    this.run(() => {
-      this.transfers.invite(ticket.id, recipient);
-      this.chosen.set('');
-    }, 'Invitación creada.');
-  }
-  protected respond(id: string, invite: string, action: 'accept' | 'decline' | 'cancel') {
-    this.run(
-      () => {
-        this.transfers.respond(id, invite, action);
-        if (action === 'accept') this.accepted.set(id);
-      },
-      action === 'accept'
-        ? 'Entrada aceptada. Tu nuevo QR está listo.'
-        : action === 'cancel'
-          ? 'Invitación cancelada.'
-          : 'Invitación rechazada.',
-    );
-  }
-  private run(action: () => void, message: string) {
-    this.feedback.set('');
-    this.error.set('');
-    this.accepted.set('');
+  protected readonly result = linkedSignal({
+    source: this.userId,
+    computation: (): { accepted?: string; error?: string } | null => null,
+  });
+  protected respond(id: string, invite: string, action: 'accept' | 'decline') {
     try {
-      action();
-      this.feedback.set(message);
-    } catch (e) {
-      this.error.set(e instanceof Error ? e.message : 'No se pudo actualizar la invitación.');
+      this.transfers.respond(id, invite, action);
+      this.result.set({ accepted: action === 'accept' ? id : undefined });
+      this.focus(action === 'accept' ? '.result a' : '.result');
+    } catch (error) {
+      this.result.set({
+        error: error instanceof Error ? error.message : 'No se pudo actualizar la invitación.',
+      });
+      this.focus('[role=alert]');
     }
   }
 }

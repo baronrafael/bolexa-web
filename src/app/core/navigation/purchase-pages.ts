@@ -1,3 +1,5 @@
+import { Directive } from '@angular/core';
+
 // Use the same dynamic imports for intent and for actual router activation.
 export const purchasePages = {
   event: () =>
@@ -24,4 +26,17 @@ export function preparePage(page: Page) {
   requested.add(page);
   // Only warm the module cache. Navigation, guards and data loads still belong to the router.
   void purchasePages[page]().catch(() => requested.delete(page));
+}
+
+@Directive({
+  selector: 'a[appPrepareEvent]',
+  host: {
+    '(focus)': 'prepare()',
+    '(pointerenter)': 'prepare()',
+  },
+})
+export class PrepareEvent {
+  protected prepare() {
+    preparePage('event');
+  }
 }

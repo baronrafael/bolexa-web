@@ -1,19 +1,19 @@
 @let type = ticket();
 @let i = index();
-<fieldset class="tier panel">
+<fieldset class="tier">
   <legend class="sr-only">Entrada {{ i + 1 }}</legend>
-  <div class="flex justify-between items-center gap-2">
+  <div class="flex flex-wrap justify-between items-center gap-2">
     <h3 class="font-bold">Entrada {{ i + 1 }}</h3>
     @if (!type.id) {
-      <button type="button" class="text-link text-sm min-h-11" (click)="removed.emit()">
+      <button type="button" class="text-link text-sm min-h-11 min-w-11" (click)="removed.emit()">
         Quitar
       </button>
     } @else {
       <span class="text-muted text-sm">{{ type.quantitySold }} cupos ocupados</span>
     }
   </div>
-  <label class="form-control"
-    ><span class="label-text">Nombre</span>
+  <div class="form-control">
+    <label class="label-text" [for]="'tier-' + i">Nombre</label>
     <input
       class="input"
       [id]="'tier-' + i"
@@ -21,12 +21,18 @@
       [value]="type.name"
       placeholder="Ej. General o VIP"
       (input)="edited.emit({ name: name.value })"
-      [attr.aria-invalid]="submitted() && !type.name.trim()"
-  /></label>
-  <div class="grid grid-cols-2 gap-3">
-    <label class="form-control"
-      ><span class="label-text">Precio base ({{ type.currency }})</span>
+      [attr.aria-invalid]="!!errors()?.name"
+      [attr.aria-describedby]="errors()?.name ? 'tier-name-error-' + i : null"
+    />
+    @if (errors()?.name; as message) {
+      <small [id]="'tier-name-error-' + i">{{ message }}</small>
+    }
+  </div>
+  <div class="amounts">
+    <div class="form-control">
+      <label class="label-text" [for]="'tier-price-' + i">Precio base ({{ type.currency }})</label>
       <input
+        [id]="'tier-price-' + i"
         class="input"
         type="number"
         min="0"
@@ -35,29 +41,39 @@
         #price
         [value]="type.price"
         (input)="edited.emit({ price: price.valueAsNumber })"
-        [attr.aria-invalid]="submitted() && !priceValid(type.price)"
-    /></label>
-    <label class="form-control"
-      ><span class="label-text">Cupos totales</span>
+        [attr.aria-invalid]="!!errors()?.price"
+        [attr.aria-describedby]="errors()?.price ? 'tier-price-error-' + i : null"
+      />
+      @if (errors()?.price; as message) {
+        <small [id]="'tier-price-error-' + i">{{ message }}</small>
+      }
+    </div>
+    <div class="form-control">
+      <label class="label-text" [for]="'tier-quantityTotal-' + i">Cupos totales</label>
       <input
+        [id]="'tier-quantityTotal-' + i"
         class="input"
         type="number"
-        min="1"
+        [min]="type.quantitySold || 1"
         step="1"
         inputmode="numeric"
         #quantity
         [readOnly]="!!type.seatsPerRow && type.quantitySold > 0"
         [value]="type.quantityTotal"
         (input)="edited.emit({ quantityTotal: quantity.valueAsNumber })"
-        [attr.aria-invalid]="
-          submitted() &&
-          (!countValid(type.quantityTotal) ||
-            type.quantityTotal < 1 ||
-            type.quantityTotal < type.quantitySold)
-        "
-    /></label>
+        [attr.aria-invalid]="!!errors()?.quantityTotal"
+        [attr.aria-describedby]="errors()?.quantityTotal ? 'tier-quantityTotal-error-' + i : null"
+      />
+      @if (errors()?.quantityTotal; as message) {
+        <small [id]="'tier-quantityTotal-error-' + i">{{ message }}</small>
+      }
+    </div>
   </div>
-  <label class="flex items-center gap-3 min-h-11 font-semibold">
+  <p class="buyer numeric">
+    Precio con servicio <strong>{{ buyerPrice() ?? '—' }}</strong>
+  </p>
+  <label class="flex items-center justify-between gap-3 min-h-11 font-semibold">
+    Butacas numeradas
     <input
       type="checkbox"
       class="toggle toggle-primary"
@@ -65,15 +81,16 @@
       [checked]="type.seatsPerRow !== undefined"
       [disabled]="type.quantitySold > 0"
       (change)="edited.emit({ seatsPerRow: numbered.checked ? 6 : undefined })"
-    />Butacas numeradas
+    />
   </label>
   @if (type.quantitySold > 0) {
     <p class="text-sm text-muted">La distribución se conserva porque ya hay ventas.</p>
   }
   @if (type.seatsPerRow !== undefined) {
-    <label class="form-control"
-      ><span class="label-text">Butacas por fila</span>
+    <div class="form-control">
+      <label class="label-text" [for]="'tier-seatsPerRow-' + i">Butacas por fila</label>
       <input
+        [id]="'tier-seatsPerRow-' + i"
         class="input"
         type="number"
         min="1"
@@ -82,16 +99,18 @@
         #width
         [readOnly]="type.quantitySold > 0"
         [value]="type.seatsPerRow"
-        [attr.aria-invalid]="submitted() && !validWidth()"
+        [attr.aria-invalid]="!!errors()?.seatsPerRow"
+        [attr.aria-describedby]="errors()?.seatsPerRow ? 'tier-seatsPerRow-error-' + i : null"
         (input)="edited.emit({ seatsPerRow: width.valueAsNumber })"
       />
-    </label>
+      @if (errors()?.seatsPerRow; as message) {
+        <small [id]="'tier-seatsPerRow-error-' + i">{{ message }}</small>
+      }
+    </div>
     @if (validWidth()) {
       @if (countValid(type.quantityTotal) && type.quantityTotal > 0 && priceValid(type.price)) {
         <app-seat-grid [type]="type" [preview]="true" />
       }
-    } @else {
-      <small>Usa entre 1 y 24 butacas por fila.</small>
     }
   }
   <label class="form-control"

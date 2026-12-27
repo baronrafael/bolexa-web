@@ -29,7 +29,7 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
   }
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: 'Completa tu compra' })).toBeVisible();
-  await expect(page.locator('app-checkout-event-summary img')).toHaveAttribute(
+  await expect(page.locator('app-checkout-page app-event-summary img')).toHaveAttribute(
     'src',
     '/event-cover.svg',
   );
@@ -75,7 +75,7 @@ test('organizer can edit inventory from the sales panel and keep the section whe
   const capacity = page.getByRole('spinbutton', { name: 'Cantidad total' });
   await capacity.fill('2');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.getByRole('alert')).toContainText('Ya se vendieron 84 entradas');
+  await expect(page.getByRole('alert')).toContainText('Hay 84 cupos ocupados');
   await expect(capacity).toHaveAttribute('aria-invalid', 'true');
   await page.getByRole('button', { name: 'Cancelar edición' }).click();
   await expect(edit).toBeFocused();

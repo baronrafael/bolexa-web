@@ -3,8 +3,7 @@ import { priceWithService } from '../../data-access/pricing/checkout-pricing';
 import { availableQuantity } from '../../data-access/event-availability';
 import { appLabels } from '../../core/content/app-labels';
 import { EventDetail, TicketType } from '../../data-access/models';
-import { normalizeSearch } from './normalize-search';
-import { formatDateEsVe } from '../formatting/formatters';
+import { formatDateEsVe, formatTicketPrice, normalizeSearch } from '../formatting/formatters';
 import type { SearchSuggestion } from '../ui/search-input/search-input';
 
 export function eventSuggestions(matches: Signal<EventDetail[]>, query: Signal<string>) {
@@ -20,6 +19,7 @@ export function eventSuggestions(matches: Signal<EventDetail[]>, query: Signal<s
     }
     return [...titles, ...other].slice(0, 4).map(({ event, venue }) => ({
       key: event.slug,
+      cover: event.coverImageUrl,
       label: event.title,
       description:
         formatDateEsVe(event.startsAt, { day: 'numeric', month: 'short' }) +
@@ -81,4 +81,20 @@ export function lowestAvailable(types: readonly TicketType[]) {
     if (availableQuantity(type) > 0 && (!lowest || type.price < lowest.price)) lowest = type;
   }
   return lowest;
+}
+
+export function eventOffer(types: readonly TicketType[]) {
+  const available = types.reduce((sum, type) => sum + availableQuantity(type), 0);
+  const lowest = lowestAvailable(types);
+  const unavailable = !types.length
+    ? 'Venta no disponible'
+    : types.some((t) => t.status === 'paused' && t.quantitySold < t.quantityTotal)
+      ? 'Venta pausada'
+      : appLabels.shared.eventCard.soldOut;
+  return {
+    price: lowest ? formatTicketPrice(lowest) : null,
+    availability: available
+      ? available + ' ' + (available === 1 ? 'disponible' : appLabels.shared.eventCard.available)
+      : unavailable,
+  };
 }

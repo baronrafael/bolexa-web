@@ -1,0 +1,16 @@
+button {
+  font-size: 1rem;
+}
+@container viewport (width < 64rem) {
+  button {
+    justify-content: space-between;
+    padding-inline: 1.25rem;
+  }
+}
+@container viewport (width < 24rem) {
+  button {
+    font-size: 0.875rem;
+    justify-content: center;
+    padding-inline: 0.625rem;
+  }
+}

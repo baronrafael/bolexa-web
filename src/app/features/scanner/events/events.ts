@@ -1,17 +1,34 @@
-import { normalizeSearch } from '../../../shared/search/normalize-search';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
-import { formatDateEsVe } from '../../../shared/formatting/formatters';
+import { normalizeSearch } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { SearchInput } from '../../../shared/ui/search-input/search-input';
 
+import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
+import { AdmissionProgress } from '../admission-progress/admission-progress';
 @Component({
   selector: 'app-events',
-  imports: [EmptyState, ErrorState, LoadingState, SearchInput, RouterLink],
+  imports: [
+    EventSummary,
+    AdmissionProgress,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    SearchInput,
+    RouterLink,
+  ],
   templateUrl: './events.html',
   styleUrl: './events.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,23 +54,9 @@ export class Events {
   });
 
   constructor() {
-    void this.loadEvents();
-  }
-
-  protected checkedInPercentage(event: ScannerEventSummary): number {
-    return event.totalTickets > 0
-      ? Math.round((event.checkedInTickets / event.totalTickets) * 100)
-      : 0;
-  }
-
-  protected pendingTickets(event: ScannerEventSummary): number {
-    return Math.max(event.totalTickets - event.checkedInTickets, 0);
-  }
-
-  protected formatDate(value: string): string {
-    return formatDateEsVe(value, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
+    effect(() => {
+      this.scannerRepository.changes();
+      untracked(() => void this.loadEvents(this.loading() || !!this.errorMessage()));
     });
   }
 
@@ -61,8 +64,8 @@ export class Events {
     void this.loadEvents();
   }
 
-  private async loadEvents(): Promise<void> {
-    const requestId = this.pageState.start();
+  private async loadEvents(showLoading = true): Promise<void> {
+    const requestId = this.pageState.start(showLoading);
 
     try {
       const events = await this.scannerRepository.listEvents();
@@ -82,7 +85,7 @@ export class Events {
         this.pageState.setError(requestId, this.labels.scannerEvents.errorDescription);
       }
     } finally {
-      this.pageState.finish(requestId);
+      this.pageState.finish(requestId, showLoading);
     }
   }
 }

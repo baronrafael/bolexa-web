@@ -11,3 +11,11 @@
 app-state-icon {
   font-size: 0.92rem;
 }
+
+:host(.plain) .status-label {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 580;
+}

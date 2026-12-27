@@ -16,6 +16,7 @@
     #field
     class="min-h-11 text-white"
     type="search"
+    enterkeyhint="search"
     [id]="id()"
     [attr.role]="suggestions() ? 'combobox' : null"
     [attr.autocomplete]="suggestions() ? 'off' : null"
@@ -32,8 +33,24 @@
   />
 
   @if (value()) {
-    <button class="btn btn-ghost btn-xs min-h-11" type="button" (click)="clear(); field.focus()">
-      {{ labels.clear }}
+    <button
+      class="clear"
+      type="button"
+      [attr.aria-label]="labels.clear"
+      (click)="clear(); field.focus()"
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
     </button>
   }
 </div>
@@ -47,8 +64,21 @@
         (mousedown)="$event.preventDefault()"
         (click)="choose(item.key)"
       >
-        <strong>{{ item.label }}</strong>
-        <span>{{ item.description }}</span>
+        @if (item.cover; as url) {
+          <img
+            [appEventCover]="url"
+            coverSize="thumbnail"
+            sizes="48px"
+            width="48"
+            height="48"
+            alt=""
+            decoding="async"
+          />
+        }
+        <div>
+          <strong>{{ item.label }}</strong
+          ><span>{{ item.description }}</span>
+        </div>
       </li>
     }
   </ul>

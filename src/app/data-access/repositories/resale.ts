@@ -2,8 +2,27 @@ import { inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { formatMoneyEsVe } from '../../shared/formatting/formatters';
 import { MockDatabase } from '../mock/mock-database';
-import { MockDatabaseState, Ticket, User } from '../models';
+import type { Event, MockDatabaseState, Ticket, User } from '../models';
 import { assignHolder, renewCode, ticketState } from '../ticket-state';
+
+function summary(state: MockDatabaseState, event: Event) {
+  const venue = state.venues.find((v) => v.id === event.venueId);
+  if (!venue) return;
+  const { id, title, slug, startsAt, coverImageUrl } = event;
+  return {
+    event: { id, title, slug, startsAt, coverImageUrl },
+    venue: { name: venue.name, city: venue.city },
+  };
+}
+
+function describe(state: MockDatabaseState, ticket: Ticket, event: Event) {
+  const detail = summary(state, event);
+  const type = state.ticketTypes.find(
+    (t) => t.id === ticket.ticketTypeId && t.eventId === ticket.eventId,
+  );
+  if (!detail || !type) return;
+  return { ...detail, type: type.name, seat: ticket.seat };
+}
 
 function quote(state: MockDatabaseState, ticket: Ticket, now: number) {
   const event = state.events.find((e) => e.id === ticket.eventId);
@@ -22,15 +41,11 @@ function quote(state: MockDatabaseState, ticket: Ticket, now: number) {
   const item = state.orderItems.find(
     (i) => i.orderId === order?.id && i.ticketTypeId === ticket.ticketTypeId,
   );
-  const type = state.ticketTypes.find(
-    (t) => t.id === ticket.ticketTypeId && t.eventId === event.id,
-  );
-  const venue = state.venues.find((v) => v.id === event.venueId);
+  const detail = describe(state, ticket, event);
   if (
     !order ||
     !item ||
-    !type ||
-    !venue ||
+    !detail ||
     !Number.isFinite(item.unitPrice) ||
     item.unitPrice <= 0 ||
     item.currency !== order.currency ||
@@ -46,22 +61,37 @@ function quote(state: MockDatabaseState, ticket: Ticket, now: number) {
   )
     return;
   return {
-    title: event.title,
-    startsAt: event.startsAt,
-    cover: event.coverImageUrl,
-    place: venue.name + ' · ' + venue.city,
-    type: type.name,
-    seat: ticket.seat,
+    ...detail,
     price: item.unitPrice,
     currency: item.currency,
   };
 }
+
+// A closed listing must remain reachable by its owner until they withdraw it.
+function ownerDetails(state: MockDatabaseState, ticket: Ticket, now: number) {
+  const details = quote(state, ticket, now);
+  if (details) return { ...details, closed: false };
+  const listing = ticket.listing;
+  if (!listing || listing.sellerId !== ticket.userId) return;
+  const event = state.events.find((e) => e.id === ticket.eventId);
+  const previous = event && describe(state, ticket, event);
+  if (!previous) return;
+  return { ...previous, price: listing.price, currency: listing.currency, closed: true };
+}
+
+export type ResaleDetails = NonNullable<ReturnType<typeof quote>>;
 
 @Injectable({ providedIn: 'root' })
 export class ResaleRepository {
   private readonly db = inject(MockDatabase);
   private readonly auth = inject(MockAuth);
   readonly persisted = this.db.lastSavePersisted;
+
+  event(eventId: string) {
+    const state = this.db.state();
+    const event = state.events.find((e) => e.id === eventId && e.status === 'published');
+    return event && summary(state, event);
+  }
 
   offers(eventId: string | null, now: number) {
     const state = this.db.state();
@@ -80,7 +110,47 @@ export class ResaleRepository {
           },
         ];
       })
-      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+      .sort((a, b) => Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt));
+  }
+
+  inventory(eventId: string | null, now: number) {
+    const state = this.db.state();
+    const actor = this.auth.currentUser();
+    if (actor.role !== 'consumer') return [];
+    return state.tickets
+      .flatMap((ticket) => {
+        if (ticket.userId !== actor.id || (eventId && ticket.eventId !== eventId)) return [];
+        const detail = ownerDetails(state, ticket, now);
+        if (!detail) return [];
+        return [{ ...detail, id: ticket.id, listed: !!ticket.listing }];
+      })
+      .sort((a, b) => Date.parse(a.event.startsAt) - Date.parse(b.event.startsAt));
+  }
+
+  receipt(listingId: string, now: number) {
+    const state = this.db.state();
+    const actor = this.auth.currentUser();
+    if (!listingId || actor.role !== 'consumer') return;
+    const change = state.ownershipChanges?.find(
+      (entry) =>
+        entry.source.kind === 'resale' &&
+        entry.source.listingId === listingId &&
+        (entry.from === actor.id || entry.to === actor.id),
+    );
+    if (change?.source.kind !== 'resale') return;
+    const ticket = state.tickets.find((entry) => entry.id === change.ticketId);
+    if (!ticket) return;
+    const event = state.events.find((e) => e.id === ticket.eventId);
+    const detail = event && describe(state, ticket, event);
+    if (!detail) return;
+    return {
+      details: { ...detail, price: change.source.amount, currency: change.source.currency },
+      ticketId: ticket.id,
+      buyer: change.to === actor.id,
+      at: change.at,
+      state:
+        ticket.userId === actor.id ? ticketState(ticket, event, now) : ('transferred' as const),
+    };
   }
 
   forOwner(id: string, now: number) {
@@ -89,7 +159,7 @@ export class ResaleRepository {
     const ticket = state.tickets.find((t) => t.id === id && t.userId === actor.id);
     if (!ticket || actor.role !== 'consumer') return;
     // An owner can withdraw even after sales close or the event changes.
-    return { listingId: ticket.listing?.id, details: quote(state, ticket, now) };
+    return { listingId: ticket.listing?.id, details: ownerDetails(state, ticket, now) };
   }
 
   publish(ticketId: string) {
@@ -139,11 +209,13 @@ export class ResaleRepository {
         // Reassign the existing admission without adding inventory or organizer revenue.
         assignHolder(state, ticket, buyer, {
           kind: 'resale',
+          listingId,
           amount: details.price,
           currency: details.currency,
         });
         delete ticket.listing;
         const receipt = {
+          resale: true,
           id: listingId,
           eventId: ticket.eventId,
           createdAt: ticket.updatedAt,

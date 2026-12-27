@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { eventSales } from '../event-sales';
 import { validPrice } from '../../../data-access/event-rules';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { organizerLabels } from '../../../core/content/organizer-labels';
@@ -32,7 +33,6 @@ import {
 } from '../../../shared/ui/action-feedback/action-feedback';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
-import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 interface FeedbackMessage {
   message: string;
@@ -51,13 +51,13 @@ interface TicketTypeFormState {
 
 @Component({
   selector: 'app-ticket-types',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   imports: [
     EmptyState,
     ErrorState,
     ActionFeedback,
     LoadingState,
     NumberField,
-    OrganizerEventSubnav,
     RouterLink,
     SelectField,
     StatusBadge,
@@ -111,6 +111,39 @@ export class TicketTypes {
       ? (this.ticketTypes().find((ticketType) => ticketType.id === editingId) ?? null)
       : null;
   });
+  protected readonly inventory = computed(() => {
+    const detail = this.eventDetail();
+    return detail ? eventSales(detail) : null;
+  });
+  protected readonly fixedSeats = computed(() => {
+    const type = this.editingTicketType();
+    return Boolean(type?.seatsPerRow && type.quantitySold);
+  });
+  protected readonly spaceLeft = computed(() => {
+    const capacity = this.eventDetail()?.venue.capacity;
+    if (capacity == null) return null;
+    return (
+      capacity - (this.inventory()?.capacity ?? 0) + (this.editingTicketType()?.quantityTotal ?? 0)
+    );
+  });
+  private readonly initial = signal(this.form());
+  protected readonly dirty = computed(() => {
+    const before = this.initial(),
+      now = this.form();
+    return (Object.keys(before) as (keyof TicketTypeFormState)[]).some(
+      (key) => before[key] !== now[key],
+    );
+  });
+  canLeave() {
+    return (
+      !this.saving() &&
+      (!this.dirty() ||
+        window.confirm('Hay cambios sin guardar en esta entrada. ¿Descartarlos y continuar?'))
+    );
+  }
+  protected beforeUnload(event: BeforeUnloadEvent) {
+    if (this.dirty() || this.saving()) event.preventDefault();
+  }
   protected readonly minimumQuantity = computed(() =>
     Math.max(1, this.editingTicketType()?.quantitySold ?? 0),
   );
@@ -125,7 +158,8 @@ export class TicketTypes {
       form.name.trim() &&
       validPrice(form.price) &&
       Number.isSafeInteger(form.quantityTotal) &&
-      form.quantityTotal >= this.minimumQuantity(),
+      form.quantityTotal >= this.minimumQuantity() &&
+      (this.spaceLeft() === null || form.quantityTotal <= this.spaceLeft()!),
     );
   });
 
@@ -165,7 +199,11 @@ export class TicketTypes {
       return !validPrice(form.price);
     }
 
-    return !Number.isSafeInteger(form.quantityTotal) || form.quantityTotal < this.minimumQuantity();
+    return (
+      !Number.isSafeInteger(form.quantityTotal) ||
+      form.quantityTotal < this.minimumQuantity() ||
+      form.quantityTotal > (this.spaceLeft() ?? Infinity)
+    );
   }
 
   protected retry() {
@@ -184,6 +222,11 @@ export class TicketTypes {
     );
   }
   protected edit(ticketType: TicketType, trigger: HTMLButtonElement): void {
+    if (ticketType.id === this.editingTicketTypeId()) {
+      this.focusForm();
+      return;
+    }
+    if (!this.canLeave()) return;
     this.previousTrigger = trigger;
     this.focusForm();
     this.editingTicketTypeId.set(ticketType.id);
@@ -197,6 +240,7 @@ export class TicketTypes {
       quantityTotal: ticketType.quantityTotal,
       status: ticketType.status,
     });
+    this.initial.set(this.form());
   }
 
   protected cancelEdit(restoreFocus = false): void {
@@ -208,12 +252,14 @@ export class TicketTypes {
     this.editingTicketTypeId.set(null);
     this.submitted.set(false);
     this.form.set(this.emptyForm());
+    this.initial.set(this.form());
   }
 
   protected available(ticketType: TicketType): number {
     return Math.max(ticketType.quantityTotal - ticketType.quantitySold, 0);
   }
 
+  protected readonly buyerCost = formatTicketPrice;
   protected revenue(ticketType: TicketType): string {
     return this.formatMoney(ticketType.paidRevenue ?? 0, ticketType.currency);
   }

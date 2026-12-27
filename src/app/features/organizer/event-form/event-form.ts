@@ -1,10 +1,13 @@
 import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { mappedTiers } from '../../../shared/ui/zone-map/zone-map';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { EventPreview } from './event-preview/event-preview';
 import { TicketTierEditor } from './ticket-tier-editor/ticket-tier-editor';
 import { TierPrices } from './tier-prices/tier-prices';
 import { ZoneEditor } from './zone-editor/zone-editor';
 import {
+  afterRenderEffect,
+  viewChildren,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -23,11 +26,15 @@ import {
   OrganizerRepository,
   SaveOrganizerEventInput,
 } from '../../../data-access/repositories/organizer-repository';
-import { eventErrors, TicketDraft, validCover } from '../../../data-access/event-rules';
+import {
+  eventErrors,
+  ticketFieldErrors,
+  TicketDraft,
+  validCover,
+} from '../../../data-access/event-rules';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
-import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 function localTime(iso: string) {
   const millis = Date.parse(iso);
@@ -61,6 +68,7 @@ function values(event?: Event) {
 @Component({
   selector: 'app-event-form',
   imports: [
+    StatusBadge,
     EventPreview,
     TicketTierEditor,
     TierPrices,
@@ -68,7 +76,6 @@ function values(event?: Event) {
     EmptyState,
     LoadingState,
     ErrorState,
-    OrganizerEventSubnav,
     RouterLink,
   ],
   templateUrl: './event-form.html',
@@ -114,6 +121,19 @@ export class EventForm {
     const url = this.form().coverImageUrl.trim();
     return url && validCover(url) && url !== this.failedImage() ? url : '';
   });
+  protected readonly capacityUsed = computed(() =>
+    this.types().reduce(
+      (sum, type) =>
+        sum +
+        (Number.isSafeInteger(type.quantityTotal) && type.quantityTotal > 0
+          ? type.quantityTotal
+          : 0),
+      0,
+    ),
+  );
+  protected readonly excess = computed(() =>
+    Math.max(0, this.capacityUsed() - (this.venue()?.capacity ?? Infinity)),
+  );
   protected readonly date = computed(() => {
     const start = isoTime(this.form().startsAt);
     return start ? formatDateEsVe(start) : 'Fecha por definir';
@@ -125,8 +145,18 @@ export class EventForm {
     endsAt: this.form().endsAt ? isoTime(this.form().endsAt) : undefined,
     status: this.target(),
   }));
+  protected readonly tierErrors = computed(() => ticketFieldErrors(this.types()));
+  protected readonly hasTierErrors = computed(() =>
+    this.tierErrors().some((errors) => Object.keys(errors).length > 0),
+  );
   protected readonly errors = computed(() =>
-    eventErrors(this.input(), this.types(), this.venue()?.capacity, this.published()),
+    eventErrors(
+      this.input(),
+      this.types(),
+      this.venue()?.capacity,
+      this.published(),
+      this.tierErrors(),
+    ),
   );
   protected readonly hasErrors = computed(() => Object.values(this.errors()).some(Boolean));
   private readonly baseline = signal('');
@@ -136,7 +166,29 @@ export class EventForm {
   protected readonly dirty = computed(
     () => !!this.baseline() && !this.saved() && this.snapshot() !== this.baseline(),
   );
+  protected readonly activeSection = signal('basics');
+  private readonly chapters = viewChildren<ElementRef<HTMLElement>>('chapter');
   constructor() {
+    afterRenderEffect((onCleanup) => {
+      const elements = this.chapters().map((c) => c.nativeElement);
+      if (!elements.length || typeof IntersectionObserver === 'undefined') return;
+      const observer = new IntersectionObserver(
+        () => {
+          const blocks = elements.map((el) => el.getBoundingClientRect());
+          const marker = Math.max(innerHeight * 0.32, 85);
+          const active = blocks.reduce(
+            (current, block, i) => (block.top <= marker ? i : current),
+            0,
+          );
+          const last = blocks[blocks.length - 1];
+          const index = last.top > 0 && last.bottom <= innerHeight + 1 ? blocks.length - 1 : active;
+          this.activeSection.set(this.sections[index].id);
+        },
+        { threshold: [0, 0.25, 0.5, 0.75, 1] },
+      );
+      for (const chapter of elements) observer.observe(chapter);
+      onCleanup(() => observer.disconnect());
+    });
     effect(() => {
       const org = this.auth.currentOrganizerId(),
         id = this.eventId();
@@ -160,6 +212,8 @@ export class EventForm {
     this.failure.set('');
     this.submitted.set(false);
     this.saved.set(null);
+    this.activeSection.set('basics');
+    this.failedImage.set('');
     try {
       const [venues, detail] = await Promise.all([
         this.repo.listVenues(),
@@ -226,6 +280,7 @@ export class EventForm {
     this.focusAfterRender('#zone-position-' + next);
   }
   protected addTier() {
+    this.failure.set('');
     this.types.update((types) => [
       ...types,
       { ...newTier(this.currency()), name: types.length ? '' : 'General' },
@@ -233,7 +288,12 @@ export class EventForm {
     this.focusAfterRender('#tier-' + (this.types().length - 1));
   }
   protected removeTier(index: number) {
-    if (!this.types()[index]?.id) this.types.update((types) => types.filter((_, i) => i !== index));
+    if (this.types()[index]?.id) return;
+    this.failure.set('');
+    this.types.update((types) => types.filter((_, i) => i !== index));
+    this.focusAfterRender(
+      this.types().length ? '#tier-' + Math.min(index, this.types().length - 1) : '#add-tier',
+    );
   }
   protected readonly sections = [
     { id: 'basics', label: 'Datos' },
@@ -242,6 +302,7 @@ export class EventForm {
     { id: 'preview', label: 'Vista previa' },
   ];
   protected jump(id: string) {
+    this.activeSection.set(id);
     const target = this.host.nativeElement.querySelector<HTMLElement>('#' + id);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView?.({ block: 'start' });

@@ -23,13 +23,14 @@ Al retomar la decisión, comparar reventa deshabilitada, precio fijo y precio el
 
 ## Probar una venta
 
-1. Con Andrea, abre **Mis entradas** y elige una entrada General del Caracas Music Fest. Pulsa **Revender entrada**. El precio de prueba es USD 35,00, sin los cargos de la compra original.
+1. Con Andrea, abre **Mis entradas** y elige una entrada General del Caracas Music Fest. Pulsa **Revender entrada**. También puedes ir a **Ver reventa → Vender** y elegir una entrada del evento. Si tienes dos entradas generales, comprueba el número antes de publicar. El precio de prueba es USD 35,00, sin los cargos de la compra original.
 2. Pulsa **Publicar entrada**. La entrada sigue a nombre de Andrea y queda en reventa. Su QR anterior deja de funcionar. No se puede invitar a otra persona ni registrar el ingreso.
-3. Cambia al perfil de Lucía. Abre **Mis entradas → Ver reventa** o sigue el enlace de reventa en la ficha del evento. Revisa la oferta. El anuncio muestra la fecha, el lugar, la zona, la butaca si corresponde y el precio. No publica el QR ni los datos de contacto.
+3. Cambia al perfil de Lucía. Abre **Mis entradas → Ver reventa** o sigue el enlace de reventa en la ficha del evento. En **Comprar**, pulsa **Revisar oferta**. Las publicaciones propias solo se gestionan desde **Vender**. El anuncio muestra la fecha, el lugar, la zona, la butaca si corresponde y el precio. No publica el QR ni los datos de contacto.
 4. Prueba **Simular pago rechazado**. Andrea conserva la entrada y la publicación sigue abierta. Con **Simular compra**, la entrada pasa a Lucía con un QR nuevo. Cada perfil recibe un aviso. La orden inicial permanece en la cuenta original. El aforo y los ingresos del organizador no cambian.
-5. Vuelve al enlace de la oferta. Ya no admite compras. En control de acceso, el código anterior no sirve. El de Lucía permite un solo ingreso.
+5. Recarga el recibo y abre **Notificaciones → Ver recibo** desde cada perfil. Comprueba el mismo importe y la misma fecha. La vista del vendedor incluye el historial de titularidad. La del comprador permite abrir la entrada mientras siga en su cuenta. Las operaciones de versiones anteriores sin identificador de publicación conservan su aviso original.
+6. Vuelve al enlace de la oferta. Ya no admite compras. En control de acceso, el código anterior no sirve. El de Lucía permite un solo ingreso.
 
-Para probar la retirada, publica otra entrada y abre **Gestionar reventa → Retirar publicación**. El titular obtiene un QR nuevo. Cada publicación tiene un identificador distinto. Una oferta anterior no permite comprar una entrada publicada de nuevo.
+Para probar la retirada, publica otra entrada y abre **Gestionar reventa → Retirar publicación**. El titular obtiene un QR nuevo. Al comenzar el evento, la publicación desaparece de **Comprar** y queda marcada como cerrada en **Vender** hasta que el vendedor la retire. El ingreso sigue sujeto al estado de la entrada y al horario del evento. Cada publicación tiene un identificador distinto. Una oferta anterior no permite comprar una entrada publicada de nuevo.
 
 ## Probar el centro de seguridad
 

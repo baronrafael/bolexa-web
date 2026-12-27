@@ -1,0 +1,74 @@
+@use '../components/totals';
+.tools,
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+.tools {
+  margin-top: 1rem;
+}
+.scope {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  margin-top: 0.45rem;
+}
+.dates {
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  padding-inline: 0.75rem;
+  min-height: var(--target);
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+}
+svg {
+  flex: none;
+}
+.dates[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+#dates {
+  padding: 0.8rem 0;
+}
+.date-range {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  max-width: 34rem;
+}
+label,
+input {
+  min-width: 0;
+  width: 100%;
+}
+input {
+  display: block;
+  font-size: 0.92rem;
+}
+.charts {
+  display: grid;
+  gap: 1rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+app-bar-chart {
+  display: block;
+  min-width: 0;
+  padding: 0.75rem 0 1.6rem;
+  border-bottom: 1px solid var(--color-line);
+}
+@container viewport (width >= 48rem) {
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container viewport (width < 23rem) {
+  .dates {
+    padding-inline: 0.45rem;
+  }
+  .dates svg:last-child {
+    display: none;
+  }
+}

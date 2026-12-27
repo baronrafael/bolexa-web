@@ -8,8 +8,12 @@ import { Order } from '../../../data-access/models';
 import { Confirmation } from './confirmation';
 
 describe('Order confirmation', () => {
-  async function open(changes: Partial<Order> = {}) {
+  async function open(
+    changes: Partial<Order> = {},
+    prepare?: (state: ReturnType<typeof createInitialMockDatabase>) => void,
+  ) {
     const state = createInitialMockDatabase();
+    prepare?.(state);
     const order = { ...state.orders[0], ...changes };
     const event = state.events.find((e) => e.id === order.eventId)!;
     const confirmation = {
@@ -45,6 +49,39 @@ describe('Order confirmation', () => {
     expect(page.textContent).toContain('75,60');
     expect(page.textContent).not.toContain(createInitialMockDatabase().tickets[0].qrCode);
   });
+  it('links a used ticket to its details without promising another QR', async () => {
+    const page = await open({ id: 'order-1002' });
+    const link = page.querySelector('a[href="/my-tickets/ticket-1003"]');
+    expect(link?.textContent).toContain('Usada');
+    expect(link?.textContent).toContain('Ver detalle');
+    expect(page.textContent).not.toContain('QR');
+    expect(page.textContent).not.toContain('entradas están listas');
+  });
+  it('withholds access to a transferred ticket and preserves the other pass', async () => {
+    const page = await open({}, (db) => {
+      db.tickets[0].userId = 'user-lucia';
+    });
+    expect(page.textContent).toContain('Entrada transferida');
+    expect(page.textContent).not.toContain('Tus entradas están listas');
+    expect(page.querySelector('a[href$="ticket-1001"]')).toBeNull();
+    expect(page.querySelector('a[href$="ticket-1002"]')?.textContent).toContain('2 de 2');
+  });
+  it('does not announce an incomplete order as fully issued', async () => {
+    const page = await open({}, (db) => {
+      db.tickets.splice(1, 1);
+    });
+    expect(page.querySelector('h1')?.textContent).toContain('Detalle de la compra');
+    expect(page.querySelectorAll('a[href^="/my-tickets/"]')).toHaveLength(1);
+  });
+  it.each(['failed', 'cancelled', 'pending', 'expired', 'refunded'] as const)(
+    'keeps the receipt and hides ticket actions for %s',
+    async (status) => {
+      const page = await open({ status });
+      expect(page.querySelector('a[href^="/my-tickets/"]')).toBeNull();
+      expect(page.querySelector('app-order-summary')?.textContent).toContain('75,60');
+      expect(page.querySelector('a[href^="/security/new"]')).toBeTruthy();
+    },
+  );
   it('uses the saved order totals without advertising today’s fee on an older order', async () => {
     const page = await open({ subtotal: 65, fees: 3.25, total: 68.25 });
     const summary = page.querySelector('app-order-summary')!.textContent;

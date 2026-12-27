@@ -1,5 +1,7 @@
+import type { TicketTypes } from './features/organizer/ticket-types/ticket-types';
 import type { EventForm } from './features/organizer/event-form/event-form';
-import type { Profile } from './features/consumer/profile/profile';
+import { securityRoutes } from './features/consumer/security/routes';
+import { profileRoutes } from './features/consumer/profile/profile.routes';
 import { Routes } from '@angular/router';
 import { demoRoleGuard } from './core/auth/demo-role-guard';
 import { purchasePages } from './core/navigation/purchase-pages';
@@ -46,8 +48,7 @@ export const routes: Routes = [
         path: 'security',
         canMatch: [demoRoleGuard],
         data: { requiredRole: 'consumer' },
-        loadChildren: () =>
-          import('./features/consumer/security/routes').then((m) => m.securityRoutes),
+        children: securityRoutes,
       },
       {
         path: 'notifications',
@@ -88,12 +89,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/consumer/ticket-detail/ticket-detail').then((m) => m.TicketDetail),
       },
-      {
-        path: 'profile',
-        canDeactivate: [(profile: Profile) => profile.canLeave()],
-        title: 'Perfil | Bolexa',
-        loadComponent: () => import('./features/consumer/profile/profile').then((m) => m.Profile),
-      },
+      ...profileRoutes,
       {
         path: 'sell',
         title: 'Vende tu evento | Bolexa',
@@ -150,6 +146,7 @@ export const routes: Routes = [
       },
       {
         path: 'events/:eventId/ticket-types',
+        canDeactivate: [(inventory: TicketTypes) => inventory.canLeave()],
         title: 'Tipos de entrada | Bolexa',
         loadComponent: () =>
           import('./features/organizer/ticket-types/ticket-types').then((m) => m.TicketTypes),

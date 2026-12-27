@@ -1,0 +1,30 @@
+@for (purchase of purchases(); track purchase.order.id) {
+  @let order = purchase.order;
+  <a class="purchase" [routerLink]="['/checkout', order.eventId, 'confirmation', order.id]">
+    <div class="line">
+      <h2>{{ purchase.title ?? labels.myTickets.eventFallback }}</h2>
+      <strong class="numeric">{{ money(order.total, order.currency) }}</strong>
+    </div>
+    <p><span class="sr-only">Fecha de compra </span>{{ date(order.createdAt) }}</p>
+    <p>
+      {{ purchase.count }} {{ purchase.count === 1 ? 'entrada' : 'entradas' }}
+      @if (order.paymentMethod; as method) {
+        <span class="method">· {{ labels.checkout.paymentMethods[method] }}</span>
+      }
+    </p>
+    <div class="line">
+      <app-status-badge class="plain" [status]="order.status" />
+      <span class="details"
+        >Ver orden<span class="sr-only"> {{ order.id }}</span></span
+      >
+    </div>
+  </a>
+} @empty {
+  <app-empty-state
+    class="account"
+    title="Todavía no tienes compras"
+    description="Aquí verás tus órdenes, incluidas las que estén en revisión."
+    actionLink="/events"
+    actionLabel="Explorar eventos"
+  />
+}

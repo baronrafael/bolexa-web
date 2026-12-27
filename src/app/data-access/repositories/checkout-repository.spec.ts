@@ -17,6 +17,21 @@ describe('CheckoutRepository', () => {
     database.reset();
   });
 
+  it('only copies the receipt and its related records, without exposing shared references', async () => {
+    const snapshot = vi.spyOn(database, 'snapshot');
+    const receipt = await repository.getConfirmation('order-1001');
+    expect(snapshot).not.toHaveBeenCalled();
+    expect(receipt?.tickets).toHaveLength(2);
+    expect(receipt?.orderItems).toHaveLength(1);
+    receipt!.order.total = 0;
+    receipt!.tickets.pop();
+    receipt!.eventDetail!.event.title = 'changed';
+    expect(database.state().orders[0].total).toBe(75.6);
+    expect(database.state().tickets).toHaveLength(3);
+    expect(database.state().events.find((e) => e.id === receipt!.order.eventId)?.title).not.toBe(
+      'changed',
+    );
+  });
   it('issues tickets and updates sold count when an order is approved', async () => {
     const order = await repository.createOrder({
       eventId: 'event-caracas-music-fest',

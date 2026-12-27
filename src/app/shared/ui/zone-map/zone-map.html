@@ -2,13 +2,11 @@
   <h2 id="zone-title" class="section-title">
     {{ preview() ? 'Vista del comprador' : 'Elige tu zona' }}
   </h2>
-  <p class="mt-1 text-sm text-muted">
+  <p class="help">
     {{
       preview()
         ? 'Los precios que verá el comprador incluyen el servicio.'
-        : numbered()
-          ? 'Toca una zona para elegir butacas o sumar una entrada sin numerar.'
-          : 'Toca una zona para añadir una entrada.'
+        : 'Plano orientativo · Servicio incluido'
     }}
   </p>
   <div class="floor numeric">
@@ -63,6 +61,5 @@
         }
       </div>
     }
-    <span class="text-xs text-muted">Plano orientativo · Servicio incluido</span>
   </div>
 </section>

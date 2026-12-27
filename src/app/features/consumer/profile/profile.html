@@ -1,110 +1,85 @@
-<main class="page max-w-5xl pt-7 pb-14 lg:pt-12">
-  <h1 class="page-title">{{ labels.profile.title }}</h1>
-  <div class="mt-7 grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10 items-start">
-    <aside class="panel overflow-hidden">
-      <div class="identity">
-        <span class="avatar-mark" aria-hidden="true">{{ initials() }}</span>
-        <div class="min-w-0">
-          <p class="text-xl font-bold leading-tight">{{ user().name }}</p>
-          <p class="mt-1 text-sm text-muted">{{ roleLabels[user().role] }} · Demo</p>
-        </div>
-      </div>
-      @if (user().role === 'consumer') {
-        <nav aria-label="Accesos del comprador">
-          <a routerLink="/my-tickets"
-            ><svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 5v3m0 3v2m0 3v3" /></svg
-            >Mis entradas<span aria-hidden="true">→</span></a
-          >
-          <a routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }"
-            ><svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h6" /></svg
-            >Compras<span aria-hidden="true">→</span></a
-          >
-          <a routerLink="/favorites"
-            ><svg aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M20.5 5.8a5.6 5.6 0 0 0-8.5.6 5.6 5.6 0 0 0-8.5-.6C-.7 10.3 4.5 16 12 21c7.5-5 12.7-10.7 8.5-15.2Z"
-              /></svg
-            >Favoritos<span aria-hidden="true">→</span></a
-          >
-          <a routerLink="/security"
-            ><svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="m12 2 8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8 12l3 3 5-6" />
-            </svg>
-            Centro de seguridad<span aria-hidden="true">→</span></a
-          >
-          <a routerLink="/sell"
-            ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg>Vende tu
-            evento<span aria-hidden="true">→</span></a
-          >
-        </nav>
-      }
-    </aside>
+<main class="page max-w-2xl pb-6 lg:pt-6">
+  <div class="heading">
+    <h1 class="page-title">{{ labels.profile.title }}</h1>
     @if (user().role === 'consumer') {
-      <form novalidate (submit)="$event.preventDefault(); save()" class="min-w-0">
-        <app-buyer-contact-fields
-          [contact]="draft()"
-          [errors]="submitted() ? errors() : null"
-          (edited)="patch($event)"
-        />
-        <section class="border-y border-line my-6 py-6">
-          <h2 class="section-title">{{ labels.profile.preferences }}</h2>
-          <label class="flex justify-between items-center gap-4 mt-5 cursor-pointer">
-            <span
-              ><span class="block font-semibold text-sm">{{ labels.profile.prefill }}</span>
-              <span class="block mt-1 text-sm text-muted">{{
-                labels.profile.prefillHint
-              }}</span></span
-            >
-            <input
-              type="checkbox"
-              class="toggle toggle-primary shrink-0"
-              role="switch"
-              name="prefill"
-              #prefill
-              [checked]="draft().prefillContact"
-              (change)="patch({ prefillContact: prefill.checked })"
-            />
-          </label>
-          <label class="form-control mt-5">
-            <span class="label-text">{{ labels.profile.method }}</span>
-            <select name="payment" #method class="select" (change)="setMethod(method.value)">
-              @for (option of methods; track option) {
-                <option [value]="option" [selected]="draft().paymentMethod === option">
-                  {{ labels.checkout.paymentMethods[option] }}
-                </option>
-              }
-            </select>
-          </label>
-        </section>
-        <p class="text-sm text-muted leading-5">{{ labels.profile.description }}</p>
-        <div class="actions">
-          <button type="submit" class="btn btn-primary" [disabled]="!dirty()">
-            {{ labels.profile.save }}
-          </button>
-          @if (dirty()) {
-            <button type="button" class="btn btn-ghost" (click)="discard()">
-              {{ labels.profile.cancel }}
-            </button>
-          }
-          <p
-            role="status"
-            class="text-sm"
-            [class.text-success]="notice() === labels.profile.saved"
-            [class.text-muted]="notice() !== labels.profile.saved"
-          >
-            {{ notice() }}
-          </p>
-        </div>
-      </form>
-    } @else {
-      <section class="min-w-0">
-        <h2 class="section-title">Datos de la cuenta demo</h2>
-        <p class="mt-4">{{ user().email }}</p>
-        <p class="mt-1 text-muted">{{ user().phone }}</p>
-        <a class="btn btn-primary mt-6" [routerLink]="area()">Volver a mi área →</a>
-      </section>
+      <a class="edit" routerLink="/profile/edit">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="m14 6 4 4M3 21l5-1 12-12a2.8 2.8 0 0 0-4-4z" />
+        </svg>
+        {{ labels.profile.edit }}
+      </a>
     }
   </div>
+  <div class="identity">
+    <span class="stub" aria-hidden="true">{{ initials() }}</span>
+    <div class="info">
+      <p class="name">{{ user().name }}</p>
+      @if (user().role !== 'consumer') {
+        <p>{{ labels.auth.roleLabels[user().role] }} · Demo</p>
+      }
+      <p>{{ user().email }}</p>
+      @if (user().phone) {
+        <p>{{ user().phone }}</p>
+      }
+    </div>
+  </div>
+
+  @if (user().role === 'consumer') {
+    @let status = notice();
+    @if (status && status === editorNotice) {
+      <app-change-notice [message]="status.text" [canUndo]="!!status.undo" (undo)="undo()" />
+    }
+    <nav aria-label="Accesos del comprador">
+      <a
+        appAccountLink="purchases"
+        routerLink="/my-tickets"
+        [queryParams]="{ vista: 'compras' }"
+        description="Órdenes y estado de los pagos"
+        >Mis compras</a
+      >
+      <a
+        appAccountLink="security"
+        routerLink="/security"
+        description="Denuncias e historial de titularidad"
+        >Centro de seguridad</a
+      >
+    </nav>
+    <section aria-labelledby="prefs">
+      <h2 class="section-title" id="prefs">{{ labels.profile.preferences }}</h2>
+      <label class="row">
+        <span>
+          <span id="prefill-label">{{ labels.profile.prefill }}</span>
+          <small id="prefill-help">{{ labels.profile.prefillHint }}</small>
+        </span>
+        <input
+          #prefill
+          type="checkbox"
+          role="switch"
+          name="prefill"
+          aria-labelledby="prefill-label"
+          aria-describedby="prefill-help"
+          [checked]="profile().prefillContact"
+          (change)="togglePrefill(prefill.checked)"
+        />
+      </label>
+      <app-change-notice
+        [message]="status === editorNotice ? undefined : status?.text"
+        [canUndo]="!!status?.undo"
+        (undo)="undo()"
+      />
+      <a class="row payment" routerLink="/profile/payment">
+        {{ labels.profile.method }}
+        <span class="text-link">{{ labels.checkout.paymentMethods[profile().paymentMethod] }}</span>
+      </a>
+    </section>
+    <a
+      appAccountLink="sell"
+      class="sell"
+      routerLink="/sell"
+      description="Publica y gestiona tus entradas"
+      >Vende tu evento</a
+    >
+  } @else {
+    <a class="btn btn-primary mt-6" [routerLink]="area()">Volver a mi área →</a>
+  }
 </main>

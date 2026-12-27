@@ -1,0 +1,109 @@
+<nav
+  aria-label="Secciones de reventa"
+  [appAccountTabs]="tabs()"
+  [current]="selling() ? 'vender' : 'comprar'"
+></nav>
+@if (eventId()) {
+  <a class="all" routerLink="/resale" [queryParams]="{ vista: selling() ? 'vender' : null }"
+    >Ver todos los eventos</a
+  >
+}
+@if (groups().length) {
+  @if (selling()) {
+    <p class="hint">
+      Elige una entrada para revisar el precio y las condiciones antes de publicarla.
+    </p>
+  }
+  @for (group of groups(); track group.id) {
+    <article class="panel overflow-hidden">
+      <app-event-summary class="ticket" [detail]="group.detail" />
+      @for (row of group.rows; track row.id) {
+        <a
+          class="entry"
+          [class.tear]="$first"
+          routerLink="/resale"
+          [queryParams]="
+            selling() ? { ticket: row.id, event: eventId() } : { offer: row.id, event: eventId() }
+          "
+        >
+          <div>
+            <p class="zone">
+              {{ row.type }}
+              @if (row.seat) {
+                <span> · Butaca {{ row.seat }}</span>
+              } @else if (group.rows.length > 1) {
+                <span> · {{ $index + 1 }} de {{ group.rows.length }}</span>
+              }
+            </p>
+            @if (row.closed) {
+              <app-status-badge class="plain" status="expired" label="Publicación cerrada" />
+            } @else if (row.listed) {
+              <app-status-badge class="plain" status="listed" />
+            }
+          </div>
+          @if (!row.closed) {
+            <strong class="numeric">{{ money(row.price, row.currency) }}</strong>
+          }
+          <span class="action">
+            @if (!selling()) {
+              Revisar oferta
+            } @else if (row.listed) {
+              Gestionar<span class="sr-only"> mi publicación</span>
+            } @else {
+              Revender<span class="sr-only"> entrada</span>
+            }
+            <span class="sr-only"> · {{ row.event.title }}</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </span>
+        </a>
+      }
+    </article>
+  }
+  <p class="hint">
+    @if (selling() && published()) {
+      Las publicaciones se cierran al empezar el evento. Para probar una compra, cambia de cuenta en
+      este navegador.
+    } @else {
+      Cada precio corresponde a una entrada, sin los cargos de la compra original.
+    }
+  </p>
+} @else {
+  @if (event(); as selected) {
+    <app-event-summary class="mt-3" [detail]="selected" />
+  }
+  @if (selling()) {
+    <app-empty-state
+      class="account"
+      title="Sin entradas para vender"
+      description="Puedes publicar entradas vigentes antes de que empiece el evento. Si hay una invitación pendiente, cancélala primero."
+      actionLink="/my-tickets"
+      actionLabel="Ver mis entradas"
+    />
+  } @else {
+    <app-empty-state
+      class="account"
+      [title]="eventId() ? 'Aún no hay ofertas para este evento' : 'Aún no hay ofertas'"
+      [description]="
+        published()
+          ? 'Tus publicaciones están en Vender. Para probar la compra, cambia de cuenta en este navegador.'
+          : 'Aquí aparecerán las entradas que publiquen otras cuentas de este navegador.'
+      "
+      [actionLink]="event() ? '/events/' + event()!.event.slug : '/events'"
+      [actionLabel]="event() ? 'Ver evento' : 'Explorar eventos'"
+    />
+  }
+}
+@if (!selling() && inventory().length) {
+  <a
+    class="sell"
+    appAccountLink="resale"
+    routerLink="/resale"
+    [queryParams]="{ vista: 'vender', event: eventId() }"
+    [description]="
+      published()
+        ? 'Revisa el estado o retira una publicación.'
+        : 'Revisa qué entradas puedes publicar.'
+    "
+    >{{ published() ? 'Ver mis publicaciones' : '¿Ya no puedes ir?' }}</a
+  >
+}

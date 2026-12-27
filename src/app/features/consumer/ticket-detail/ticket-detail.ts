@@ -1,12 +1,16 @@
+import { AccountLink } from '../account-link';
+import { TicketPager, TicketPosition } from '../../../shared/ui/qr-ticket-card/ticket-pager';
 import { EventPlan } from '../event-plan';
 import { Transfers } from '../../../data-access/repositories/transfers';
-import { TicketInvitations } from '../ticket-invitations';
+import { TicketTransfer } from './ticket-transfer';
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -17,15 +21,24 @@ import {
   TicketListItemReadModel,
   TicketsRepository,
 } from '../../../data-access/repositories/tickets-repository';
-import { ticketState } from '../../../shared/ui/qr-ticket-card/ticket-state';
-import { map, timer } from 'rxjs';
+import { ticketClock, ticketState } from '../../../shared/ui/qr-ticket-card/ticket-state';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { QrTicketCard } from '../../../shared/ui/qr-ticket-card/qr-ticket-card';
 
 @Component({
   selector: 'app-ticket-detail',
-  imports: [EventPlan, TicketInvitations, EmptyState, LoadingState, QrTicketCard, RouterLink],
+  imports: [
+    AccountLink,
+    TicketPager,
+    EventPlan,
+    TicketTransfer,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    QrTicketCard,
+    RouterLink,
+  ],
   templateUrl: './ticket-detail.html',
   styleUrl: './ticket-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,14 +50,21 @@ export class TicketDetail {
   private readonly ticketsRepository = inject(TicketsRepository);
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
+  private readonly focus = injectFocusAfterRender();
+  private focusTransferId?: string;
+  protected readonly infoOpen = linkedSignal({
+    source: this.routeParams,
+    computation: () => false,
+  });
+  protected readonly cancelled = linkedSignal({
+    source: this.routeParams,
+    computation: () => false,
+  });
 
   protected readonly labels = appLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
-  protected readonly notFound = computed(() => !this.current());
-  private readonly now = toSignal(timer(0, 30000).pipe(map(() => Date.now())), {
-    initialValue: Date.now(),
-  });
+  private readonly now = ticketClock();
   private readonly items = signal<TicketListItemReadModel[]>([]);
   protected readonly current = computed(() =>
     this.items().find((item) => item.ticket.id === this.routeParams()?.get('ticketId')),
@@ -61,20 +81,33 @@ export class TicketDetail {
       Date.parse(item?.eventDetail?.event.startsAt ?? '') > this.now()
     );
   });
-  protected readonly active = computed(() =>
-    this.items().filter(
+  protected readonly position = computed<TicketPosition | null>(() => {
+    const current = this.current();
+    if (!current || this.state() !== 'valid') return null;
+    const active = this.items().filter(
       (item) =>
-        item.ticket.eventId === this.current()?.ticket.eventId &&
+        item.ticket.eventId === current.ticket.eventId &&
         ticketState(item.ticket, item.eventDetail?.event, this.now()) === 'valid',
-    ),
-  );
-  protected readonly index = computed(() =>
-    this.active().findIndex((item) => item.ticket.id === this.current()?.ticket.id),
-  );
+    );
+    if (active.length < 2) return null;
+    const index = active.indexOf(current);
+    return {
+      number: index + 1,
+      count: active.length,
+      previous: active[index - 1]?.ticket.id,
+      next: active[index + 1]?.ticket.id,
+    };
+  });
+
   constructor() {
     effect(() => {
       void this.loadTicket(this.auth.currentUser().id);
     });
+  }
+
+  protected onTransfer(id: string, action: 'invite' | 'cancel') {
+    this.focusTransferId = id;
+    this.cancelled.set(action === 'cancel');
   }
 
   protected retryLoad(): void {
@@ -95,6 +128,10 @@ export class TicketDetail {
       }
     } finally {
       this.pageState.finish(requestId);
+      if (this.pageState.isCurrent(requestId) && this.focusTransferId) {
+        if (this.current()?.ticket.id === this.focusTransferId) this.focus('[data-transfer-focus]');
+        this.focusTransferId = undefined;
+      }
     }
   }
 }

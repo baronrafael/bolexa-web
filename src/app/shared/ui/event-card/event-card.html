@@ -1,4 +1,4 @@
-<article class="relative panel event-card h-full overflow-hidden">
+<article class="relative panel event-card h-full overflow-hidden" [class.compact]="compact()">
   <a
     appPrepareEvent
     (click)="opened.emit()"
@@ -12,8 +12,8 @@
         @defer (on viewport({trigger: poster, rootMargin: '240px 0px'})) {
           <img
             class="h-full w-full object-cover"
-            coverSize="card"
-            sizes="(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw"
+            [coverSize]="compact() ? 'thumbnail' : 'card'"
+            [attr.sizes]="compact() ? sizes.list : sizes.grid"
             [appEventCover]="cover"
             alt=""
             loading="lazy"
@@ -21,17 +21,19 @@
           />
         }
       }
-      <app-ticket-date class="absolute top-4 left-4" [start]="eventDetail().event.startsAt" />
+      @if (!compact()) {
+        <app-ticket-date class="absolute top-4 left-4" [start]="eventDetail().event.startsAt" />
+      }
     </div>
-    <div class="flex flex-1 flex-col p-4 sm:p-5">
+    <div class="details flex flex-1 flex-col p-4 sm:p-5">
       <div class="schedule">
         <span>{{ categoryLabel() }}</span
-        ><span>{{ time() }}</span>
+        ><time [attr.datetime]="eventDetail().event.startsAt">{{ time() }}</time>
       </div>
       <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
         {{ eventDetail().event.title }}
       </h3>
-      <p class="mt-2 flex items-start gap-1.5 text-sm text-muted">
+      <p class="venue mt-2 flex items-start gap-1.5 text-sm text-muted">
         <svg
           class="mt-0.5 size-4 shrink-0"
           aria-hidden="true"
@@ -45,32 +47,20 @@
         </svg>
         {{ eventDetail().venue.name }} · {{ eventDetail().venue.city }}
       </p>
-      <div class="mt-auto pt-5">
+      <div class="cost mt-auto pt-5">
         <div
-          class="tear flex flex-wrap items-center justify-between gap-2 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4"
+          [class.tear]="!compact()"
+          class="price flex flex-wrap items-center justify-between gap-2 -mx-4 sm:-mx-5 px-4 sm:px-5 pt-4"
         >
-          @if (lowestTicketType(); as ticketType) {
+          @if (offer().price; as price) {
             <p class="text-sm text-muted">
               {{ labels.from }}
-              <strong class="numeric ml-1 text-lg font-bold text-base-content">{{
-                ticketPrice(ticketType)
-              }}</strong
-              ><span class="block text-xs mt-0.5">Servicio incluido</span>
+              <strong class="numeric ml-1 text-lg font-bold text-base-content">{{ price }}</strong>
+              <span class="block text-xs mt-0.5">Servicio incluido</span>
             </p>
-            <span class="text-xs text-muted"
-              >{{ availableTickets() }}
-              {{ availableTickets() === 1 ? 'disponible' : labels.available }}</span
-            >
+            <span class="text-xs text-muted">{{ offer().availability }}</span>
           } @else {
-            <p class="font-semibold text-error">
-              {{
-                !eventDetail().ticketTypes.length
-                  ? 'Venta no disponible'
-                  : paused()
-                    ? 'Venta pausada'
-                    : labels.soldOut
-              }}
-            </p>
+            <p class="font-semibold text-error">{{ offer().availability }}</p>
           }
           <svg
             class="size-5 text-link"
@@ -88,6 +78,7 @@
       </div></div
   ></a>
   <app-favorite-button
+    [class.inline-action]="compact()"
     [saved]="favorite()"
     (toggleRequested)="favoriteToggle.emit()"
     [title]="eventDetail().event.title"

@@ -45,3 +45,10 @@ button:focus-visible {
     transition: transform var(--duration-ui) var(--ease-interface);
   }
 }
+
+@container viewport (width >= 20rem) {
+  :host(.inline-action) button {
+    background: none;
+    border: 0;
+  }
+}

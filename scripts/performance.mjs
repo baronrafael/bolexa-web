@@ -4,18 +4,37 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
+import { verifyRouteRecovery } from './route-recovery.mjs';
 
 // Use a fixed image for repeatable CPU comparisons or measure the original event photos.
 const args = process.argv.slice(2);
 const realImages = args.includes('--real-images');
 const check = args.includes('--check');
-const photoLimits = { Portada: 100, Evento: 60, Compra: 20 };
+const photoLimits = { Portada: 100, Explorar: 100, Evento: 60, Compra: 20 };
 const root = args.find((arg) => !arg.startsWith('--')) ?? 'dist/bolexa-web/browser';
+const scannerPath = '/scan/events/event-caracas-music-fest/scanner';
+const scannerUser = 'user-carlos-entrada';
 const fixtures = [
   ['Portada', '/', '.spotlight h1'],
+  ['Explorar', '/events', 'app-event-card'],
   ['Evento', '/events/caracas-music-fest', 'app-ticket-options'],
   ['Compra', '/checkout/event-caracas-music-fest?tt-cmf-general=1', 'app-checkout-actions'],
 ];
+if (args.includes('--operations')) {
+  const organizer = 'user-producciones-avila';
+  const event = '/organizer/events/event-caracas-music-fest';
+  fixtures.push(
+    ['Ventas', '/organizer/dashboard', '.metrics', organizer],
+    ['Resumen', event, 'app-organizer-event-detail app-event-summary', organizer],
+    ['Editor', event + '/edit', 'app-event-form form', organizer, false],
+    ['Entradas', event + '/ticket-types', 'app-ticket-types .tier', organizer, false],
+    ['Órdenes', event + '/orders', 'app-organizer-order-list-item', organizer, false],
+    ['Asistentes', event + '/attendees', 'app-organizer-attendee-list-item', organizer, false],
+    ['Reportes', event + '/reports', 'app-bar-chart', organizer, false],
+    ['Acceso', '/scan/events', 'app-admission-progress', scannerUser],
+    ['Escáner', scannerPath, 'app-qr-reader button', scannerUser, false],
+  );
+}
 const mime = {
   html: 'text/html; charset=utf-8',
   js: 'text/javascript',
@@ -68,9 +87,14 @@ async function mobilePage(browser) {
   return page;
 }
 
-async function measure(browser, path, selector) {
+async function useAccount(page, userId) {
+  await page.addInitScript((id) => localStorage.setItem('bolexa.current-user-id.v1', id), userId);
+}
+
+async function measure(browser, path, selector, userId, expectCover = true) {
   const page = await mobilePage(browser);
   try {
+    if (userId) await useAccount(page, userId);
     const photos = [];
     if (realImages) {
       page.on('response', (response) => {
@@ -81,8 +105,15 @@ async function measure(browser, path, selector) {
           photos.push(response);
       });
     }
-    await page.addInitScript(() => {
-      const stats = (window.metrics = { lcp: 0, shift: 0 });
+    await page.addInitScript((selector) => {
+      const stats = (window.metrics = { lcp: 0, shift: 0, ready: 0 });
+      // A cover in the startup preview can be the LCP before the actual page is usable.
+      const content = new MutationObserver(() => {
+        if (!document.querySelector(selector)) return;
+        content.disconnect();
+        requestAnimationFrame(() => (stats.ready = performance.now()));
+      });
+      content.observe(document, { childList: true, subtree: true });
       new PerformanceObserver((entries) => {
         stats.lcp = entries.getEntries().at(-1).startTime;
       }).observe({ type: 'largest-contentful-paint', buffered: true });
@@ -91,11 +122,15 @@ async function measure(browser, path, selector) {
           if (!entry.hadRecentInput) stats.shift += entry.value;
         }
       }).observe({ type: 'layout-shift', buffered: true });
-    });
+    }, selector);
     await page.goto(localUrl(path), { waitUntil: 'commit' });
     await page.locator(selector).first().waitFor({ state: 'visible', timeout: 15000 });
     await page.waitForLoadState('networkidle');
-    await page.waitForFunction(() => window.metrics.lcp > 0, undefined, { timeout: 5000 });
+    await page.waitForFunction(
+      () => window.metrics.lcp > 0 && window.metrics.ready > 0,
+      undefined,
+      { timeout: 5000 },
+    );
     const metrics = await page.evaluate(() => {
       const files = performance
         .getEntriesByType('resource')
@@ -103,12 +138,13 @@ async function measure(browser, path, selector) {
       return {
         'FCP (ms)': Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
         'LCP (ms)': Math.round(window.metrics.lcp),
+        'Vista (ms)': Math.round(window.metrics.ready),
         Desplazamiento: +window.metrics.shift.toFixed(3),
         'JS + CSS (kB gzip)': +(files.reduce((n, f) => n + f.encodedBodySize, 0) / 1000).toFixed(1),
         'Peticiones JS + CSS': files.length,
       };
     });
-    if (realImages) {
+    if (realImages && expectCover) {
       const first = page.locator('main img').first();
       await first.evaluate((img) => img.decode());
       if (
@@ -183,10 +219,8 @@ async function scan(browser) {
   const buffer = Buffer.from(qr.createDataURL(31, 124).split(',')[1], 'base64');
   const page = await mobilePage(browser);
   try {
-    await page.addInitScript(() =>
-      localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada'),
-    );
-    await page.goto(localUrl('/scan/events/event-caracas-music-fest/scanner'), {
+    await useAccount(page, scannerUser);
+    await page.goto(localUrl(scannerPath), {
       waitUntil: 'networkidle',
     });
     const input = page.getByLabel('Leer QR desde una imagen');
@@ -216,8 +250,8 @@ async function median(measurement) {
 try {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const report = {};
-  for (const [name, path, selector] of fixtures) {
-    report[name] = await median(() => measure(browser, path, selector));
+  for (const [name, ...settings] of fixtures) {
+    report[name] = await median(() => measure(browser, ...settings));
   }
   console.log(
     'Medianas de 3 cargas por página a 4 Mbps, 80 ms de latencia y CPU ×4.',
@@ -233,7 +267,9 @@ try {
         'FCP (ms)': 1800,
         'LCP (ms)': 2500,
         Desplazamiento: 0.05,
-        ...(realImages ? { 'Fotos (kB)': photoLimits[name] } : {}),
+        ...(realImages && photoLimits[name] !== undefined
+          ? { 'Fotos (kB)': photoLimits[name] }
+          : {}),
       })) {
         if (!Number.isFinite(metrics[metric]) || metrics[metric] > max)
           failures.push(`${name} · ${metric} = ${metrics[metric]} > ${max}`);
@@ -247,6 +283,7 @@ try {
       process.exitCode = 1;
     } else console.log('Rendimiento dentro de los límites.');
   }
+  if (check) await verifyRouteRecovery(browser, root, localUrl);
   const tasks = [];
   for (let i = 0; i < 3; i++) tasks.push(await scan(browser));
   console.log(

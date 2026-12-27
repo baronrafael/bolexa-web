@@ -1,0 +1,45 @@
+.gate {
+  --inset: var(--mobile-gutter);
+}
+.shell-header,
+nav,
+main {
+  padding-inline: var(--inset);
+}
+.shell-header {
+  padding-block: 0.3rem;
+}
+main {
+  padding-top: 1.25rem;
+}
+nav {
+  justify-content: space-between;
+  --nav-color: var(--color-success);
+}
+@container viewport (width>=40rem) {
+  .gate {
+    --inset: 2rem;
+  }
+  .shell-header {
+    padding-block: 0.65rem;
+  }
+  nav {
+    justify-content: flex-start;
+  }
+  main {
+    padding-top: 1.75rem;
+  }
+}
+@container viewport (width<20rem) {
+  .gate {
+    --inset: 0.5rem;
+  }
+  nav {
+    gap: 0 0.5rem;
+  }
+  .nav-strip a {
+    flex: 1 1 auto;
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+}

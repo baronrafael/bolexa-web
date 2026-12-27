@@ -1,0 +1,9 @@
+@for (link of tabs(); track link.id) {
+  <a
+    routerLink="."
+    queryParamsHandling="merge"
+    [queryParams]="{ vista: $first ? null : link.id }"
+    [attr.aria-current]="current() === link.id ? 'page' : null"
+    >{{ link.name }} <span class="numeric">{{ link.count }}</span></a
+  >
+}

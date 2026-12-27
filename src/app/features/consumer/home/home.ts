@@ -1,6 +1,6 @@
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { coverSizes, EventCover } from '../../../shared/ui/event-cover';
-import { PrepareEvent } from '../../../core/navigation/prepare-event';
+import { PrepareEvent } from '../../../core/navigation/purchase-pages';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { RecentSearches } from '../recent-searches';
 import {
@@ -12,6 +12,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { TicketDate } from '../../../shared/ui/ticket-date';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { EventCollections } from './event-collections';
@@ -129,7 +130,23 @@ export class Home {
     const length = this.featured().length;
     this.index.update((i) => (i + step + length) % length);
   }
+  private readonly focus = injectFocusAfterRender();
+  protected revealCategory(event: FocusEvent) {
+    const strip = event.currentTarget as HTMLElement;
+    const button = event.target as HTMLElement;
+    const bounds = strip.getBoundingClientRect();
+    const { left, right } = button.getBoundingClientRect();
+    // Allow space for the focus ring without moving the page vertically.
+    const start = left - bounds.left - 6;
+    const end = right - bounds.right + 6;
+    if (start < 0 || end > 0) strip.scrollLeft += start < 0 ? start : end;
+  }
+  protected chooseCategory(value: EventCategory | 'all') {
+    this.selected.set(value);
+    this.focus('.scrollable [aria-pressed=true]');
+  }
   protected reset() {
+    this.focus('#home-search');
     this.city.set('');
     this.selected.set('all');
     this.query.set('');

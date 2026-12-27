@@ -1,25 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { appLabels } from '../../../../../core/content/app-labels';
-import { PaymentMethod } from '../../../../../data-access/models';
+import type { PaymentMethod } from '../../../../../data-access/models';
+import { PaymentChoices } from '../../../payment-choices/payment-choices';
 
-export type PaymentOption = Exclude<PaymentMethod, 'card'> | 'card';
 type CheckoutLabels = typeof appLabels.checkout;
 
 @Component({
   selector: 'app-checkout-payment-method-selector',
-  imports: [],
+  imports: [PaymentChoices],
   templateUrl: './checkout-payment-method-selector.html',
   styleUrl: './checkout-payment-method-selector.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutPaymentMethodSelector {
   readonly labels = input.required<CheckoutLabels>();
-  readonly paymentOptions = input.required<PaymentOption[]>();
-  readonly paymentMethod = input.required<PaymentOption>();
+  readonly paymentMethod = input.required<PaymentMethod>();
   readonly paymentReference = input.required<string>();
   readonly paymentReferenceError = input<string | null>(null);
 
-  readonly paymentMethodChange = output<PaymentOption>();
+  readonly paymentMethodChange = output<PaymentMethod>();
   readonly paymentReferenceChange = output<string>();
 
   readonly requiresReference = input.required<boolean>();

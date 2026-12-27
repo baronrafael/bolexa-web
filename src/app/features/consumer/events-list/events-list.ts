@@ -9,7 +9,9 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { fromEvent, map } from 'rxjs';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
@@ -66,6 +68,31 @@ export class EventsList {
   protected readonly budget = signal(0);
   protected readonly seated = signal(false);
   protected readonly sort = signal('date');
+  private readonly focus = injectFocusAfterRender();
+  private readonly small =
+    typeof matchMedia === 'function' ? matchMedia('(max-width:639px)') : null;
+  private readonly mobile = this.small
+    ? toSignal(fromEvent(this.small, 'change').pipe(map(() => this.small!.matches)), {
+        initialValue: this.small.matches,
+      })
+    : () => false;
+  private readonly view = signal<'list' | 'grid' | null>(null);
+  protected readonly compact = computed(() =>
+    this.view() ? this.view() === 'list' : this.mobile(),
+  );
+
+  protected setView(view: 'list' | 'grid') {
+    this.view.set(view);
+    this.syncUrl();
+  }
+  protected showResults() {
+    this.filtersOpen.set(false);
+    this.focus('#results');
+  }
+  protected submit() {
+    this.preferences.remember(this.query());
+    this.showResults();
+  }
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -78,6 +105,8 @@ export class EventsList {
       this.budget.set(this.limits.includes(limit) ? limit : 0);
       this.seated.set(params.get('seated') === '1');
       this.sort.set(params.get('sort') === 'name' ? 'name' : 'date');
+      const view = params.get('view');
+      this.view.set(view === 'list' || view === 'grid' ? view : null);
     });
   }
   private parseDate(value: string | null): DateFilter {
@@ -94,6 +123,7 @@ export class EventsList {
     budget: this.budget() || null,
     seated: this.seated() ? '1' : null,
     sort: this.sort() === 'name' ? 'name' : null,
+    view: this.view(),
   }));
   private syncUrl() {
     void this.router.navigate([], {
@@ -131,7 +161,7 @@ export class EventsList {
   }));
   protected readonly dateOptions: Array<{ label: string; value: DateFilter }> = [
     { label: appLabels.eventsList.filters.allDates, value: 'all' },
-    { label: 'Próximos 30 días', value: 'next_30_days' },
+    { label: appLabels.eventsList.filters.next30Days, value: 'next_30_days' },
     { label: appLabels.eventsList.filters.next90Days, value: 'next_90_days' },
     { label: appLabels.eventsList.filters.later, value: 'later' },
   ];
@@ -164,6 +194,7 @@ export class EventsList {
   protected readonly suggestions = eventSuggestions(this.filteredEvents, this.query);
   protected readonly resultCountLabel = computed(() => {
     const count = this.filteredEvents().length;
+    if (this.compact()) return count + (count === 1 ? ' evento' : ' eventos');
     const suffix =
       count === 1 ? this.labels.eventsList.results.singular : this.labels.eventsList.results.plural;
 
@@ -190,9 +221,11 @@ export class EventsList {
     return filters;
   });
   protected readonly filterCount = computed(() => this.activeFilters().length);
-  protected removeFilter(clear: () => void) {
+  protected removeFilter(clear: () => void, index: number) {
     clear();
     this.syncUrl();
+    const count = this.filterCount();
+    this.focus(count ? `.tags button:nth-child(${Math.min(index + 1, count)})` : '.filters-toggle');
   }
   protected toggleFilters() {
     this.filtersOpen.update((open) => !open);
@@ -200,16 +233,26 @@ export class EventsList {
   protected readonly hasFilters = computed(() =>
     Boolean(this.query() || this.filterCount() || this.sort() !== 'date'),
   );
-  protected resetFilters() {
-    this.query.set('');
+  protected readonly canBroaden = computed(
+    () => !!this.query().trim() && this.filterCount() > 0 && this.matches().length > 0,
+  );
+  protected editSearch() {
+    this.focus('#events-search');
+  }
+  protected resetFilters(keepSearch = false) {
+    if (!keepSearch) {
+      this.query.set('');
+      this.sort.set('date');
+    }
     this.selectedCategory.set('all');
     this.selectedCity.set('all');
     this.selectedDate.set('all');
     this.availableOnly.set(false);
     this.budget.set(0);
     this.seated.set(false);
-    this.sort.set('date');
+    this.filtersOpen.set(false);
     this.syncUrl();
+    this.focus(keepSearch ? '#results' : '#events-search');
   }
   protected setQuery(query: string): void {
     this.query.set(query);

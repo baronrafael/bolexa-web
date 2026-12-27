@@ -40,7 +40,7 @@ describe('Buyer navigation and favorites', () => {
         },
         { timeout: 3500 },
       );
-    const heart = 'app-event-card app-favorite-button button';
+    const heart = 'main app-favorite-button button';
     await wait(heart);
     expect(page.querySelectorAll('.dock-nav a')).toHaveLength(5);
     page.querySelector<HTMLButtonElement>(heart)!.click();
@@ -49,14 +49,14 @@ describe('Buyer navigation and favorites', () => {
     expect(page.querySelector(heart)?.getAttribute('aria-pressed')).toBe('true');
     await harness.navigateByUrl('/favorites');
     await wait(heart);
-    const url = page.querySelector('app-event-card a')!.getAttribute('href')!;
+    const url = page.querySelector('main article a')!.getAttribute('href')!;
     expect(url).toContain('from=favorites');
     page.querySelector<HTMLButtonElement>(heart)!.click();
     harness.detectChanges();
-    expect(page.querySelector('app-event-card')).toBeNull();
+    expect(page.querySelector('main article')).toBeNull();
     page.querySelector<HTMLButtonElement>('.undo')!.click();
     harness.detectChanges();
-    expect(page.querySelectorAll('app-event-card')).toHaveLength(1);
+    expect(page.querySelectorAll('main article')).toHaveLength(1);
     await harness.navigateByUrl(url);
     await wait('main .back');
     expect(page.querySelector('.back')?.getAttribute('href')).toBe('/favorites');
@@ -76,6 +76,28 @@ describe('Buyer navigation and favorites', () => {
       '/my-tickets',
     );
   }, 10000);
+  it('keeps an unavailable offer saved and drops undo when the account changes', async () => {
+    const db = TestBed.inject(MockDatabase);
+    TestBed.inject(FavoritesRepository).toggle(id);
+    db.update((state) => {
+      for (const type of state.ticketTypes.filter((type) => type.eventId === id))
+        type.status = 'paused';
+    });
+    const harness = await RouterTestingHarness.create('/favorites');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelector('main article')?.textContent).toContain('Venta pausada');
+    });
+    expect(page.querySelector('main article')?.textContent).not.toContain('Desde');
+    page.querySelector<HTMLButtonElement>('main app-favorite-button button')!.click();
+    harness.detectChanges();
+    expect(page.querySelector('.undo')).toBeTruthy();
+    TestBed.inject(MockAuth).switchUser('user-lucia');
+    harness.detectChanges();
+    expect(page.querySelector('.undo')).toBeNull();
+    expect(page.querySelector('main app-empty-state')).toBeTruthy();
+  });
   it('keeps saved events private when another profile visits the route', async () => {
     TestBed.inject(MockAuth).switchRole('scanner');
     await RouterTestingHarness.create('/favorites');

@@ -1,0 +1,19 @@
+.back {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: 580;
+  color: var(--color-link);
+  width: fit-content;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+.actions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.actions button {
+  min-height: var(--control-height);
+  font-size: 1rem;
+}

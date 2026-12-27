@@ -175,14 +175,30 @@
   .data-group > * {
     min-width: 0;
   }
+  // Match the preview, loading state and rendered rows at every text size.
+  .catalog-list,
+  .startup[data-view='list'] .event-grid {
+    --list-width: 5.75rem;
+    --list-ratio: 4/5;
+    --list-padding: 1rem;
+    @container viewport (width < 23rem) {
+      --list-width: 4.75rem;
+      --list-ratio: 3/4;
+    }
+    @container viewport (width >= 40rem) {
+      --list-width: 9.5rem;
+      --list-ratio: 1.4;
+      --list-padding: 1.25rem;
+    }
+  }
   .event-grid {
     display: grid;
     gap: 1.25rem;
     grid-template-columns: minmax(0, 1fr);
-    @media (min-width: 40rem) {
+    @container viewport (min-width: 40rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    @media (min-width: 64rem) {
+    @container viewport (min-width: 64rem) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

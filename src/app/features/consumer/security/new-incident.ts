@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { BackLink } from '../back-link';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Security } from '../../../data-access/repositories/security';
 import { appLabels } from '../../../core/content/app-labels';
@@ -16,7 +17,7 @@ type Kind = Exclude<IncidentSubject['kind'], 'site'>;
 
 @Component({
   selector: 'app-new-incident',
-  imports: [RouterLink],
+  imports: [BackLink, RouterLink],
   templateUrl: './new-incident.html',
   styleUrl: './new-incident.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +35,10 @@ export class NewIncident {
   protected readonly exposures = Object.keys(exposureLabels) as Report['exposure'][];
   protected readonly official = appLabels.brand.demoDomain;
   protected readonly address = signal('');
+  protected readonly addressTouched = signal(false);
+  protected readonly invalidAddress = computed(
+    () => !this.domain() && (this.attempted() || (this.addressTouched() && !!this.address())),
+  );
   protected readonly domain = computed(() => reportedDomain(this.address()));
   protected readonly description = signal('');
   protected readonly kind = signal<Kind>('ticket');
@@ -74,24 +79,23 @@ export class NewIncident {
       exposure = this.exposure(),
       kind = this.kind(),
       id = this.reference() || undefined;
-    if (this.site ? !this.domain() || !source || !exposure || this.duplicate() : this.textError()) {
-      const field = !this.site
-        ? '#description'
-        : !this.domain() || this.duplicate()
-          ? '#address'
-          : ':invalid';
-      form.querySelector<HTMLElement>(field)?.focus();
-      return;
+    let subject: IncidentSubject;
+    const focus = (selector: string) => form.querySelector<HTMLElement>(selector)?.focus();
+    if (this.site) {
+      const domain = this.domain();
+      if (!domain || this.duplicate()) return focus('#address');
+      if (!source) return focus('#source');
+      if (!exposure) return focus('[name="exposure"]');
+      subject = { kind: 'site', domain, source, exposure };
+    } else {
+      if (this.textError()) return focus('#description');
+      subject = {
+        kind,
+        description: this.description(),
+        ticketId: kind === 'ticket' || kind === 'resale' ? id : undefined,
+        orderId: kind === 'payment' ? id : undefined,
+      };
     }
-    const subject: IncidentSubject =
-      this.site && source && exposure
-        ? { kind: 'site', domain: this.domain(), source, exposure }
-        : {
-            kind,
-            description: this.description(),
-            ticketId: kind === 'ticket' || kind === 'resale' ? id : undefined,
-            orderId: kind === 'payment' ? id : undefined,
-          };
     this.busy.set(true);
     try {
       const caseId = await this.service.open(subject);

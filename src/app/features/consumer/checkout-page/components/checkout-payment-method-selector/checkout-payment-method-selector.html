@@ -1,19 +1,10 @@
 <fieldset class="min-w-0">
   <legend class="section-title">{{ labels().payment }}</legend>
-  <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-    @for (method of paymentOptions(); track method) {
-      <label class="method" [class.selected]="paymentMethod() === method">
-        <input
-          type="radio"
-          name="payment"
-          [value]="method"
-          [checked]="paymentMethod() === method"
-          (change)="paymentMethodChange.emit(method)"
-        />
-        {{ labels().paymentMethods[method] }}
-      </label>
-    }
-  </div>
+  <app-payment-choices
+    class="mt-2"
+    [selected]="paymentMethod()"
+    (chosen)="paymentMethodChange.emit($event)"
+  />
   <p class="mt-4 text-sm leading-5 text-muted" id="payment-help" aria-live="polite">
     {{ selectedPaymentDescription() }}
   </p>

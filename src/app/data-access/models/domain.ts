@@ -274,6 +274,7 @@ export interface SeatHold {
   seats: Partial<Record<string, string[]>>;
 }
 export interface BuyerUpdate {
+  resale?: boolean;
   id: string;
   userId: string;
   eventId: string;
@@ -287,7 +288,9 @@ export interface OwnershipChange {
   from: string;
   to: string;
   at: string;
-  source: { kind: 'transfer' } | { kind: 'resale'; amount: number; currency: Currency };
+  source:
+    | { kind: 'transfer' }
+    | { kind: 'resale'; listingId?: string; amount: number; currency: Currency };
 }
 
 export type IncidentSubject =

@@ -40,6 +40,12 @@ export class ScannerRepository {
     return this.validateTicketSync(eventId, qrCode);
   }
 
+  // Reuse the scanned code, even if a transfer has since issued a replacement.
+  recheckPending(eventId: string, result: ScanResult | null): ScanResult | null {
+    if (result?.status !== 'accepted' || result.checkedInAt || !result.ticket) return result;
+    return this.validateTicketSync(eventId, result.ticket.qrCode);
+  }
+
   async listAttendees(eventId: string): Promise<Attendee[]> {
     await mockReadDelay();
 

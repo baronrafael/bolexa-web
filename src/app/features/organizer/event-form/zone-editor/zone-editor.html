@@ -45,10 +45,8 @@
         </li>
       }
     </ol>
-    @if (!inventoryError()) {
+    @if (!invalid()) {
       <app-zone-map [tiers]="previewZones()" [preview]="true" />
-    } @else {
-      <p class="text-warning text-sm">{{ inventoryError() }}</p>
     }
   }
 }

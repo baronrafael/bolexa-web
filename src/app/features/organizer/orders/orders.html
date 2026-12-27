@@ -1,46 +1,33 @@
-@if (loading()) {
+@if (data.loading()) {
   <app-loading-state [title]="labels.organizerOrders.loadingTitle" [rows]="5" />
-} @else if (notFound()) {
+} @else if (data.errorMessage(); as message) {
+  <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
+    [title]="labels.organizerEventDetail.errorTitle"
+    [description]="message"
+    (retry)="data.retry()"
+  />
+} @else if (data.notFound()) {
   <app-empty-state
+    [page]="true"
     actionLink="/organizer/events"
     [actionLabel]="labels.organizerOrders.backToEvents"
     [title]="labels.organizerOrders.notFoundTitle"
     [description]="labels.organizerOrders.notFoundDescription"
   />
 } @else {
-  @if (eventId(); as currentEventId) {
-    <app-organizer-event-subnav [eventId]="currentEventId" />
+  <h1 class="page-title">{{ labels.organizerOrders.title }}</h1>
+  <p class="sr-only">
+    {{ data.detail()?.event?.title }} · {{ labels.organizerOrders.description }}
+  </p>
+  @if (manualReviewCount() && statusFilter() !== 'manual_review') {
+    <button class="queue" (click)="clearFilters('manual_review')">
+      <span>{{ labels.organizerOrders.manualReview.title }}</span
+      ><strong>Ver pendientes ({{ manualReviewCount() }})</strong>
+    </button>
   }
-
-  <section class="workspace-heading">
-    <div>
-      <h1 class="mt-4 page-title">
-        {{ labels.organizerOrders.title }}
-      </h1>
-      <p class="mt-3 max-w-2xl text-muted">
-        {{ eventTitle() }} · {{ labels.organizerOrders.description }}
-      </p>
-    </div>
-  </section>
-
-  @if (manualReviewCount() > 0) {
-    <section class="mt-6 rounded-box border border-warning/30 bg-warning/10 panel-body">
-      <div class="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-        <div>
-          <p class="eyebrow text-warning">
-            {{ labels.organizerOrders.manualReview.title }}
-          </p>
-          <p class="mt-2 max-w-2xl text-sm text-subtle">
-            {{ labels.organizerOrders.manualReview.description }}
-          </p>
-        </div>
-        <button class="btn btn-outline" (click)="clearFilters(); statusFilter.set('manual_review')">
-          Ver pendientes ({{ manualReviewCount() }})
-        </button>
-      </div>
-    </section>
-  }
-
   @if (feedback(); as currentFeedback) {
     <div class="mt-6">
       <app-action-feedback
@@ -51,71 +38,59 @@
     </div>
   }
 
-  @if (orders().length > 0) {
-    <section class="mt-8 panel panel-body">
-      <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_13rem_13rem]">
-        <app-search-input
-          label="Buscar órdenes"
-          [placeholder]="labels.organizerOrders.filters.search"
-          [value]="searchQuery()"
-          (queryChange)="searchQuery.set($event)"
-        />
-
-        <label class="form-control">
-          <span class="sr-only">{{ labels.organizerOrders.filters.status }}</span>
-          <select class="select" (change)="updateStatusFilter($any($event.target).value)">
-            <option value="" [selected]="!statusFilter()">
-              {{ labels.organizerOrders.filters.allStatuses }}
-            </option>
+  @if (data.orders().length > 0) {
+    <app-organizer-list-tools
+      label="Buscar órdenes por comprador, correo, referencia o número de orden"
+      [placeholder]="labels.organizerOrders.filters.search"
+      [query]="searchQuery()"
+      (queryChange)="searchQuery.set($event)"
+      [filters]="activeFilters()"
+      summary="{{ filteredOrders().length }} de {{ data.orders().length }} órdenes"
+      (cleared)="clearFilters()"
+    >
+      <div filters class="fields">
+        <label class="form-control"
+          ><span class="label-text">Estado</span>
+          <select #state class="select" (change)="updateStatusFilter(state.value)">
+            <option value="" [selected]="!statusFilter()">Todos los estados</option>
             @for (status of orderStatuses; track status) {
               <option [value]="status" [selected]="statusFilter() === status">
                 {{ labels.shared.statusBadge.order[status] }}
               </option>
             }
-          </select>
-        </label>
-
-        <label class="form-control">
-          <span class="sr-only">{{ labels.organizerOrders.filters.paymentMethod }}</span>
+          </select></label
+        >
+        <label class="form-control"
+          ><span class="label-text">Fecha de la orden</span>
           <select
             class="select"
-            [value]="paymentMethodFilter()"
-            (change)="updatePaymentMethodFilter($any($event.target).value)"
+            aria-label="Fecha de creación de la orden"
+            #range
+            (change)="period.set(parsePeriod(range.value))"
           >
-            <option value="">{{ labels.organizerOrders.filters.allPaymentMethods }}</option>
+            @for (option of periods; track option.id) {
+              <option [value]="option.id" [selected]="option.id === period()">
+                {{ option.label }}
+              </option>
+            }
+          </select></label
+        >
+        <label class="form-control"
+          ><span class="label-text">Método de pago</span>
+          <select class="select" #method (change)="updatePaymentMethodFilter(method.value)">
+            <option value="" [selected]="!paymentMethodFilter()">Todos los métodos</option>
             @for (paymentMethod of paymentMethods; track paymentMethod) {
-              <option [value]="paymentMethod">
+              <option [value]="paymentMethod" [selected]="paymentMethodFilter() === paymentMethod">
                 {{ labels.checkout.paymentMethods[paymentMethod] }}
               </option>
             }
-          </select>
-        </label>
-      </div>
-      <div class="mt-4 flex flex-wrap items-center gap-3">
-        <select
-          #range
-          class="select w-full sm:w-auto min-h-11"
-          aria-label="Fecha de creación de la orden"
-          [value]="period()"
-          (change)="period.set(parsePeriod(range.value))"
+          </select></label
         >
-          @for (option of periods; track option.id) {
-            <option [value]="option.id" [selected]="option.id === period()">
-              {{ option.label }}
-            </option>
-          }</select
-        ><span role="status" class="mr-auto text-sm text-muted"
-          >{{ filteredOrders().length }} de {{ orders().length }} órdenes</span
-        >
-        @if (period() !== 'all' || searchQuery() || statusFilter() || paymentMethodFilter()) {
-          <button class="btn btn-ghost" (click)="clearFilters()">Limpiar filtros</button>
-        }
-        <app-csv-export [rows]="csvRows()" [filename]="'ordenes-' + eventId()" />
       </div>
-    </section>
-
+      <app-csv-export [rows]="csvRows()" [filename]="'ordenes-' + data.eventId()" />
+    </app-organizer-list-tools>
     @if (filteredOrders().length > 0) {
-      <section class="mt-6 grid gap-4 xl:grid-cols-2 2xl:hidden">
+      <section aria-label="Órdenes">
         @for (entry of filteredOrders(); track entry.order.id) {
           <app-organizer-order-list-item
             [entry]="entry"
@@ -130,72 +105,6 @@
             (reject)="requestReview($event, 'reject')"
           />
         }
-      </section>
-
-      <section class="mt-6 hidden overflow-x-auto panel 2xl:block">
-        <table class="table">
-          <thead>
-            <tr class="text-muted">
-              <th>{{ labels.organizerOrders.columns.order }}</th>
-              <th>{{ labels.organizerOrders.columns.buyer }}</th>
-              <th>{{ labels.organizerOrders.columns.status }}</th>
-              <th>{{ labels.organizerOrders.columns.payment }}</th>
-              <th>{{ labels.organizerOrders.columns.tickets }}</th>
-              <th>{{ labels.organizerOrders.columns.date }}</th>
-              <th class="text-right">{{ labels.organizerOrders.columns.total }}</th>
-              <th class="text-right">{{ labels.organizerOrders.columns.actions }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of filteredOrders(); track entry.order.id) {
-              <tr>
-                <td class="break-all font-bold text-base-content">{{ entry.order.id }}</td>
-                <td>
-                  <p class="font-bold text-base-content">{{ entry.buyer.name }}</p>
-                  <p class="text-sm text-muted">{{ entry.buyer.email }}</p>
-                </td>
-                <td><app-status-badge [status]="entry.order.status" /></td>
-                <td class="text-subtle">{{ paymentMethodLabel(entry.order.paymentMethod) }}</td>
-                <td>
-                  <p class="font-bold text-base-content">Emitidas: {{ ticketCount(entry) }}</p>
-                  <p class="text-sm text-muted">Solicitadas: {{ itemCount(entry) }}</p>
-                </td>
-                <td class="text-subtle">{{ formatDate(entry.order.createdAt) }}</td>
-                <td class="text-right font-black text-white">
-                  {{ formatMoney(entry.order.total, entry.order.currency) }}
-                </td>
-                <td class="text-right">
-                  @if (entry.order.status === 'manual_review') {
-                    <div class="flex justify-end gap-2">
-                      <button
-                        class="btn btn-success btn-xs"
-                        type="button"
-                        [disabled]="isReviewing(entry.order.id)"
-                        (click)="requestReview(entry.order.id, 'approve')"
-                      >
-                        {{
-                          isReviewing(entry.order.id)
-                            ? labels.organizerOrders.manualReview.processing
-                            : labels.organizerOrders.manualReview.approve
-                        }}
-                      </button>
-                      <button
-                        class="btn btn-error btn-xs"
-                        type="button"
-                        [disabled]="isReviewing(entry.order.id)"
-                        (click)="requestReview(entry.order.id, 'reject')"
-                      >
-                        {{ labels.organizerOrders.manualReview.reject }}
-                      </button>
-                    </div>
-                  } @else {
-                    <span class="text-sm text-muted">-</span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
       </section>
     } @else {
       <div class="mt-6">
@@ -218,10 +127,10 @@
 <dialog
   #reviewDialog
   aria-labelledby="decisionTitle"
-  class="m-auto rounded-xl border border-line bg-base-100 text-white w-[min(28rem,92vw)] p-5 backdrop:bg-black/75"
+  class="confirmation"
   (close)="decision.set(null)"
 >
-  <h2 id="decisionTitle" class="section-title">
+  <h2 id="decisionTitle" class="section-title" tabindex="-1" autofocus>
     {{ decision()?.action === 'approve' ? 'Aprobar pago' : 'Rechazar pago' }}
   </h2>
   @if (decision(); as choice) {
@@ -231,7 +140,7 @@
       {{ choice.entry.buyer.name }} · {{ paymentMethodLabel(order.paymentMethod) }}
     </p>
     <p class="break-all">Referencia: {{ order.paymentReference || 'Sin referencia' }}</p>
-    <p class="text-xl my-4 font-bold">{{ formatMoney(order.total, order.currency) }}</p>
+    <p class="amount text-xl my-4 font-bold">{{ formatMoney(order.total, order.currency) }}</p>
     <p>
       {{
         choice.action === 'approve'
@@ -240,8 +149,8 @@
       }}
     </p>
   }
-  <div class="flex flex-wrap justify-end gap-2 mt-5">
-    <button autofocus class="btn btn-ghost" (click)="reviewDialog.close()">Volver</button>
+  <div class="review-actions">
+    <button class="btn btn-ghost" (click)="reviewDialog.close()">Volver</button>
     <button
       class="btn"
       [class.btn-error]="decision()?.action === 'reject'"

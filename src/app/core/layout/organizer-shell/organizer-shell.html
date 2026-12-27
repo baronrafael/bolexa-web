@@ -8,7 +8,7 @@
       <app-demo-role-switcher />
     </div>
   </header>
-  <aside>
+  <aside aria-label="Navegación del organizador">
     <a class="brand-link hidden lg:inline-flex" routerLink="/">{{ labels.brand.name }}</a>
     <p class="hidden lg:block mt-2 text-sm text-muted">Portal del organizador</p>
     <nav aria-label="Organizador">
@@ -39,37 +39,24 @@
       >
     </nav>
     @if (selected()) {
-      <section
-        class="event-tools"
-        [class.contextual]="context()?.id && context()?.segment !== 'edit'"
-      >
-        <label class="form-control"
-          ><span class="label-text text-muted">Gestionar evento</span>
-          <select
-            aria-label="Gestionar evento"
-            class="select"
-            #chooser
-            (change)="changeEvent(chooser)"
+      <section class="event-tools" [class.contextual]="!!context()?.id">
+        <app-organizer-event-subnav [eventId]="selected()">
+          <label class="form-control min-w-0"
+            ><span class="label-text text-muted">Gestionar evento</span>
+            <select
+              aria-label="Gestionar evento"
+              class="select"
+              #chooser
+              (change)="changeEvent(chooser)"
+            >
+              @for (event of events(); track event.id) {
+                <option [value]="event.id" [selected]="event.id === selected()">
+                  {{ event.title }}
+                </option>
+              }
+            </select></label
           >
-            @for (event of events(); track event.id) {
-              <option [value]="event.id" [selected]="event.id === selected()">
-                {{ event.title }}
-              </option>
-            }
-          </select></label
-        >
-        <nav aria-label="Gestión del evento">
-          @for (op of operations; track op.segment) {
-            <a
-              [routerLink]="['/organizer/events', selected(), op.segment]"
-              routerLinkActive="active"
-              ariaCurrentWhenActive="page"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="op.icon" /></svg
-              >{{ op.label }}</a
-            >
-          }
-        </nav>
+        </app-organizer-event-subnav>
       </section>
     }
   </aside>

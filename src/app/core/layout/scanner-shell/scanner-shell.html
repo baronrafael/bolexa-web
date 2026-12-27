@@ -1,11 +1,8 @@
-<div class="min-h-screen bg-base-100 text-base-content">
-  <header class="border-b border-line bg-base-200/60 px-4 py-3">
+<div class="gate workspace min-h-screen bg-base-100 text-base-content">
+  <header class="border-b border-line">
     <div class="shell-header mx-auto max-w-5xl gap-2">
       <div>
         <a class="brand-link" routerLink="/">{{ labels.brand.scannerName }}</a>
-        <p class="eyebrow hidden text-success sm:block">
-          {{ labels.shells.scanner.mode }}
-        </p>
       </div>
 
       <div class="shell-actions">
@@ -17,7 +14,7 @@
 
   @if (navLinks().length > 1) {
     <nav
-      class="nav-strip mx-auto mb-5 max-w-5xl border-b border-line px-4 [--nav-color:var(--color-success)]"
+      class="nav-strip mx-auto max-w-5xl border-b border-line"
       [attr.aria-label]="labels.navigation.scannerAriaLabel"
     >
       @for (link of navLinks(); track link.path) {
@@ -39,7 +36,7 @@
     </nav>
   }
 
-  <main class="mx-auto max-w-5xl px-5 pb-10">
+  <main class="mx-auto max-w-5xl pb-10">
     <router-outlet />
   </main>
 </div>

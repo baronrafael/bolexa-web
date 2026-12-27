@@ -1,115 +1,109 @@
-@if (loading()) {
+@if (data.loading()) {
   <app-loading-state [title]="labels.organizerEventDetail.loadingTitle" [rows]="5" />
-} @else if (errorMessage(); as message) {
-  <section class="rounded-box border border-error/30 bg-error/10 panel-body">
-    <h1 class="mt-3 page-title">
-      {{ labels.organizerEventDetail.errorTitle }}
-    </h1>
-    <p class="mt-3 max-w-2xl text-subtle">{{ message }}</p>
-    <button class="btn btn-error mt-6" type="button" (click)="retry()">
-      {{ labels.organizerEventDetail.retry }}
-    </button>
-  </section>
-} @else if (notFound()) {
+} @else if (data.errorMessage(); as message) {
+  <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
+    [title]="labels.organizerEventDetail.errorTitle"
+    [description]="message"
+    (retry)="data.retry()"
+  />
+} @else if (data.notFound()) {
   <app-empty-state
+    [page]="true"
     actionLink="/organizer/events"
     [actionLabel]="labels.organizerEventDetail.backToEvents"
     [title]="labels.organizerEventDetail.notFoundTitle"
     [description]="labels.organizerEventDetail.notFoundDescription"
   />
-} @else if (eventDetail(); as detail) {
-  <app-organizer-event-subnav [eventId]="detail.event.id" />
-
-  <section class="overflow-hidden panel">
-    <div class="grid gap-0 lg:grid-cols-[1.2fr_0.8fr]">
-      <div class="panel-body sm:p-8">
-        <div class="flex flex-wrap items-center gap-3">
-          <app-status-badge [status]="detail.event.status" />
-        </div>
-
-        <h1 class="mt-4 page-title">
-          {{ detail.event.title }}
-        </h1>
-        <p class="mt-3 max-w-2xl text-muted">{{ detail.event.description }}</p>
-
-        <dl class="data-group mt-6 text-sm sm:grid-cols-2">
-          <div>
-            <dt class="font-semibold text-muted">{{ labels.organizerEventDetail.date }}</dt>
-            <dd class="mt-1 font-bold text-base-content">
-              {{ formatDate(detail.event.startsAt) }}
-            </dd>
-          </div>
-          <div>
-            <dt class="font-semibold text-muted">{{ labels.organizerEventDetail.venue }}</dt>
-            <dd class="mt-1 font-bold text-base-content">
-              {{ detail.venue.name }} · {{ detail.venue.city }}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="min-h-64 bg-base-200/60">
-        @if (detail.event.coverImageUrl) {
-          <img
-            class="h-full min-h-64 w-full object-cover opacity-90"
-            [appEventCover]="detail.event.coverImageUrl"
-            sizes="(min-width: 1024px) min(40vw, 560px), 95vw"
-            alt=""
-          />
-        } @else {
-          <div class="flex h-full min-h-64 items-center justify-center p-8 text-center">
-            <p class="max-w-xs eyebrow text-muted">
-              {{ labels.organizerEventDetail.coverFallback }}
-            </p>
-          </div>
-        }
-      </div>
-    </div>
-  </section>
-
-  <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    @for (metric of metricCards(); track metric.title) {
-      <app-metric-card
-        [title]="metric.title"
-        [value]="metric.value"
-        [description]="metric.description"
-        [tone]="metric.tone"
-      />
+} @else if (data.detail(); as detail) {
+  <header>
+    <app-event-summary [detail]="detail" [primary]="true"
+      ><app-status-badge class="inline-flex mt-2" [status]="detail.event.status"
+    /></app-event-summary>
+    @if (detail.event.status === 'published') {
+      <a
+        class="inline-flex items-center gap-2 text-link font-semibold min-h-11 text-sm"
+        [routerLink]="['/events', detail.event.slug]"
+        >Ver en cartelera
+        <svg
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          width="16"
+          height="16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path d="M6 18 18 6M6 6h12v12" /></svg
+      ></a>
     }
-  </section>
-
-  <section class="mt-8 grid gap-6 xl:grid-cols-[0.8fr_1.2fr]">
-    <article class="panel panel-body">
-      <h2 class="section-title">
-        {{ labels.organizerEventDetail.sections.checkInProgress }}
-      </h2>
-      <p class="mt-2 text-sm text-muted">
-        {{ checkedInTickets() }} {{ labels.organizerEventDetail.checkedIn }} ·
-        {{ ticketsSold() - checkedInTickets() }} {{ labels.organizerEventDetail.pending }}
-      </p>
-      <div class="mt-5 meter">
-        <div class="bg-warning" [style.width.%]="checkInProgress()"></div>
+  </header>
+  @if (detail.event.description) {
+    <p class="text-muted mt-3 max-w-prose text-sm whitespace-pre-line">
+      {{ detail.event.description }}
+    </p>
+  }
+  @if (sales(); as values) {
+    <dl class="totals numeric">
+      <div>
+        <dt>Ingresos sin comisión</dt>
+        <dd>{{ values.revenue }}</dd>
       </div>
-      <p class="mt-3 text-sm font-semibold text-subtle">
-        {{ checkInProgress() }}% {{ labels.organizerEventDetail.completed }}
-      </p>
-    </article>
-
-    <article class="panel panel-body">
-      <h2 class="section-title">
-        {{ labels.organizerEventDetail.sections.quickLinks }}
-      </h2>
-      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        @for (action of labels.organizerEventDetail.actions; track action.label) {
-          <a
-            class="rounded-field bg-base-300 p-4 transition hover:border-primary/40 hover:bg-primary/10"
-            [routerLink]="['/organizer/events', detail.event.id, action.segment]"
+      <div>
+        <dt>Entradas vendidas</dt>
+        <dd>{{ values.paid }}</dd>
+      </div>
+      <div>
+        <dt>Cupos ocupados</dt>
+        <dd>{{ values.occupied }} / {{ values.capacity }}</dd>
+      </div>
+      <div>
+        <dt>Ingresaron</dt>
+        <dd>{{ attended() }}</dd>
+      </div>
+    </dl>
+  }
+  <div class="actions">
+    <section>
+      <h2 class="section-title">Control de acceso</h2>
+      @if (attended() + pending()) {
+        <div class="flex flex-wrap justify-between gap-2 mt-4 text-sm numeric">
+          <span>{{ attended() }} de {{ attended() + pending() }} ingresos</span>
+          <strong class="text-success">{{ progress() }} %</strong>
+        </div>
+        <div class="meter mt-2" aria-hidden="true">
+          <div class="bg-success" [style.width.%]="progress()"></div>
+        </div>
+        <p class="mt-2 text-muted text-sm">
+          {{ pending() }} {{ pending() === 1 ? 'entrada pendiente' : 'entradas pendientes' }}
+        </p>
+      } @else {
+        <p class="mt-3 text-muted">Aún no hay entradas activas.</p>
+      }
+    </section>
+    <section>
+      <h2 class="section-title">Gestionar evento</h2>
+      @for (action of labels.organizerEventDetail.actions; track action.segment) {
+        <a [routerLink]="['/organizer/events', detail.event.id, action.segment]">
+          <div>
+            <strong>{{ action.label }}</strong>
+            <p class="mt-1 text-sm text-muted">{{ action.description }}</p>
+          </div>
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            stroke="currentColor"
+            stroke-width="1.8"
+            fill="none"
+            aria-hidden="true"
           >
-            <p class="font-black text-white">{{ action.label }}</p>
-            <p class="mt-2 text-sm text-muted">{{ action.description }}</p>
-          </a>
-        }
-      </div>
-    </article>
-  </section>
+            <path d="m9 5 7 7-7 7" />
+          </svg>
+        </a>
+      }
+    </section>
+  </div>
 }

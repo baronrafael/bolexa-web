@@ -1,5 +1,5 @@
 import { EventCover } from '../../../shared/ui/event-cover';
-import { PrepareEvent } from '../../../core/navigation/prepare-event';
+import { PrepareEvent } from '../../../core/navigation/purchase-pages';
 import { DiscoveryPreferences } from '../discovery-preferences';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory } from '../../../data-access/models';

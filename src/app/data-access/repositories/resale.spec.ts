@@ -27,6 +27,62 @@ describe('Local resale', () => {
     auth.switchUser(owner);
   });
 
+  it('only offers eligible tickets to their holder and keeps listings separate from new sales', async () => {
+    const inventory = (eventId: string | null = null) => market.inventory(eventId, Date.now());
+    const eventId = ticket().eventId;
+    expect(market.event(eventId)?.event.slug).toBe('caracas-music-fest');
+    expect(market.event('unknown')).toBeUndefined();
+    expect(inventory('other')).toEqual([]);
+    expect(inventory(eventId).map((t) => t.id)).toEqual([id, 'ticket-1002']);
+    transfers.invite('ticket-1002', buyer);
+    const listing = await market.publish(id);
+    expect(inventory()).toMatchObject([{ id, price: 35, listed: true }]);
+    expect(inventory()[0]).not.toHaveProperty('qrCode');
+    auth.switchUser(buyer);
+    expect(inventory()).toEqual([]);
+    expect(offers()).toMatchObject([{ id: listing, manageId: null }]);
+    auth.switchUser('user-carlos-entrada');
+    expect(inventory()).toEqual([]);
+    expect(offers()).toEqual([]);
+  });
+
+  it('scopes each resale receipt to the participants and uses the recorded amount after a transfer', async () => {
+    const listing = await market.publish(id);
+    const receipt = () => market.receipt(listing, Date.now());
+    expect(receipt()).toBeUndefined();
+    auth.switchUser(buyer);
+    await expect(market.simulatePurchase(listing, 'declined')).rejects.toThrow();
+    expect(receipt()).toBeUndefined();
+    await market.simulatePurchase(listing, 'approved');
+    expect(receipt()).toMatchObject({
+      buyer: true,
+      ticketId: id,
+      state: 'valid',
+      details: { price: 35, currency: 'USD', type: 'General' },
+    });
+    expect(JSON.stringify(receipt())).not.toMatch(
+      /Andrea|Lucía|@example|BLX-|order-1001|user-andrea/,
+    );
+    expect(market.receipt('unknown', Date.now())).toBeUndefined();
+    transfers.invite(id, owner);
+    const invitation = ticket().invitation!.id;
+    auth.switchUser(owner);
+    expect(receipt()).toMatchObject({ buyer: false, state: 'transferred' });
+    transfers.respond(id, invitation, 'accept');
+    db.update((state) => {
+      state.orderItems[0].unitPrice = 17;
+    });
+    auth.switchUser(buyer);
+    expect(receipt()).toMatchObject({ buyer: true, state: 'transferred', details: { price: 35 } });
+    db.update((state) => {
+      state.users.push({ ...state.users.find((u) => u.id === buyer)!, id: 'other-consumer' });
+    });
+    auth.switchUser('other-consumer');
+    expect(receipt()).toBeUndefined();
+    auth.switchUser('user-carlos-entrada');
+    expect(receipt()).toBeUndefined();
+  });
+
   it('freezes admission and transfer, and restores a different QR after withdrawal', async () => {
     const { eventId, qrCode } = ticket();
     const offer = await market.publish(id);
@@ -113,7 +169,10 @@ describe('Local resale', () => {
     });
     await expect(market.simulatePurchase(current, 'approved')).rejects.toThrow();
     auth.switchUser(owner);
+    expect(market.inventory(null, Date.now())).toMatchObject([{ id, closed: true, listed: true }]);
+    expect(market.forOwner(id, Date.now())?.details?.closed).toBe(true);
     await market.withdraw(current);
+    expect(market.inventory(null, Date.now())).toEqual([]);
     expect(ticket().listing).toBeUndefined();
     await expect(market.publish(id)).rejects.toThrow();
   });

@@ -1,15 +1,17 @@
 section {
-  margin-top: 1.5rem;
-  border-bottom: 1px solid var(--color-line);
-  padding-bottom: 1.5rem;
+  margin-top: 0.5rem;
+  padding-bottom: 1.1rem;
 }
 .choices {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   column-gap: 1.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid var(--color-line);
 }
 .choices button {
+  flex: none;
   min-height: var(--target);
   color: var(--color-muted);
   font-size: 0.9375rem;
@@ -22,7 +24,7 @@ a:hover strong {
   color: var(--color-link);
 }
 .choices button[aria-pressed='true'] {
-  color: var(--color-base-content);
+  color: var(--color-link);
   border-color: var(--color-primary);
 }
 ol {
@@ -81,26 +83,51 @@ strong {
   }
 }
 
-@container viewport (max-width: 36rem) {
-  section {
-    margin-top: 0.5rem;
-  }
+details {
+  border-block: 1px solid var(--color-line);
+}
+summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--target);
+}
+summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: none;
+  transform: rotate(45deg);
+  margin-right: 0.5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+}
+details[open] summary::after {
+  transform: rotate(225deg);
+}
+@container viewport (width < 36rem) {
   .choices {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-    margin-bottom: 1.25rem;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding-inline: var(--page-gutter);
+    column-gap: 1.15rem;
   }
   .choices button {
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-field);
+    font-size: 0.9rem;
   }
-  .choices button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    border-color: var(--color-primary);
-    color: var(--color-link);
+  ol {
+    gap: 0;
   }
-  .choices button:first-child:nth-last-child(odd) {
-    grid-column: 1/-1;
+  li + li {
+    border-top: 1px solid var(--color-line);
+  }
+  a {
+    padding-block: 0.75rem;
+  }
+  .choices {
+    margin-bottom: 0.25rem;
+  }
+  section {
+    padding-bottom: 0;
   }
 }

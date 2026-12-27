@@ -1,6 +1,8 @@
 <section class="min-w-0">
-  <h2 class="section-title">{{ labels.buyerInfo }}</h2>
-  <div class="mt-5 grid gap-4 sm:grid-cols-2">
+  @if (showHeading()) {
+    <h2 class="section-title">{{ labels.buyerInfo }}</h2>
+  }
+  <div class="grid gap-4 sm:grid-cols-2" [class.mt-5]="showHeading()">
     @for (field of fields; track field.key) {
       @let error = errors()?.[field.key];
       @let errorId = 'checkout-' + field.key + '-error';

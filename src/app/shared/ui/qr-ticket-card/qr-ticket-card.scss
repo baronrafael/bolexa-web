@@ -1,81 +1,193 @@
 article {
   overflow-wrap: anywhere;
 }
-header {
-  isolation: isolate;
-  position: relative;
-  padding: 1rem;
+.holder,
+.toolbar,
+.brand,
+.zoom span,
+summary,
+.toolbar button {
   display: flex;
-  align-items: end;
-  min-height: 8rem;
-  background: var(--color-base-300);
-  color: white;
+  align-items: center;
+  gap: 0.5rem;
 }
-header img,
-header:after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
+.holder,
+.toolbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
 }
-header:after {
-  content: '';
-  background: linear-gradient(0deg, #050914 2%, #050914c9 48%, #05091438);
-  z-index: -1;
+.holder {
+  padding: 0.875rem 1rem;
+}
+.type,
+h2 {
+  font-size: 1.125rem;
+  font-weight: 660;
+  line-height: 1.3;
+}
+.name,
+.caption p {
+  color: var(--color-subtle);
+  font-size: 0.94rem;
+  margin-top: 0.125rem;
 }
 .access {
   padding: 1rem;
+}
+.valid .access {
+  padding-bottom: 0.375rem;
   text-align: center;
   align-content: center;
 }
 .zoom {
   display: grid;
-  margin: auto;
+  width: 100%;
   justify-items: center;
-  gap: 0.6rem;
-  padding-bottom: 0.55rem;
-}
-.zoom img {
-  width: min(70vw, 17rem, max(14rem, 37dvh));
-  border-radius: var(--radius-field);
-}
-img {
-  image-rendering: auto;
 }
 .zoom img,
 dialog img {
   image-rendering: pixelated;
+  background: white;
+  aspect-ratio: 1;
+  border-radius: var(--radius-field);
+}
+.zoom img {
+  width: min(100%, 72vw, 17rem, max(13rem, 34dvh));
+}
+.zoom span,
+summary,
+.toolbar button {
+  justify-content: center;
+  min-height: var(--target);
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: var(--color-link);
+}
+svg {
+  width: 1.25rem;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.hint,
+details {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+summary {
+  color: var(--color-subtle);
+  font-weight: 520;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '';
+  width: 0.48rem;
+  height: 0.48rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin: -0.2rem 0 0 0.25rem;
+}
+[open] summary::after {
+  transform: rotate(225deg);
+  margin-top: 0.25rem;
+}
+details p {
+  padding: 0.25rem 0 0.875rem;
+  color: var(--color-base-content);
 }
 dialog {
   margin: auto;
-  background: white;
-  color: #0a1220;
-  text-align: center;
-  padding: 1rem;
-  border-radius: var(--radius-box);
-  max-height: 95dvh;
   max-width: 96vw;
+  max-height: 96dvh;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+  overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #030711e6;
+  background: #020409f2;
 }
-dialog img {
-  width: min(85vw, 65dvh, 34rem);
-  margin: auto;
+.viewer {
+  padding: 0.5rem min(0.75rem, 3vw) 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  width: min(95vw, calc(66dvh + 1.5rem), 34rem);
 }
-@container viewport (width >= 48rem) {
-  article {
+.toolbar {
+  width: 100%;
+  padding-left: 0.5rem;
+}
+.brand {
+  font-size: min(1.25rem, 6vw, 7dvh);
+  font-weight: 780;
+  letter-spacing: -0.035em;
+  gap: 0.3rem;
+}
+.brand::before {
+  content: '';
+  width: 1.35em;
+  height: 1.35em;
+  background: var(--brand-mark, url('/bolexa.svg')) center / contain no-repeat;
+}
+.toolbar button {
+  min-width: var(--target);
+  color: var(--color-base-content);
+}
+.viewer img {
+  width: 100%;
+  min-width: 0;
+}
+.caption {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+}
+.caption app-ticket-pager {
+  margin-top: 0.5rem;
+}
+@container viewport (width>=48rem) {
+  .valid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-columns: minmax(0, 1fr) 20.5rem;
   }
-  header {
-    min-height: 18rem;
-    padding: 1.6rem;
-  }
-  .access {
+  .valid .access {
     border-top: 0;
-    border-left: 1px dashed var(--color-line-strong);
+    border-left: 1px dashed var(--color-control);
+  }
+  .valid .tear::before,
+  .valid .tear::after {
+    left: -0.55rem;
+  }
+  .valid .tear::after {
+    top: auto;
+    bottom: -0.55rem;
+  }
+  .holder {
+    padding: 1.25rem 1.5rem;
+  }
+}
+@media (orientation: landscape) and (height<35rem) {
+  .viewer {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    width: min(95vw, 172dvh);
+    padding: 0.625rem;
+  }
+  .viewer img {
+    grid-row: 1/3;
+    align-self: start;
+    position: sticky;
+    top: 0;
+  }
+  .caption {
+    align-self: center;
   }
 }

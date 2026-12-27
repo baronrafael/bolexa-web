@@ -1,40 +1,55 @@
-<article class="panel panel-body">
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <p class="eyebrow text-muted">
-        {{ labels().columns.order }}
-      </p>
-      <h2 class="mt-2 break-all text-xl font-black text-white">{{ entry().order.id }}</h2>
+@let order = entry().order;
+<article>
+  <div class="row">
+    <div class="buyer">
+      <h2>{{ entry().buyer.name }}</h2>
+      <p>{{ entry().buyer.email }}</p>
     </div>
-    <app-status-badge [status]="entry().order.status" />
-  </div>
-
-  <div class="data-group mt-5 text-sm sm:grid-cols-2">
-    <div>
-      <p class="text-muted">{{ labels().columns.buyer }}</p>
-      <p class="mt-1 font-bold text-base-content">{{ entry().buyer.name }}</p>
-      <p class="break-all text-muted">{{ entry().buyer.email }}</p>
+    <app-status-badge [status]="order.status" />
+    <div class="price">
+      <strong class="numeric">{{ formattedTotal() }}</strong>
+      <p>{{ paymentMethodLabel() }}</p>
     </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.payment }}</p>
-      <p class="mt-1 font-bold text-base-content">{{ paymentMethodLabel() }}</p>
-    </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.tickets }}</p>
-      <p class="mt-1 font-bold text-base-content">Emitidas: {{ ticketCount() }}</p>
-      <p class="text-muted">Solicitadas: {{ itemCount() }}</p>
-    </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.total }}</p>
-      <p class="mt-1 font-bold text-base-content">{{ formattedTotal() }}</p>
-      <p class="text-muted">{{ formattedDate() }}</p>
+    <div class="identity">
+      <strong>{{ order.id }}</strong
+      ><time [attr.datetime]="order.createdAt">{{ formattedDate() }}</time>
     </div>
   </div>
-
+  <div class="lower">
+    @let issued =
+      ticketCount() + ' de ' + itemCount() + (itemCount() === 1 ? ' emitida' : ' emitidas');
+    @if (ticketCount()) {
+      <a
+        [routerLink]="['/organizer/events', order.eventId, 'attendees']"
+        [queryParams]="{ order: order.id }"
+        [attr.aria-label]="'Ver entradas de ' + order.id + ' · ' + issued"
+        >{{ issued }}</a
+      >
+    } @else {
+      <span>{{ issued }}</span>
+    }
+    <details [open]="order.status === manualReviewStatus">
+      <summary>Detalle del pago</summary>
+      <dl class="numeric">
+        <div>
+          <dt>Referencia</dt>
+          <dd>{{ order.paymentReference || 'Sin referencia' }}</dd>
+        </div>
+        <div>
+          <dt>Entradas</dt>
+          <dd>{{ formatMoney(order.subtotal, order.currency) }}</dd>
+        </div>
+        <div>
+          <dt>Servicio</dt>
+          <dd>{{ formatMoney(order.fees, order.currency) }}</dd>
+        </div>
+      </dl>
+    </details>
+  </div>
   @if (entry().order.status === manualReviewStatus) {
-    <div class="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
+    <div class="flex flex-wrap gap-3 mt-2">
       <button
-        class="btn btn-success btn-sm"
+        class="btn btn-success min-h-11"
         type="button"
         [disabled]="reviewing()"
         (click)="approve.emit(entry().order.id)"
@@ -42,7 +57,7 @@
         {{ reviewing() ? labels().manualReview.processing : labels().manualReview.approve }}
       </button>
       <button
-        class="btn btn-error btn-sm"
+        class="btn btn-error min-h-11"
         type="button"
         [disabled]="reviewing()"
         (click)="reject.emit(entry().order.id)"

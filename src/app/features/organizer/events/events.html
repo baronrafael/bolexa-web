@@ -8,13 +8,14 @@
   <app-loading-state [title]="labels.organizerEvents.loadingTitle" [rows]="4" />
 } @else if (error(); as message) {
   <app-error-state
+    actionLink="/organizer/dashboard"
+    actionLabel="Ver ventas"
     title="No pudimos cargar los eventos"
     [description]="message"
-    retryLabel="Reintentar"
     (retry)="retry()"
   />
 } @else if (events().length) {
-  <div class="mt-6 grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
+  <div class="event-search">
     <app-search-input
       label="Buscar en mis eventos"
       placeholder="Evento, lugar o ciudad"
@@ -41,7 +42,7 @@
       </button>
     }
   </div>
-  <section class="grid gap-4" aria-label="Eventos del organizador">
+  <section aria-label="Eventos del organizador">
     @for (detail of filtered(); track detail.event.id) {
       <app-organizer-event-list-item [detail]="detail" />
     } @empty {

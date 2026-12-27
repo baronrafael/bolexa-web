@@ -1,0 +1,30 @@
+.events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 2.5rem;
+}
+article {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0 0.95rem;
+  border-top: 1px solid var(--color-line);
+}
+app-event-summary {
+  margin-bottom: 1rem;
+}
+app-admission-progress {
+  margin-block: auto 1rem;
+}
+svg {
+  flex: none;
+  width: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+@container viewport (width>=54rem) {
+  .events {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

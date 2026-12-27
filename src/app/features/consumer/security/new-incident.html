@@ -1,15 +1,10 @@
-<main class="page max-w-2xl py-7 lg:py-12">
-  <a
-    routerLink="/security"
-    class="text-link text-sm font-semibold inline-flex items-center min-h-11"
-    >← Centro de seguridad</a
-  >
-  <h1 class="page-title mt-3">{{ site ? 'Denunciar una página' : 'Nueva incidencia' }}</h1>
-  <p class="mt-3 text-muted">
-    La demo guarda el caso en este navegador. Ninguna denuncia se envía a terceros ni a un equipo de
-    soporte.
+<main class="page max-w-2xl pt-1 pb-10 lg:pt-6">
+  <a appBackLink routerLink="/security">Centro de seguridad</a>
+  <h1 class="page-title mt-2">{{ site ? 'Denunciar una página' : 'Nueva incidencia' }}</h1>
+  <p class="mt-2 text-sm text-muted">
+    Esta demo guarda el caso en tu navegador. No se envía a soporte.
   </p>
-  <form #form novalidate class="grid gap-5 mt-7" (submit)="$event.preventDefault(); submit(form)">
+  <form #form novalidate class="grid gap-5 mt-6" (submit)="$event.preventDefault(); submit(form)">
     @if (site) {
       <div class="form-control">
         <label class="label-text" for="address">Dirección sospechosa</label>
@@ -27,22 +22,37 @@
           placeholder="ejemplo.com"
           [value]="address()"
           (input)="address.set(url.value)"
-          [attr.aria-invalid]="(attempted() || address()) && !domain() ? 'true' : null"
-          aria-describedby="domain-note"
+          (blur)="addressTouched.set(true)"
+          [attr.aria-invalid]="invalidAddress() ? 'true' : null"
+          [attr.aria-describedby]="invalidAddress() ? 'domain-error domain-note' : 'domain-note'"
         />
         <p class="text-sm text-muted" id="domain-note">
           Pega el enlace sin abrirlo. Solo se guardará el dominio.
         </p>
         @if (domain()) {
-          <div class="domain" role="status">
-            <p class="text-sm text-muted">Dominio detectado</p>
-            <strong class="block mb-3">{{ domain() }}</strong>
+          <div class="domain" role="status" [class.mismatch]="domain() !== official">
             @if (domain() === official) {
-              El nombre coincide con {{ official }}. Esto no garantiza que un mensaje sea auténtico.
-              Escribe la dirección directamente en el navegador.
+              <strong>El dominio coincide con la demo</strong>
+              <p class="hostname">{{ domain() }}</p>
+              <p>
+                Esto no confirma quién te envió el mensaje. Escribe la dirección directamente en el
+                navegador.
+              </p>
             } @else {
-              <strong class="text-warning">Dominio diferente al de la demo.</strong> La dirección de
-              Bolexa es {{ official }}. No compartas datos ni envíes dinero.
+              <strong>Dominio diferente al de la demo</strong>
+              <dl>
+                <div>
+                  <dt>Recibido</dt>
+                  <dd>
+                    <bdi>{{ domain() }}</bdi>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Demo</dt>
+                  <dd>{{ official }}</dd>
+                </div>
+              </dl>
+              <p>No compartas datos ni envíes dinero.</p>
             }
           </div>
           @if (duplicate(); as existing) {
@@ -52,30 +62,38 @@
               >Ya existe un caso abierto. Ver denuncia →</a
             >
           }
-        } @else if (attempted() || address()) {
-          <p role="alert" class="text-error text-sm">
+        } @else if (invalidAddress()) {
+          <p role="alert" id="domain-error" class="text-error text-sm">
             Escribe un dominio o un enlace HTTP o HTTPS sin credenciales.
           </p>
         }
       </div>
       <div class="form-control">
         <label class="label-text" for="source">¿Dónde lo encontraste?</label>
-        <select id="source" class="select" required #channel (change)="setSource(channel.value)">
+        <select
+          id="source"
+          class="select"
+          required
+          #channel
+          [attr.aria-invalid]="attempted() && !source() ? 'true' : null"
+          [attr.aria-describedby]="attempted() && !source() ? 'source-error' : null"
+          (change)="setSource(channel.value)"
+        >
           <option value="">Elige un medio</option>
           @for (key of channels; track key) {
             <option [value]="key">{{ sources[key] }}</option>
           }
         </select>
         @if (attempted() && !source()) {
-          <p class="text-sm text-error" role="alert">Selecciona un medio.</p>
+          <p class="text-sm text-error" role="alert" id="source-error">Selecciona un medio.</p>
         }
       </div>
-      <fieldset class="grid gap-2">
+      <fieldset [attr.aria-describedby]="attempted() && !exposure() ? 'exposure-error' : null">
         <legend class="label-text mb-2">¿Qué ocurrió?</legend>
         @for (key of exposures; track key) {
           <label class="choice"
             ><input
-              class="radio radio-primary radio-sm"
+              [attr.aria-invalid]="attempted() && !exposure() ? 'true' : null"
               type="radio"
               name="exposure"
               required
@@ -86,7 +104,7 @@
           >
         }
         @if (attempted() && !exposure()) {
-          <p role="alert" class="text-sm text-error">Selecciona lo ocurrido.</p>
+          <p role="alert" class="text-sm text-error" id="exposure-error">Selecciona lo ocurrido.</p>
         }
       </fieldset>
     } @else {
@@ -123,7 +141,10 @@
             }
           </select>
           @if (reference()) {
-            <span class="text-sm text-muted break-all">{{ reference() }}</span>
+            <p class="text-sm text-muted">
+              {{ kind() === 'payment' ? 'Orden seleccionada' : 'Entrada seleccionada' }} ·
+              <bdi>{{ reference() }}</bdi>
+            </p>
           }
         </div>
       }
@@ -138,27 +159,33 @@
           minlength="5"
           maxlength="500"
           autocomplete="off"
-          aria-describedby="guidance"
+          [attr.aria-describedby]="
+            attempted() && textError() ? 'description-error guidance' : 'guidance'
+          "
           [attr.aria-invalid]="attempted() && textError() ? 'true' : null"
           (input)="description.set(text.value)"
         ></textarea>
-        <p class="text-sm text-muted" id="guidance">
-          Usa datos ficticios. Omite contraseñas, datos personales, códigos QR y datos de pago.
-          Máximo 500 caracteres.
-        </p>
+        <div class="guidance text-sm text-muted">
+          <p id="guidance">
+            Usa datos ficticios. Omite contraseñas, datos personales, códigos QR y datos de pago.
+          </p>
+          <span class="numeric">{{ description().length }} / 500</span>
+        </div>
         @if (attempted() && textError()) {
-          <p role="alert" class="text-error text-sm">{{ textError() }}</p>
+          <p role="alert" class="text-error text-sm" id="description-error">{{ textError() }}</p>
         }
       </div>
-      <a routerLink="/security/report" class="text-sm font-semibold text-link"
-        >¿Se trata de una página falsa? Denunciar página →</a
-      >
     }
     @if (error()) {
       <p class="text-warning" role="alert">{{ error() }}</p>
     }
     <button type="submit" class="btn btn-primary" [disabled]="busy() || (site && !!duplicate())">
-      {{ site ? 'Guardar denuncia' : 'Crear incidencia' }}
+      {{ busy() ? 'Guardando…' : site ? 'Guardar denuncia' : 'Crear incidencia' }}
     </button>
   </form>
+  @if (!site) {
+    <a class="report" routerLink="/security/report"
+      >Denunciar una página sospechosa <span aria-hidden="true">→</span></a
+    >
+  }
 </main>

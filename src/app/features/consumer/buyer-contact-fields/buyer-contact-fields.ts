@@ -10,6 +10,7 @@ import type { BuyerContact, BuyerContactErrors } from '../buyer-details';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuyerContactFields {
+  readonly showHeading = input(true);
   readonly contact = input.required<BuyerContact>();
   readonly errors = input<BuyerContactErrors | null>(null);
   readonly edited = output<Partial<BuyerContact>>();

@@ -7,9 +7,7 @@
     [attr.aria-expanded]="isOpen()"
     (click)="toggleMenu()"
   >
-    <span aria-hidden="true" class="sm:hidden text-base font-bold">{{
-      auth.currentUser().name.charAt(0)
-    }}</span>
+    <span aria-hidden="true" class="sm:hidden text-base font-bold">{{ auth.initials() }}</span>
     <span class="sr-only">{{ labels.auth.areaSwitcherPrefix }}</span>
     <span class="font-bold max-sm:sr-only"
       >{{ roleLabel(auth.currentUser().role) }}

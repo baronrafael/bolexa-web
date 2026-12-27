@@ -1,0 +1,13 @@
+@for (method of methods; track method) {
+  <label>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path [attr.d]="icons[method]" /></svg>
+    {{ labels[method] }}
+    <input
+      type="radio"
+      name="payment"
+      [value]="method"
+      [checked]="selected() === method"
+      (change)="chosen.emit(method)"
+    />
+  </label>
+}

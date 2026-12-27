@@ -1,18 +1,28 @@
 import type { Routes } from '@angular/router';
-import { SecurityCenter } from './security-center';
-import { NewIncident } from './new-incident';
-import { IncidentDetail } from './incident-detail';
-import { OwnershipHistory } from './ownership-history';
+const incidentForm = () => import('./new-incident').then((m) => m.NewIncident);
 
 export const securityRoutes: Routes = [
-  { path: '', pathMatch: 'full', title: 'Centro de seguridad | Bolexa', component: SecurityCenter },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Centro de seguridad | Bolexa',
+    loadComponent: () => import('./security-center').then((m) => m.SecurityCenter),
+  },
   {
     path: 'report',
     title: 'Denunciar una página | Bolexa',
-    component: NewIncident,
+    loadComponent: incidentForm,
     data: { site: true },
   },
-  { path: 'new', title: 'Nueva incidencia | Bolexa', component: NewIncident },
-  { path: 'history', title: 'Historial de titularidad | Bolexa', component: OwnershipHistory },
-  { path: 'incidents/:id', title: 'Detalle de incidencia | Bolexa', component: IncidentDetail },
+  { path: 'new', title: 'Nueva incidencia | Bolexa', loadComponent: incidentForm },
+  {
+    path: 'history',
+    title: 'Historial de titularidad | Bolexa',
+    loadComponent: () => import('./ownership-history').then((m) => m.OwnershipHistory),
+  },
+  {
+    path: 'incidents/:id',
+    title: 'Detalle de incidencia | Bolexa',
+    loadComponent: () => import('./incident-detail').then((m) => m.IncidentDetail),
+  },
 ];

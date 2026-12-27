@@ -1,72 +1,111 @@
-@if (loading()) {
+@if (data.loading()) {
   <app-loading-state [title]="labels.organizerReports.loadingTitle" [rows]="5" />
-} @else if (notFound()) {
+} @else if (data.errorMessage(); as message) {
+  <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
+    [title]="labels.organizerEventDetail.errorTitle"
+    [description]="message"
+    (retry)="data.retry()"
+  />
+} @else if (data.notFound()) {
   <app-empty-state
+    [page]="true"
     actionLink="/organizer/events"
     [actionLabel]="labels.organizerReports.backToEvents"
     [title]="labels.organizerReports.notFoundTitle"
     [description]="labels.organizerReports.notFoundDescription"
   />
-} @else if (eventDetail(); as detail) {
-  <app-organizer-event-subnav [eventId]="detail.event.id" />
-
-  <section class="workspace-heading">
-    <div>
-      <h1 class="mt-4 page-title">
-        {{ labels.organizerReports.title }}
-      </h1>
-      <p class="mt-3 max-w-2xl text-muted">
-        {{ detail.event.title }} · {{ labels.organizerReports.description }}
-      </p>
-    </div>
-  </section>
-
-  <section class="mt-6 panel p-4">
-    <h2 class="font-bold">Fecha de creación de la orden · Venezuela</h2>
-    <div class="grid gap-3 sm:flex sm:flex-wrap sm:items-end mt-3">
-      <label class="grid gap-1 min-w-0 text-sm"
-        >Desde<input
-          type="date"
-          class="input min-w-0 w-full"
-          #start
-          [value]="from()"
-          (input)="from.set(start.value)"
+} @else if (data.detail(); as detail) {
+  <h1 class="page-title">{{ labels.organizerReports.title }}</h1>
+  <p class="sr-only">{{ detail.event.title }}</p>
+  <div class="tools">
+    <button
+      #toggle
+      class="btn btn-outline dates"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="'Filtrar fechas · ' + dateRange()"
+      aria-controls="dates"
+      (click)="expanded.set(!expanded())"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="19"
+        height="19"
+        stroke="currentColor"
+        stroke-width="1.7"
+        fill="none"
+        aria-hidden="true"
+      >
+        <rect x="3" y="5" width="18" height="16" rx="3" />
+        <path d="M7 3v4m10-4v4M3 11h18" />
+      </svg>
+      {{ dateRange() }}
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        stroke="currentColor"
+        stroke-width="2"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+    @if (!invalid() && filteredOrders().length) {
+      <app-csv-export [rows]="csvRows()" [filename]="'ventas-' + data.eventId()" />
+    }
+  </div>
+  <div id="dates" [hidden]="!expanded()" (keydown.escape)="expanded.set(false); toggle.focus()">
+    <div class="date-range">
+      <label class="form-control"
+        ><span class="label-text">Desde</span
+        ><input type="date" class="input" #start [value]="from()" (input)="from.set(start.value)"
       /></label>
-      <label class="grid gap-1 min-w-0 text-sm"
-        >Hasta<input
+      <label class="form-control"
+        ><span class="label-text">Hasta</span
+        ><input
           type="date"
-          class="input min-w-0 w-full"
+          class="input"
           #end
           [value]="until()"
+          [attr.aria-invalid]="invalid()"
+          [attr.aria-describedby]="invalid() ? 'date-error' : null"
           (input)="until.set(end.value)"
       /></label>
-      @if (from() || until()) {
-        <button class="btn btn-ghost" (click)="resetDates()">Limpiar fechas</button>
-      }
-      @if (filteredOrders().length) {
-        <app-csv-export class="sm:ml-auto" [rows]="csvRows()" [filename]="'ventas-' + eventId()" />
-      }
     </div>
+    <p class="text-sm text-muted mt-2">
+      Fecha de creación de la orden en Venezuela. Se incluyen ambos días.
+    </p>
+  </div>
+  <div class="scope">
     @if (invalid()) {
-      <p role="alert" class="mt-3 text-warning">
+      <p role="alert" id="date-error" class="text-warning">
         La fecha final debe ser igual o posterior a la inicial.
       </p>
     } @else {
-      <p role="status" class="text-sm text-muted mt-3">
-        {{ filteredOrders().length }} de {{ orders().length }} órdenes · Los ingresos incluyen solo
-        entradas pagadas, sin comisiones.
-      </p>
+      <p role="status">{{ filteredOrders().length }} de {{ data.orders().length }} órdenes</p>
     }
-  </section>
+    @if (from() || until()) {
+      <button type="button" class="text-link min-h-11 font-semibold" (click)="resetDates()">
+        Limpiar fechas
+      </button>
+    }
+  </div>
   @if (!invalid()) {
-    @if (filteredOrders().length > 0 || filteredAttendees().length > 0) {
-      <section class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    @if (filteredOrders().length || filteredAttendees().length) {
+      <dl class="totals numeric">
         @for (metric of report().metricCards; track metric.title) {
-          <app-metric-card [title]="metric.title" [value]="metric.value" [tone]="metric.tone" />
+          <div>
+            <dt>{{ $first ? 'Ingresos sin comisión' : metric.title }}</dt>
+            <dd>{{ metric.value }}</dd>
+          </div>
         }
-      </section>
-
-      <section class="mt-8 grid gap-6 xl:grid-cols-2">
+      </dl>
+      <section class="charts">
         @let titles = labels.organizerReports.sections;
         <app-bar-chart [heading]="titles.revenueByTicket" [bars]="revenueBars()" />
         <app-bar-chart

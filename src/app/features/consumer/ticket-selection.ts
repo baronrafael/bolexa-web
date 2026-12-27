@@ -34,6 +34,7 @@ export function catalogFilters(params: ParamMap | undefined): Params {
     'budget',
     'seated',
     'sort',
+    'view',
   ]) {
     if (params?.has(key)) result[key] = params.get(key);
   }

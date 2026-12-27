@@ -46,6 +46,39 @@ describe('Organizer navigation', () => {
     harness = await RouterTestingHarness.create('/organizer/dashboard');
     await ready('.metrics');
   });
+  it('keeps the review queue independent of the sales period and resets to all orders', async () => {
+    const changePeriod = async (label: string) => {
+      Array.from(page().querySelectorAll<HTMLButtonElement>('main button'))
+        .find((button) => button.textContent.trim() === label)!
+        .click();
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    await changePeriod('7 días');
+    expect(TestBed.inject(Router).url).toContain('period=7');
+    expect(page().querySelector('.metrics')!.textContent).toContain('0 entradas vendidas');
+    expect(page().querySelector('.sale')).toBeNull();
+    expect(page().querySelector('.queue')!.textContent).toContain('1 pago por revisar');
+    await changePeriod('Ver todo el historial');
+    expect(TestBed.inject(Router).url).toBe('/organizer/dashboard');
+    expect(page().querySelector('.metrics')!.textContent).toContain('3 entradas vendidas');
+  });
+  it('links each filtered total to the paid orders for that period', async () => {
+    await harness.navigateByUrl('/organizer/events');
+    TestBed.inject(MockDatabase).update((state) => {
+      const recent = state.orders.find((order) => order.status === 'paid')!;
+      recent.createdAt = new Date(Date.now() - 14 * 86400000).toISOString();
+    });
+    await harness.navigateByUrl('/organizer/dashboard?period=30');
+    await ready('.sale');
+    const link = page().querySelector<HTMLAnchorElement>('.sale')!;
+    expect(link.textContent).toContain('Ver 1 orden');
+    expect(page().querySelector('.metrics')!.textContent).toContain('1 orden pagada');
+    link.click();
+    await ready('app-organizer-order-list-item');
+    expect(TestBed.inject(Router).url).toContain('period=30');
+    expect(page().querySelectorAll('app-organizer-order-list-item')).toHaveLength(1);
+  });
   it('opens paid orders for the ranked event and filters the period independently', async () => {
     const row = page().querySelector<HTMLAnchorElement>('.sale')!;
     expect(row.textContent).toContain('Caracas Music Fest');

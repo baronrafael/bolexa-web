@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { MockDatabase } from '../../../data-access/mock/mock-database';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import { Profile } from './profile';
+import { profileRoutes } from './profile.routes';
 import { CheckoutPage } from '../checkout-page/checkout-page';
 
 describe('Buyer profile', () => {
@@ -20,21 +20,28 @@ describe('Buyer profile', () => {
   async function set(name: string, value: string) {
     const control = field(name);
     control.value = value;
-    control.dispatchEvent(new Event(name === 'payment' ? 'change' : 'input'));
+    control.dispatchEvent(new Event('input'));
+    await settle();
+  }
+  async function openScreen(path: 'edit' | 'payment') {
+    await harness.navigateByUrl('/profile/' + path);
+    await settle();
+  }
+  async function choose(method: string) {
+    await openScreen('payment');
+    expect(save()).toBeNull();
+    page()
+      .querySelector<HTMLInputElement>('input[value="' + method + '"]')!
+      .click();
+    await settle();
+    save().click();
     await settle();
   }
   beforeEach(async () => {
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([
-          {
-            path: 'profile',
-            component: Profile,
-            canDeactivate: [(profile: Profile) => profile.canLeave()],
-          },
-          { path: 'checkout/:eventId', component: CheckoutPage },
-        ]),
+        provideRouter([...profileRoutes, { path: 'checkout/:eventId', component: CheckoutPage }]),
         {
           provide: EventsRepository,
           useValue: {
@@ -60,33 +67,36 @@ describe('Buyer profile', () => {
   afterEach(() => vi.restoreAllMocks());
   it('validates, focuses and discards without mutating saved data', async () => {
     const before = auth.currentUser();
-    expect(save().disabled).toBe(true);
+    await openScreen('edit');
+    expect(save()).toBeNull();
     await set('buyer-name', '   ');
     await set('buyer-email', 'SCANNER@BOLEXA.EXAMPLE.COM');
     await set('buyer-phone', 'abc');
-    await set('payment', 'zelle');
     save().click();
     await settle();
     expect(page().querySelectorAll('[aria-invalid=true]')).toHaveLength(3);
     expect(document.activeElement).toBe(field('buyer-name'));
     expect(page().textContent).toContain('otra cuenta demo');
     expect(auth.currentUser()).toEqual(before);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     page().querySelector<HTMLButtonElement>('button[type=button]')!.click();
     await settle();
+    expect(field('buyer-name')).toBeNull();
+    await openScreen('edit');
     expect(field('buyer-name').value).toBe(before.name);
-    expect(field('payment').value).toBe('pago_movil');
-    expect(save().disabled).toBe(true);
+    expect(save()).toBeNull();
   });
   it('saves trimmed contact data for future purchases only', async () => {
     const issued = TestBed.inject(MockDatabase).snapshot().tickets;
+    await choose('zelle');
+    await openScreen('edit');
     await set('buyer-name', '  Ana Demo  ');
     await set('buyer-email', 'ana@example.com');
     await set('buyer-phone', '');
-    await set('payment', 'zelle');
     save().click();
     await settle();
     expect(page().textContent).toContain('Cambios guardados');
-    expect(save().disabled).toBe(true);
+    expect(save()).toBeNull();
     const reloaded = new MockDatabase().snapshot();
     expect(reloaded.users.find((u) => u.id === auth.currentUser().id)?.name).toBe('Ana Demo');
     expect(reloaded.tickets).toEqual(issued);
@@ -101,9 +111,8 @@ describe('Buyer profile', () => {
   });
   it('lets the buyer skip prefill and keep the preferred payment method', async () => {
     field('prefill').click();
-    await set('payment', 'card');
-    save().click();
     await settle();
+    await choose('card');
     await harness.navigateByUrl('/checkout/event-caracas-music-fest');
     await settle();
     for (const name of ['buyer-name', 'buyer-email', 'buyer-phone'])
@@ -117,6 +126,7 @@ describe('Buyer profile', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
+    await openScreen('edit');
     await set('buyer-name', 'Otra Persona');
     save().click();
     await settle();
@@ -124,6 +134,7 @@ describe('Buyer profile', () => {
   });
   it('preserves the draft when leaving is cancelled', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await openScreen('edit');
     await set('buyer-name', 'Edición en curso');
     await harness.navigateByUrl('/checkout/event-caracas-music-fest');
     expect(confirm).toHaveBeenCalledOnce();
@@ -132,6 +143,46 @@ describe('Buyer profile', () => {
     await harness.navigateByUrl('/checkout/event-caracas-music-fest');
     await settle();
     expect(field('buyer-name').value).toBe(auth.currentUser().name);
+  });
+  it('opens with a summary and leaves tickets and favorites to the main navigation', () => {
+    expect(page().querySelector('form, a[href="/my-tickets"], a[href="/favorites"]')).toBeNull();
+    for (const target of [
+      '/profile/edit',
+      '/profile/payment',
+      '/my-tickets?vista=compras',
+      '/security',
+      '/sell',
+    ]) {
+      expect(page().querySelector('a[href="' + target + '"]')).toBeTruthy();
+    }
+  });
+  it('undoes one preference without changing the other or previous tickets', async () => {
+    const issued = TestBed.inject(MockDatabase).snapshot().tickets;
+    const undo = () => page().querySelector<HTMLButtonElement>('[role=status] button');
+    field('prefill').click();
+    await settle();
+    expect(field('prefill').checked).toBe(false);
+    undo()!.click();
+    await settle();
+    expect(field('prefill').checked).toBe(true);
+    expect(undo()).toBeNull();
+    field('prefill').click();
+    await settle();
+    await choose('zelle');
+    expect(page().textContent).toContain('Zelle');
+    undo()!.click();
+    await settle();
+    expect(page().textContent).toContain('Pago móvil');
+    expect(field('prefill').checked).toBe(false);
+    expect(TestBed.inject(MockDatabase).snapshot().tickets).toEqual(issued);
+  });
+  it('does not carry an undo action to another demo account', async () => {
+    field('prefill').click();
+    await settle();
+    auth.switchUser('user-lucia');
+    await settle();
+    expect(page().querySelector('[role=status] button')).toBeNull();
+    expect(field('prefill').checked).toBe(true);
   });
   it('keeps buyer actions off other profiles', async () => {
     auth.switchRole('organizer');

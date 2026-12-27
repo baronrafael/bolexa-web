@@ -1,5 +1,9 @@
-import { EventCover } from '../../../shared/ui/event-cover';
+import { AccountTabs } from '../account-tabs';
+import { AccountLink } from '../account-link';
+import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
+import { PurchaseList } from './purchase-list';
 import { EventPlan } from '../event-plan';
+import { Transfers } from '../../../data-access/repositories/transfers';
 import { TicketInvitations } from '../ticket-invitations';
 import {
   ChangeDetectionStrategy,
@@ -10,11 +14,10 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { timer, map } from 'rxjs';
 import {
   isEventDay,
+  ticketClock,
   ticketState,
-  ticketLabels,
 } from '../../../shared/ui/qr-ticket-card/ticket-state';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
@@ -24,22 +27,24 @@ import {
   TicketsRepository,
   TicketListItemReadModel,
 } from '../../../data-access/repositories/tickets-repository';
-import { formatMoneyEsVe, formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { TicketRow } from '../ticket-row';
 
 @Component({
   selector: 'app-my-tickets',
   imports: [
-    EventCover,
+    AccountLink,
+    AccountTabs,
+    EventSummary,
+    PurchaseList,
     EventPlan,
     TicketInvitations,
     EmptyState,
     ErrorState,
     LoadingState,
     RouterLink,
-    StatusBadge,
+    TicketRow,
   ],
   templateUrl: './my-tickets.html',
   styleUrl: './my-tickets.scss',
@@ -47,6 +52,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 })
 export class MyTickets {
   private readonly auth = inject(MockAuth);
+  protected readonly transfers = inject(Transfers);
   private readonly ticketsRepository = inject(TicketsRepository);
   private readonly pageState = createAsyncPageState();
 
@@ -55,16 +61,12 @@ export class MyTickets {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly items = signal<TicketListItemReadModel[]>([]);
   private readonly params = toSignal(inject(ActivatedRoute).queryParamMap);
-  private readonly now = toSignal(timer(0, 30000).pipe(map(() => Date.now())), {
-    initialValue: Date.now(),
-  });
+  private readonly now = ticketClock();
   protected readonly purchases = signal<PurchaseItem[]>([]);
   protected readonly tab = computed(() => {
     const view = this.params()?.get('vista');
     return view === 'historial' || view === 'compras' ? view : 'activas';
   });
-  protected readonly states = ticketLabels;
-  protected readonly money = formatMoneyEsVe;
   protected readonly entries = computed(() =>
     this.items().map((item) => {
       const state = ticketState(item.ticket, item.eventDetail?.event, this.now());
@@ -107,12 +109,6 @@ export class MyTickets {
 
       void this.loadTickets(userId);
     });
-  }
-
-  protected formatDate(value?: string): string {
-    return value && Number.isFinite(Date.parse(value))
-      ? formatDateEsVe(value)
-      : 'Fecha por confirmar';
   }
 
   protected retryLoad(): void {

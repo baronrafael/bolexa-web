@@ -56,6 +56,22 @@ describe('CheckoutPage validation', () => {
     expect(preview()).toContain('1,60');
     expect(page.querySelector('button[type=submit]')!.textContent).toContain('21,60');
   });
+  it('retries a failed read without creating an order or initiating payment', async () => {
+    const read = vi.mocked(TestBed.inject(EventsRepository).getEventById);
+    read.mockRejectedValueOnce(new Error('offline'));
+    const { fixture, checkoutRepository } = await setupCheckout();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('[role="alert"] h1')?.textContent).toContain('cargar la compra');
+    page.querySelector<HTMLButtonElement>('app-error-state button')!.click();
+    await fixture.whenStable();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(page.querySelector('app-error-state')).toBeNull();
+    expect(page.querySelector('form')).toBeTruthy();
+    expect(page.querySelector('app-order-summary')).toBeTruthy();
+    expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
+    expect(checkoutRepository.payOrder).not.toHaveBeenCalled();
+  });
+
   it('blocks submission when buyer email is invalid', async () => {
     const { fixture, checkoutRepository } = await setupCheckout();
     const emailInput = fixture.nativeElement.querySelector(
@@ -106,14 +122,6 @@ describe('CheckoutPage validation', () => {
         result: 'manual_review',
       }),
     );
-  });
-  it('allows retry after a failed event load', async () => {
-    const repo = TestBed.inject(EventsRepository);
-    vi.mocked(repo.getEventById).mockRejectedValueOnce(new Error('offline'));
-    const { fixture } = await setupCheckout();
-    clickButton(fixture, 'Reintentar');
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('form')).toBeTruthy();
   });
   it.each(['Pago manual', 'Tarjeta'])(
     'does not require payment reference for %s',

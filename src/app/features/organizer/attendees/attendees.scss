@@ -1,0 +1,28 @@
+@use '../components/organizer-list-tools/fields';
+.counts {
+  display: flex;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--color-line);
+  padding-block: 1rem;
+  margin-top: 1rem;
+}
+.counts div {
+  flex: 1 0 auto;
+}
+dt {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+dd {
+  font-size: 1.45rem;
+  font-weight: 670;
+}
+@container viewport (width<25rem) {
+  .counts {
+    column-gap: 0.65rem;
+  }
+  dt {
+    font-size: 0.815rem;
+  }
+}

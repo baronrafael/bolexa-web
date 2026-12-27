@@ -34,32 +34,50 @@ export function validSeatWidth(width: number | undefined): boolean {
   return width !== undefined && Number.isSafeInteger(width) && width >= 1 && width <= 24;
 }
 
-export function inventoryError(types: TicketDraft[], capacity?: number): string {
+export type TicketFieldErrors = Partial<
+  Record<'name' | 'price' | 'quantityTotal' | 'seatsPerRow', string>
+>;
+
+export function ticketFieldErrors(types: TicketDraft[]): TicketFieldErrors[] {
   const names = new Set<string>();
-  for (const [index, type] of types.entries()) {
+  return types.map((type) => {
+    const errors: TicketFieldErrors = {};
     const name = type.name.trim().toLocaleLowerCase('es');
-    const prefix = 'Entrada ' + (index + 1) + ' · ';
+    if (!name) errors.name = 'Escribe el nombre.';
+    else if (names.has(name)) errors.name = 'Elige un nombre diferente para cada tipo.';
+    names.add(name);
+    if (!validPrice(type.price))
+      errors.price = 'Indica un precio desde 0 con un máximo de dos decimales.';
+    if (!Number.isSafeInteger(type.quantityTotal) || type.quantityTotal < 1)
+      errors.quantityTotal = 'Indica una cantidad entera mayor que cero.';
+    else if (type.quantityTotal < type.quantitySold)
+      errors.quantityTotal =
+        'Ya hay ' + type.quantitySold + ' cupos ocupados. Aumenta la cantidad.';
     if (type.seatsPerRow !== undefined && !validSeatWidth(type.seatsPerRow))
-      return prefix + 'Usa entre 1 y 24 butacas por fila.';
-    if (
+      errors.seatsPerRow = 'Usa entre 1 y 24 butacas por fila.';
+    else if (
       type.seatsPerRow &&
       type.quantitySold &&
+      !errors.quantityTotal &&
       (type.soldSeats?.length !== type.quantitySold ||
         !validSeats({ ...type, soldSeats: [] }, type.soldSeats, type.quantitySold))
     )
-      return prefix + 'Hay butacas vendidas fuera de la distribución.';
-    if (!name) return prefix + 'Escribe el nombre.';
-    if (names.has(name)) return prefix + 'Elige un nombre diferente para cada tipo.';
-    names.add(name);
-    if (type.currency !== types[0].currency)
-      return 'Usa la misma moneda para todas las entradas del evento.';
-    if (!validPrice(type.price))
-      return prefix + 'Indica un precio desde 0 con un máximo de dos decimales.';
-    if (!Number.isSafeInteger(type.quantityTotal) || type.quantityTotal < 1)
-      return prefix + 'Indica una cantidad entera mayor que cero.';
-    if (type.quantityTotal < type.quantitySold)
-      return prefix + 'Ya hay ' + type.quantitySold + ' cupos ocupados. Aumenta la cantidad.';
+      errors.seatsPerRow = 'Hay butacas vendidas fuera de la distribución.';
+    return errors;
+  });
+}
+
+export function inventoryError(
+  types: TicketDraft[],
+  capacity?: number,
+  fields = ticketFieldErrors(types),
+): string {
+  for (const [index, errors] of fields.entries()) {
+    const message = Object.values(errors)[0];
+    if (message) return 'Entrada ' + (index + 1) + ' · ' + message;
   }
+  if (types.some((type) => type.currency !== types[0].currency))
+    return 'Usa la misma moneda para todas las entradas del evento.';
   const total = types.reduce((n, t) => n + t.quantityTotal, 0);
   if (!Number.isSafeInteger(total)) return 'Reduce la cantidad total de entradas.';
   if (capacity != null && total > capacity)
@@ -78,11 +96,12 @@ export function eventErrors(
   types: TicketDraft[],
   capacity?: number,
   alreadyPublished = false,
+  fields = ticketFieldErrors(types),
 ) {
   const publish = input.status === 'published';
   const start = Date.parse(input.startsAt);
   const end = input.endsAt ? Date.parse(input.endsAt) : null;
-  const inventory = inventoryError(types, capacity);
+  const inventory = inventoryError(types, capacity, fields);
   return {
     title: !input.title.trim() ? 'Escribe un título para el evento.' : '',
     description:

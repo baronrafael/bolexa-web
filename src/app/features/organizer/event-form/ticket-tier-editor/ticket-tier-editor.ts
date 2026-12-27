@@ -1,7 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { organizerLabels } from '../../../../core/content/organizer-labels';
-import { type TicketDraft, validPrice, validSeatWidth } from '../../../../data-access/event-rules';
+import {
+  type TicketDraft,
+  type TicketFieldErrors,
+  validPrice,
+  validSeatWidth,
+} from '../../../../data-access/event-rules';
 import type { TicketTypeStatus } from '../../../../data-access/models';
+import { formatTicketPrice } from '../../../../shared/formatting/formatters';
 import { SeatGrid } from '../../../../shared/ui/seat-grid/seat-grid';
 
 @Component({
@@ -14,10 +20,13 @@ import { SeatGrid } from '../../../../shared/ui/seat-grid/seat-grid';
 export class TicketTierEditor {
   readonly ticket = input.required<TicketDraft>();
   readonly index = input.required<number>();
-  readonly submitted = input(false);
+  readonly errors = input<TicketFieldErrors>();
   readonly edited = output<Partial<TicketDraft>>();
   readonly removed = output<void>();
 
+  protected readonly buyerPrice = computed(() =>
+    validPrice(this.ticket().price) ? formatTicketPrice(this.ticket()) : null,
+  );
   protected readonly statuses: TicketTypeStatus[] = ['active', 'paused', 'sold_out'];
   protected readonly statusLabels = organizerLabels.shared.statusBadge.ticketType;
   protected readonly priceValid = validPrice;

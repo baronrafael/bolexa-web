@@ -1,183 +1,242 @@
-<main class="page max-w-3xl py-8 lg:py-12">
-  <nav
-    aria-label="Volver"
-    class="flex flex-wrap justify-between gap-x-4 text-sm font-semibold text-link"
-  >
-    <a class="inline-flex items-center min-h-11" routerLink="/my-tickets">← Mis entradas</a>
-    @if (ticketId() || offerId() || eventId()) {
-      <a class="inline-flex items-center min-h-11" routerLink="/resale">Toda la reventa →</a>
+@let view = mode();
+@let sale = receipt();
+<main class="page max-w-5xl pt-1 pb-10 lg:pt-6">
+  @if (view === 'market') {
+    @if (event(); as target) {
+      <a appBackLink [routerLink]="['/events', target.event.slug]">Volver al evento</a>
+    } @else {
+      <a appBackLink routerLink="/my-tickets">Mis entradas</a>
     }
-  </nav>
-  <h1 class="page-title mt-3">
-    {{ ticketId() ? 'Revender entrada' : offerId() ? 'Revisar compra' : 'Reventa de entradas' }}
-  </h1>
-  <p class="mt-3 mb-6 text-muted">
-    <strong class="text-base-content">Simulación local.</strong> Sin cobros ni depósitos reales.
-    Solo participan las cuentas de prueba de este navegador.
-  </p>
+  } @else {
+    <a
+      appBackLink
+      routerLink="/resale"
+      [queryParams]="{ vista: backToSeller() ? 'vender' : null, event: eventId() }"
+    >
+      {{ backToSeller() ? 'Mis entradas en reventa' : 'Ofertas de reventa' }}
+    </a>
+  }
+  <header>
+    <h1 tabindex="-1" class="page-title">{{ titles[view] }}</h1>
+    <p>Demo local · Sin cobros ni depósitos reales</p>
+  </header>
   @if (!persisted()) {
     <p role="alert" class="mb-4 text-warning">
       No se pudo guardar en este navegador. Los cambios solo durarán esta sesión.
     </p>
   }
-  @if (done(); as receipt) {
-    <section class="panel panel-body">
-      <h2 role="status" class="section-title">{{ receipt.message }}</h2>
-      <a class="btn btn-primary mt-5" [routerLink]="['/my-tickets', receipt.ticketId]"
-        >Ver mi entrada</a
-      >
-    </section>
-  } @else if (ticketId() || offerId()) {
-    @let sale = owner();
-    @let offer = selected();
-    @let detail = ticketId() ? sale?.details : offer;
-    @if (detail) {
-      <article class="panel panel-body">
-        <header class="summary">
-          @if (detail.cover) {
-            <img
-              [appEventCover]="detail.cover"
-              coverSize="thumbnail"
-              sizes="80px"
-              width="80"
-              height="80"
-              alt=""
-            />
-          }
-          <div>
-            <p class="text-sm font-semibold text-link">{{ date(detail.startsAt) }}</p>
-            <h2 class="section-title my-1">{{ detail.title }}</h2>
-            <p class="text-sm text-muted">{{ detail.place }}</p>
-          </div>
-        </header>
-        <div class="data-group my-5">
-          <p>
-            1 entrada · {{ detail.type }}
-            @if (detail.seat) {
-              · Butaca {{ detail.seat }}
-            }
-          </p>
-          <p class="flex flex-wrap justify-between gap-1 font-bold text-lg">
-            {{ ticketId() ? 'Precio de venta' : 'Total de compra' }}
-            <span class="numeric">{{ money(detail.price, detail.currency) }}</span>
-          </p>
-          <p class="text-muted text-sm">
-            Precio original de la entrada. Se excluyen los cargos de la primera compra.
-          </p>
-        </div>
-        @if (ticketId()) {
-          @if (sale?.listingId) {
-            <p role="status">En reventa. Retira la publicación si quieres usar la entrada.</p>
-          } @else {
-            <p>
-              Al publicar se desactivan tu QR y las invitaciones. Si no se vende, retira la
-              publicación para recibir un QR nuevo.
-            </p>
-            <p class="my-3 text-muted text-sm">
-              La venta cierra al comenzar el evento. Solo cambia el titular si se aprueba el pago
-              simulado.
-            </p>
-            <button
-              class="btn btn-primary w-full mt-3"
-              [disabled]="busy()"
-              (click)="publish(ticketId()!)"
-            >
-              Publicar entrada
-            </button>
-          }
-        } @else if (offer?.manageId; as ownId) {
-          <a class="btn btn-outline" routerLink="/resale" [queryParams]="{ ticket: ownId }"
-            >Gestionar mi publicación</a
-          >
-        } @else if (offer) {
-          <p>Si se aprueba el pago de prueba, recibirás la entrada en tu cuenta con un QR nuevo.</p>
-          <button
-            class="btn btn-primary w-full mt-5"
-            [disabled]="busy()"
-            (click)="buy(offer.id, 'approved')"
-          >
-            Simular compra
-          </button>
-          <button
-            class="btn btn-ghost w-full mt-2"
-            [disabled]="busy()"
-            (click)="buy(offer.id, 'declined')"
-          >
-            Simular pago rechazado
-          </button>
-        }
-      </article>
+
+  <div class="layout">
+    @if (view === 'market') {
+      <app-resale-list
+        [eventId]="eventId()"
+        [event]="event()"
+        [offers]="available()"
+        [inventory]="inventory()"
+        [selling]="selling()"
+      />
     } @else {
-      <p class="panel panel-body" role="status">
-        La entrada ya no está disponible para reventa. Revisa Mis entradas o consulta otras
-        publicaciones.
-      </p>
-    }
-    @if (sale?.listingId; as listing) {
-      <button class="btn btn-outline mt-4 w-full" [disabled]="busy()" (click)="withdraw(listing)">
-        Retirar publicación
-      </button>
-    }
-    @if (error()) {
-      <p class="mt-4 text-warning" role="alert">{{ error() }}</p>
-    }
-  } @else {
-    <h2 class="section-title">
-      {{ eventId() ? 'Ofertas para este evento' : 'Entradas publicadas' }}
-    </h2>
-    <ul class="divide-y divide-line my-3">
-      @for (offer of offers(); track offer.id) {
-        <li class="flex flex-wrap items-center justify-between gap-4 py-5">
-          <div>
-            <p class="text-link text-sm">{{ date(offer.startsAt) }}</p>
-            <h3 class="font-bold text-lg">{{ offer.title }}</h3>
-            <p class="text-sm text-muted">{{ offer.place }}</p>
-            <p class="mt-2">
-              {{ offer.type }}
-              @if (offer.seat) {
-                · Butaca {{ offer.seat }}
+      @let buyer = view === 'review' || view === 'bought';
+      <div class="summary">
+        @if (detail(); as pass) {
+          <article class="panel overflow-hidden">
+            <app-event-summary class="ticket" [detail]="pass" />
+            <div class="tear">
+              <div class="pair">
+                <p class="zone">
+                  {{ pass.type }}
+                  @if (pass.seat) {
+                    · Butaca {{ pass.seat }}
+                  }
+                </p>
+                <span class="muted">{{ quantity() }}</span>
+              </div>
+              @if (view !== 'closed') {
+                <div class="pair price">
+                  <span>{{ buyer ? 'Total de compra' : 'Precio de venta' }}</span>
+                  <strong class="numeric">{{ money(pass.price, pass.currency) }}</strong>
+                </div>
               }
-              · <strong class="numeric">{{ money(offer.price, offer.currency) }}</strong>
-            </p>
+              @if (sale) {
+                <div class="pair muted">
+                  <span>Fecha de operación</span>
+                  <time [attr.datetime]="sale.at">{{ date(sale.at) }}</time>
+                </div>
+              } @else if (view === 'publish' || view === 'review') {
+                <p class="muted">Precio original sin cargos de servicio.</p>
+              }
+            </div>
+          </article>
+        }
+        @if (view === 'unavailable') {
+          <p role="status">
+            La entrada ya no está disponible para reventa. Puedes buscar otra oferta o revisar tus
+            entradas.
+          </p>
+          <a class="btn btn-primary mt-4" routerLink="/resale" [queryParams]="{ event: eventId() }"
+            >Buscar otras ofertas</a
+          >
+        } @else if (view === 'missing') {
+          <p role="status">
+            No encontramos este recibo en tu cuenta. Consulta tus movimientos en el historial de
+            titularidad.
+          </p>
+          <a appAccountLink="security" routerLink="/security/history">Historial de titularidad</a>
+        } @else {
+          <div class="actions" [attr.aria-busy]="busy()">
+            @if (error()) {
+              <p class="failure" tabindex="-1" role="alert">{{ error() }}</p>
+            }
+            @switch (view) {
+              @case ('publish') {
+                <h2>Antes de publicar</h2>
+                <p>
+                  Se desactivan tu QR y las invitaciones. Si retiras la entrada, recibes un QR
+                  nuevo.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="busy()"
+                  (click)="publish(ticketId()!)"
+                >
+                  Publicar entrada
+                </button>
+                <p class="muted">
+                  La venta cierra al comenzar el evento. Solo cambia el titular si se aprueba el
+                  pago simulado.
+                </p>
+              }
+              @case ('listed') {
+                <app-status-badge
+                  class="plain"
+                  status="listed"
+                  label="En reventa · QR desactivado"
+                />
+                <p>Si aún no se vende, puedes retirarla para recibir un QR nuevo.</p>
+                <a class="btn btn-primary" [routerLink]="['/my-tickets', ticketId()]"
+                  >Ver mi entrada</a
+                >
+                <button
+                  type="button"
+                  class="btn btn-outline"
+                  [disabled]="busy()"
+                  (click)="withdraw(owner()!.listingId!)"
+                >
+                  Retirar publicación
+                </button>
+              }
+              @case ('closed') {
+                <p>
+                  La venta ya cerró para esta entrada. Retira la publicación y comprueba su estado
+                  en Mis entradas.
+                </p>
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="busy()"
+                  (click)="withdraw(owner()!.listingId!)"
+                >
+                  Retirar publicación
+                </button>
+              }
+              @case ('withdrawn') {
+                <app-status-badge class="plain" status="completed" label="Ya no está a la venta" />
+                <p>
+                  El QR anterior dejó de funcionar. Revisa el estado de tu entrada antes de ir al
+                  evento.
+                </p>
+                <a class="btn btn-primary" [routerLink]="['/my-tickets', ticketId()]"
+                  >Ver mi entrada</a
+                >
+              }
+              @case ('own') {
+                <p>
+                  Solo otras cuentas pueden comprar tu entrada. Puedes retirarla mientras siga a la
+                  venta.
+                </p>
+                <a
+                  class="btn btn-outline"
+                  routerLink="/resale"
+                  [queryParams]="{ ticket: selected()?.manageId, event: eventId() }"
+                  >Gestionar mi publicación</a
+                >
+              }
+              @case ('review') {
+                @if (!error()) {
+                  <h2>Cómo recibes tu entrada</h2>
+                  <p>Al aprobarse la compra, encontrarás tu nuevo QR en Mis entradas.</p>
+                }
+                <button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="busy()"
+                  (click)="buy(selected()!.id, 'approved')"
+                >
+                  Simular compra
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost"
+                  [disabled]="busy()"
+                  (click)="buy(selected()!.id, 'declined')"
+                >
+                  Simular pago rechazado
+                </button>
+              }
+            }
+            @if (sale) {
+              @if (sale.buyer) {
+                @if (sale.state === 'transferred') {
+                  <p>Esta entrada ya no está en tu cuenta. Conservas el recibo de tu compra.</p>
+                } @else {
+                  <app-status-badge
+                    class="plain"
+                    [status]="sale.state"
+                    [label]="ticketLabels[sale.state]"
+                  />
+                  <p>
+                    {{
+                      sale.state === 'valid'
+                        ? 'La entrada está a tu nombre. Tu QR está en Mis entradas.'
+                        : 'Consulta el estado actual de la entrada en tu cuenta.'
+                    }}
+                  </p>
+                  <a class="btn btn-primary" [routerLink]="['/my-tickets', sale.ticketId]"
+                    >Ver mi entrada</a
+                  >
+                }
+              } @else {
+                <app-status-badge
+                  class="plain"
+                  status="completed"
+                  label="Cambio de titular registrado"
+                />
+                <p>
+                  La entrada cambió de titular. Tu código anterior ya no permite el ingreso. No se
+                  envió dinero.
+                </p>
+              }
+              <a
+                appAccountLink="security"
+                routerLink="/security/history"
+                [queryParams]="{ ticket: sale.ticketId }"
+                >Historial de titularidad</a
+              >
+            }
           </div>
-          @if (offer.manageId) {
-            <a
-              class="btn btn-outline"
-              routerLink="/resale"
-              [queryParams]="{ ticket: offer.manageId }"
-              >Gestionar mi publicación</a
-            >
-          } @else {
-            <a
-              class="btn btn-primary"
-              routerLink="/resale"
-              [queryParams]="{ offer: offer.id, event: eventId() }"
-              >Revisar oferta</a
-            >
-          }
-        </li>
-      } @empty {
-        <li class="text-muted py-4">
-          Por ahora no hay entradas en reventa{{ eventId() ? ' para este evento' : '' }}.
-        </li>
-      }
-    </ul>
-    <div class="border-t border-line pt-6">
-      <h2 class="section-title">¿Ya no puedes ir?</h2>
-      <p class="my-3 text-muted">
-        Abre una entrada vigente y elige «Revender entrada». Para probar la compra, cambia a otra
-        cuenta de comprador en este navegador.
-      </p>
-      <a class="btn btn-outline" routerLink="/my-tickets">Elegir mi entrada</a>
-    </div>
-  }
-  <div class="mt-7 border-t border-line pt-5">
-    <a
-      class="inline-flex items-center min-h-11 mb-3 font-semibold text-link text-sm"
-      routerLink="/security/new"
-      [queryParams]="{ kind: 'resale', ticket: done()?.ticketId || ticketId() }"
-      >Informar un problema de reventa →</a
-    >
-    <app-purchase-safety />
+        }
+      </div>
+    }
+    <aside class="help" aria-label="Ayuda con la reventa">
+      <h2>Seguridad en la reventa</h2>
+      <app-purchase-safety />
+      <a
+        appAccountLink="report"
+        routerLink="/security/new"
+        [queryParams]="{ kind: 'resale', ticket: relatedTicket() }"
+        >Informar un problema de reventa</a
+      >
+    </aside>
   </div>
 </main>

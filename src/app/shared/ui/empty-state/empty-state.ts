@@ -10,6 +10,7 @@ import { appLabels } from '../../../core/content/app-labels';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmptyState {
+  readonly page = input(false);
   readonly eyebrow = input<string>();
   readonly title = input<string>();
   readonly description = input<string>();

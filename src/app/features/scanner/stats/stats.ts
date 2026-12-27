@@ -1,12 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { watchScanEvent } from '../watch-scan-event';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { scannerLabels } from '../../../core/content/scanner-labels';
@@ -14,13 +7,13 @@ import { Attendee, ScannerEventSummary } from '../../../data-access/models';
 import { ScannerRepository } from '../../../data-access/repositories/scanner-repository';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
-import { MetricCard } from '../../../shared/ui/metric-card/metric-card';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { AdmissionProgress } from '../admission-progress/admission-progress';
+import { ScanEventHeading } from '../scan-event-heading';
 
 @Component({
   selector: 'app-stats',
-  imports: [EmptyState, LoadingState, MetricCard, RouterLink, StatusBadge],
+  imports: [EmptyState, ErrorState, LoadingState, AdmissionProgress, ScanEventHeading, RouterLink],
   templateUrl: './stats.html',
   styleUrl: './stats.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,41 +30,6 @@ export class Stats {
   protected readonly eventSummary = signal<ScannerEventSummary | null>(null);
   protected readonly attendees = signal<Attendee[]>([]);
   protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
-  protected readonly pendingTickets = computed(() =>
-    Math.max(
-      (this.eventSummary()?.totalTickets ?? 0) - (this.eventSummary()?.checkedInTickets ?? 0),
-      0,
-    ),
-  );
-  protected readonly progress = computed(() => {
-    const summary = this.eventSummary();
-
-    return summary && summary.totalTickets > 0
-      ? Math.round((summary.checkedInTickets / summary.totalTickets) * 100)
-      : 0;
-  });
-  protected readonly metricCards = computed(() => [
-    {
-      title: this.labels.scannerStats.metrics.total,
-      value: this.eventSummary()?.totalTickets ?? 0,
-      tone: 'primary' as const,
-    },
-    {
-      title: this.labels.scannerStats.metrics.checkedIn,
-      value: this.eventSummary()?.checkedInTickets ?? 0,
-      tone: 'success' as const,
-    },
-    {
-      title: this.labels.scannerStats.metrics.pending,
-      value: this.pendingTickets(),
-      tone: 'warning' as const,
-    },
-    {
-      title: this.labels.scannerStats.metrics.progress,
-      value: `${this.progress()}%`,
-      tone: 'neutral' as const,
-    },
-  ]);
   protected readonly recentCheckIns = computed(() =>
     this.attendees()
       .filter(
@@ -87,13 +45,7 @@ export class Stats {
   );
 
   constructor() {
-    effect(() => {
-      const eventId = this.eventId();
-      this.scannerRepository.changes();
-      if (eventId) {
-        untracked(() => void this.loadStats(eventId));
-      }
-    });
+    watchScanEvent(this.eventId, (id) => void this.loadStats(id));
   }
 
   protected formatDate(value?: string): string {

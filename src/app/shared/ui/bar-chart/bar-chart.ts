@@ -15,7 +15,6 @@ const colors = {
 
 @Component({
   selector: 'app-bar-chart',
-  host: { class: 'panel panel-body' },
   templateUrl: './bar-chart.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

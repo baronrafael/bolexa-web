@@ -2,13 +2,27 @@
   display: block;
 }
 .tools {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(27%, 14rem);
+  grid-template-columns: minmax(0, 1fr) min(27%, 14rem) auto;
   align-items: center;
   border-radius: var(--radius-box);
   border: 1px solid var(--color-line-strong);
   background: var(--color-base-300);
   margin-bottom: 1rem;
+}
+.tools button {
+  display: none;
+  margin: 0.3rem;
+  padding-inline: 1.6rem;
+}
+@container viewport (width >= 48rem) {
+  .tools button {
+    display: inline-flex;
+  }
+}
+.tools app-search-input {
+  position: static;
 }
 .tools:focus-within {
   border-color: var(--color-focus);
@@ -68,7 +82,19 @@ svg:last-child {
     right: 0.48rem;
   }
 }
-@container viewport (width < 22rem) {
+@container viewport (20rem <= width < 23.5rem) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr) 7.25rem;
+  }
+  .location select {
+    padding-inline: 0.7rem 1.35rem;
+    font-size: 0.86rem;
+  }
+  .location svg:first-child {
+    display: none;
+  }
+}
+@container viewport (width < 20rem) {
   .tools {
     grid-template-columns: minmax(0, 1fr);
   }

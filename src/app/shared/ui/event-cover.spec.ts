@@ -31,7 +31,11 @@ describe('Responsive event covers', () => {
       const image = coverImage(url, 'poster');
       expect(image.src).toMatch(/^\/covers\/.+-384\.avif$/);
       expect(image.srcset).toEqual(coverImage(url, 'hero').srcset);
-      expect(coverImage(url, 'thumbnail').srcset).not.toContain('768w');
+      const thumb = coverImage(url, 'thumbnail');
+      expect(thumb.srcset).not.toContain('768w');
+      const pass = coverImage(url, 'pass');
+      expect(pass.srcset).toContain(thumb.srcset);
+      expect(pass.srcset).toContain('768w');
       const signed = url + (url.includes('?') ? '&' : '?') + 'sig=abc';
       expect(coverImage(signed, 'hero')).toEqual({ src: signed, srcset: null });
     }

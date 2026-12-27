@@ -1,0 +1,97 @@
+header,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  flex-wrap: wrap;
+}
+header {
+  margin-bottom: 1.25rem;
+}
+header button {
+  font-size: 0.9rem;
+  padding-inline: 0.85rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1.75rem;
+}
+.line h2 {
+  font-size: 1.17rem;
+}
+.tier {
+  padding: 0.75rem 0 1.1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.tier.selected h3 {
+  color: var(--color-link);
+}
+.tier button:hover,
+a:hover {
+  text-decoration: underline;
+}
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.8rem 1.25rem;
+  margin-top: 1rem;
+}
+dt {
+  font-size: 0.87rem;
+  color: var(--color-muted);
+}
+dd {
+  font-weight: 640;
+  margin-top: 0.15rem;
+}
+.edit-form {
+  min-width: 0;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+}
+.paired {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.1rem), 1fr));
+  gap: 0.95rem;
+}
+form .btn {
+  min-height: var(--target);
+  height: auto;
+  white-space: normal;
+}
+@container viewport (width >= 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .edit-form {
+    padding: 0 0 0 2rem;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container viewport (width < 23rem) {
+  header .page-title {
+    font-size: 1.45rem;
+  }
+  header button {
+    padding-inline: 0.6rem;
+  }
+  .paired {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  dl {
+    column-gap: 0.7rem;
+  }
+}
+@container viewport (width < 19rem) {
+  .paired {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

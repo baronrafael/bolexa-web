@@ -15,6 +15,15 @@ export class MockAuth {
     this.database.state().users.filter((user) => user.role !== 'admin'),
   );
   readonly currentUser = computed(() => this.findCurrentUser());
+  readonly initials = computed(() =>
+    this.currentUser()
+      .name.trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0))
+      .join('')
+      .toUpperCase(),
+  );
   readonly currentRole = computed(() => this.currentUser().role);
   readonly currentOrganizerId = computed(() => {
     const user = this.currentUser();

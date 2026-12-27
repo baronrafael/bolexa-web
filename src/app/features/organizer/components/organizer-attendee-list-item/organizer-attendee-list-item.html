@@ -1,40 +1,42 @@
-<article class="panel panel-body">
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <p class="eyebrow text-muted">
-        {{ labels().columns.holder }}
-      </p>
-      <h2 class="mt-2 text-xl font-black text-white">{{ attendee().ticket.holderName }}</h2>
-      <p class="break-all text-sm text-muted">{{ attendee().ticket.holderEmail }}</p>
-    </div>
-    <app-status-badge [status]="attendee().ticket.status" />
+@let ticket = attendee().ticket;
+<article>
+  <div class="person">
+    <h2>{{ ticket.holderName }}</h2>
+    <p>{{ ticket.holderEmail }}</p>
   </div>
-
-  <div class="data-group mt-5 text-sm sm:grid-cols-2">
-    <div>
-      <p class="text-muted">{{ labels().columns.ticketType }}</p>
-      <p class="mt-1 font-bold text-base-content">{{ attendee().ticketType.name }}</p>
-    </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.checkIn }}</p>
-      <p class="mt-1 font-bold text-base-content">{{ checkInLabel() }}</p>
-    </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.order }}</p>
-      <p class="mt-1 break-all font-bold text-base-content">
-        <a
-          class="text-link underline"
-          [routerLink]="['/organizer/events', attendee().order.eventId, 'orders']"
-          [queryParams]="{ order: attendee().order.id }"
-          >{{ attendee().order.id }}</a
-        >
-      </p>
-    </div>
-    <div>
-      <p class="text-muted">{{ labels().columns.qr }}</p>
-      <p class="mt-1 break-all font-mono text-xs font-bold text-base-content">
-        {{ attendee().ticket.qrCode || 'Suspendido' }}
-      </p>
-    </div>
+  <div class="state">
+    <app-status-badge [status]="ticket.status" />
+    @if (ticket.checkedInAt) {
+      <time [attr.datetime]="ticket.checkedInAt">{{ checkInLabel() }}</time>
+    }
   </div>
+  <div class="ticket">
+    <strong
+      >{{ attendee().ticketType.name }}
+      @if (ticket.seat) {
+        · Butaca {{ ticket.seat }}
+      }
+    </strong>
+    <p>
+      {{ ticket.id }}
+      @if (!ticket.qrCode) {
+        · QR suspendido
+      }
+    </p>
+  </div>
+  <a
+    [routerLink]="['/organizer/events', attendee().order.eventId, 'orders']"
+    [queryParams]="{ order: ticket.orderId }"
+    ><span class="sr-only">{{ labels().columns.order }} </span>{{ ticket.orderId }}
+    <svg
+      width="16"
+      height="16"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="m9 5 7 7-7 7" /></svg
+  ></a>
 </article>

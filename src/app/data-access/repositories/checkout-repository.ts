@@ -1,9 +1,21 @@
-import { fulfillOrder, validateSelection } from './order-fulfillment';
 import { inject, Injectable } from '@angular/core';
 import { CreateOrderInput, EventDetail, Order, OrderItem, PayOrderInput, Ticket } from '../models';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, createMockId, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
 import { calculateOrderTotals } from '../pricing/checkout-pricing';
+
+// Load validation and issuance concurrently with the simulated write, before opening the transaction.
+async function loadOrderActions() {
+  const [actions] = await Promise.all([
+    import('./order-fulfillment').catch(() => {
+      throw new Error(
+        'No se pudo cargar el módulo de compra. Recarga la página e inténtalo de nuevo.',
+      );
+    }),
+    mockDelay(),
+  ]);
+  return actions;
+}
 
 export interface ConfirmationReadModel {
   order: Order;
@@ -19,7 +31,7 @@ export class CheckoutRepository {
   private readonly database = inject(MockDatabase);
 
   async createOrder(input: CreateOrderInput): Promise<Order> {
-    await mockDelay();
+    const { validateSelection } = await loadOrderActions();
 
     return this.database.transaction(() => {
       const state = this.database.state();
@@ -77,7 +89,7 @@ export class CheckoutRepository {
   }
 
   async payOrder(input: PayOrderInput): Promise<{ order: Order; tickets: Ticket[] }> {
-    await mockDelay();
+    const { validateSelection, fulfillOrder } = await loadOrderActions();
 
     return this.database.transaction(() => {
       let paidOrder: Order | undefined;
@@ -130,7 +142,7 @@ export class CheckoutRepository {
   async getConfirmation(orderId: string): Promise<ConfirmationReadModel | null> {
     await mockReadDelay();
 
-    const state = this.database.snapshot();
+    const state = this.database.state();
     const order = state.orders.find((candidate) => candidate.id === orderId);
 
     if (!order) {

@@ -13,17 +13,24 @@ import {
   host: { '(document:visibilitychange)': 'onVisibility()' },
   selector: 'app-qr-reader',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './qr-reader.scss',
   template: `
-    <video
-      #video
-      muted
-      playsinline
-      [hidden]="!active()"
-      class="mt-4 aspect-square max-h-80 w-full rounded-2xl bg-black object-contain"
-    ></video>
+    <div class="preview" [hidden]="!active()">
+      <div class="feed">
+        <video
+          #video
+          muted
+          playsinline
+          [hidden]="!active()"
+          aria-label="Cámara para leer la entrada"
+        ></video>
+        <span aria-hidden="true" class="guide"><span class="frame"></span></span>
+      </div>
+      <p role="status">{{ ready() ? 'Centra el QR en el recuadro' : 'Esperando la cámara…' }}</p>
+    </div>
     <button
       type="button"
-      class="btn mt-4 min-h-12 w-full"
+      class="btn mt-3 min-h-14 w-full"
       [class.btn-primary]="!manual() && !active()"
       [class.btn-outline]="manual() || active()"
       (click)="active() ? stop() : start()"
@@ -43,8 +50,22 @@ import {
       </svg>
       {{ active() ? 'Cerrar cámara' : 'Abrir cámara' }}
     </button>
-    <label class="btn btn-ghost text-link mt-1 w-full relative focus-within:ring-2"
-      >Leer QR desde una imagen
+    <label class="btn btn-ghost text-link mt-1 w-full relative focus-within:ring-2">
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        width="20"
+        height="20"
+        stroke="currentColor"
+        fill="none"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+      >
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <circle cx="9" cy="9" r="1.5" />
+        <path d="m4 17 5-4 3 2 4-4 5 5" />
+      </svg>
+      Leer QR desde una imagen
       <input
         type="file"
         accept="image/*"
@@ -60,6 +81,7 @@ export class QrReader implements OnDestroy {
   readonly manual = input(false);
   readonly scanned = output<string>();
   protected readonly active = signal(false);
+  protected readonly ready = signal(false);
   protected readonly error = signal('');
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private stream?: MediaStream;
@@ -151,6 +173,10 @@ export class QrReader implements OnDestroy {
       const video = this.video()!.nativeElement;
       video.srcObject = stream;
       await video.play();
+      if (id !== this.generation) return;
+      this.ready.set(true);
+      video.closest('.preview')?.scrollIntoView?.({ block: 'nearest' });
+      stream.getVideoTracks?.()[0]?.addEventListener('ended', () => this.fail(id), { once: true });
       const scan = async () => {
         if (id !== this.generation) return;
         try {
@@ -184,7 +210,7 @@ export class QrReader implements OnDestroy {
   protected onVisibility() {
     if (document.hidden) this.stop();
   }
-  protected stop() {
+  stop() {
     this.generation++;
     clearTimeout(this.timer);
     this.cancelFrame?.();
@@ -195,6 +221,7 @@ export class QrReader implements OnDestroy {
     this.stream = undefined;
     const video = this.video()?.nativeElement;
     if (video) video.srcObject = null;
+    this.ready.set(false);
     this.active.set(false);
   }
   ngOnDestroy() {

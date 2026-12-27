@@ -1,0 +1,110 @@
+.gate-heading,
+.workbench {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gate-heading {
+  align-items: center;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.gate-heading a {
+  min-height: var(--target);
+  display: grid;
+  align-items: center;
+}
+.gate-heading a:hover {
+  color: var(--color-link);
+}
+.workbench {
+  margin-top: 1.25rem;
+  align-items: start;
+}
+.manual {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-line-strong);
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.manual button {
+  margin-top: 0.15rem;
+}
+.lookup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: var(--target);
+  color: var(--color-link);
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.lookup:hover {
+  text-decoration: underline;
+}
+.lookup svg {
+  height: 1.2rem;
+  width: 1.2rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.section-title {
+  font-size: 1.2rem;
+}
+aside {
+  border-top: 1px solid var(--color-line);
+  padding-top: 1rem;
+}
+li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.activity-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.2rem;
+  font-size: 0.925rem;
+}
+.demo {
+  margin-top: 1rem;
+  font-size: 0.83rem;
+  color: var(--color-muted);
+}
+@container viewport (width>=48rem) {
+  .gate-heading,
+  .workbench {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .gate-heading {
+    padding-bottom: 1.5rem;
+  }
+  .workbench {
+    margin-top: 1.75rem;
+  }
+  aside {
+    padding: 0 0 0 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+  .gate-heading a {
+    padding-left: 1.5rem;
+  }
+}
+@container viewport (width < 23rem) {
+  .gate-heading {
+    gap: 0.6rem;
+    padding-bottom: 0.75rem;
+  }
+  .workbench {
+    margin-top: 1rem;
+  }
+}

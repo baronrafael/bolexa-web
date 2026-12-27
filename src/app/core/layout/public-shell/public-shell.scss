@@ -159,3 +159,12 @@ nav svg {
     display: inline;
   }
 }
+
+@container viewport (20rem <= width < 40rem) {
+  :host > div {
+    --page-gutter: var(--mobile-gutter);
+    > .shell-header {
+      padding-inline: var(--page-gutter);
+    }
+  }
+}

@@ -75,7 +75,7 @@ describe('TicketTypes validation', () => {
     expect(quantityInput.getAttribute('aria-invalid')).toBe('true');
     expect(quantityInput.min).toBe('5');
     expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
-      'Ya se vendieron 5 entradas. Elige una cantidad de 5 o más.',
+      'Hay 5 cupos ocupados. Elige una cantidad de 5 o más.',
     );
   });
 });

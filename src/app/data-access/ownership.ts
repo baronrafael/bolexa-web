@@ -1,11 +1,10 @@
 import type { MockDatabaseState, OwnershipChange, Ticket } from './models';
 
-export function ticketName(state: MockDatabaseState, ticket: Ticket) {
+function ticketInfo(state: MockDatabaseState, ticket: Ticket) {
   const title = state.events.find((e) => e.id === ticket.eventId)?.title ?? 'Evento';
   const type = state.ticketTypes.find((t) => t.id === ticket.ticketTypeId)?.name ?? 'Entrada';
-  return [title, type, ticket.seat && 'Butaca ' + ticket.seat, ticket.id]
-    .filter(Boolean)
-    .join(' · ');
+  const section = ticket.seat ? type + ' · Butaca ' + ticket.seat : type;
+  return { title, section, name: [title, section, ticket.id].join(' · ') };
 }
 
 export function canViewHistory(state: MockDatabaseState, ticket: Ticket, userId: string) {
@@ -67,7 +66,7 @@ export function ownershipHistory(state: MockDatabaseState, userId: string) {
           sale,
         });
       }
-      return [{ id: ticket.id, name: ticketName(state, ticket), current, partial, movements }];
+      return [{ id: ticket.id, ...ticketInfo(state, ticket), current, partial, movements }];
     })
     .sort((a, b) => Date.parse(b.movements.at(-1)!.at) - Date.parse(a.movements.at(-1)!.at));
 }

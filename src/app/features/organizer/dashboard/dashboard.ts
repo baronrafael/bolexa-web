@@ -8,7 +8,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { EventCover } from '../../../shared/ui/event-cover';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { organizerLabels } from '../../../core/content/organizer-labels';
 import { eventSales } from '../event-sales';
@@ -21,7 +23,7 @@ import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [TicketDate, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
+  imports: [EventCover, TicketDate, EmptyState, ErrorState, LoadingState, RouterLink, StatusBadge],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,8 +34,18 @@ export class Dashboard {
   private readonly pageState = createAsyncPageState();
 
   protected readonly periods = periods;
-  protected readonly period = signal<Period>('all');
-  protected readonly parsePeriod = parsePeriod;
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+  protected readonly period = computed(() => parsePeriod(this.params().get('period')));
+  protected setPeriod(value: Period) {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { period: value === 'all' ? null : value },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
   protected readonly breakdown = computed(() =>
     salesBreakdown(this.summary()?.sales ?? [], this.period()),
   );
@@ -42,11 +54,16 @@ export class Dashboard {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly summary = signal<OrganizerDashboardSummary | null>(null);
   protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
-  protected readonly sales = eventSales;
-  protected readonly revenue = computed(() =>
-    Object.entries(this.summary()?.revenueByCurrency ?? {}).map(([currency, amount]) =>
-      formatMoneyEsVe(amount, currency),
-    ),
+  protected readonly totals = computed(() => {
+    const rows = this.breakdown().flatMap((group) => group.rows);
+    return {
+      tickets: rows.reduce((sum, row) => sum + row.quantity, 0),
+      orders: rows.reduce((sum, row) => sum + row.orders, 0),
+    };
+  });
+  protected readonly covers = computed(
+    () =>
+      new Map(this.summary()?.upcomingEvents.map(({ event }) => [event.id, event.coverImageUrl])),
   );
   protected readonly pending = computed(
     () => this.summary()?.reviewQueue.reduce((sum, item) => sum + item.count, 0) ?? 0,
@@ -54,7 +71,11 @@ export class Dashboard {
   protected readonly expanded = signal(false);
   protected readonly upcoming = computed(() => {
     const events = this.summary()?.upcomingEvents ?? [];
-    return this.expanded() ? events : events.slice(0, 4);
+    return (this.expanded() ? events : events.slice(0, 4)).map((detail) => ({
+      ...detail,
+      sales: eventSales(detail),
+      time: this.eventTime(detail.event.startsAt),
+    }));
   });
   constructor() {
     effect(() => {

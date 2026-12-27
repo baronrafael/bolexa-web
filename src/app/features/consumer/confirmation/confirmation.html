@@ -1,126 +1,120 @@
-<main class="page max-w-5xl pb-16 pt-8 lg:pt-14">
+<main class="page max-w-5xl pb-10 pt-1 lg:pt-6">
   @if (loading()) {
     <app-loading-state [title]="labels.confirmation.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {
-    <app-empty-state
-      actionLink="/events"
-      [actionLabel]="labels.confirmation.keepBrowsing"
+    <app-error-state
+      class="block mt-4"
+      [page]="true"
+      actionLink="/my-tickets"
+      actionLabel="Mis entradas"
       [title]="labels.confirmation.errorTitle"
       [description]="message"
+      (retry)="retryLoad()"
     />
-
-    <div class="mt-5 text-center">
-      <button class="btn btn-error" type="button" (click)="retryLoad()">
-        {{ labels.confirmation.retry }}
-      </button>
-    </div>
   } @else if (order(); as currentOrder) {
-    <a
-      class="inline-flex min-h-11 items-center text-sm text-link mb-3"
-      routerLink="/my-tickets"
-      [queryParams]="{ vista: 'compras' }"
-      >← Mis compras</a
-    >
-    <header class="mb-7">
-      <div
-        class="flex items-center gap-3 text-sm font-semibold"
-        [class.text-success]="isPaid()"
-        [class.text-warning]="!isPaid()"
-      >
-        <svg
-          aria-hidden="true"
-          width="26"
-          height="26"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-        >
-          <circle cx="12" cy="12" r="10" />
-          @if (isPaid()) {
-            <path d="m7 12 3 3 7-7" />
-          } @else {
-            <path d="M12 6v7m0 3v2" />
-          }
-        </svg>
-        {{ isPaid() ? labels.confirmation.paidEyebrow : 'Estado de la orden' }} · Simulación
-      </div>
-      <h1 class="page-title mt-4">{{ title() }}</h1>
-      @if (isPaid() || currentOrder.status === 'manual_review') {
-        <p class="mt-3 max-w-xl text-muted">
-          {{
+    <a appBackLink routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }">Mis compras</a>
+    <header>
+      <div class="status">
+        <app-status-badge
+          class="plain"
+          [status]="currentOrder.status"
+          [label]="
             isPaid()
-              ? labels.confirmation.paidDescription
-              : labels.confirmation.manualReviewDescription
-          }}
-        </p>
+              ? labels.confirmation.paidEyebrow
+              : currentOrder.status === 'manual_review'
+                ? labels.confirmation.manualReviewEyebrow
+                : undefined
+          "
+        />
+        <span>Demo sin cargos</span>
+      </div>
+      <h1 class="page-title">{{ heading().title }}</h1>
+      @if (heading().description; as message) {
+        <p class="text-muted">{{ message }}</p>
       }
     </header>
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="layout">
       <section>
-        @if (eventDetail(); as detail) {
-          <app-checkout-event-summary [detail]="detail" [eventDate]="eventDate()" />
-        }
-        @if (isPaid()) {
-          <div class="mt-6 grid gap-3">
-            @for (ticket of tickets(); track ticket.id) {
+        <div class="panel overflow-hidden">
+          <app-event-summary class="ticket" [detail]="eventDetail()" />
+          @if (isPaid()) {
+            @for (pass of passes(); track pass.ticket.id) {
+              @let ticket = pass.ticket;
               @if (ticket.userId !== currentOrder.userId) {
-                <p class="panel p-4 text-muted">
-                  {{ ticketTypeName(ticket.ticketTypeId)
-                  }}{{ ticket.seat ? ' · ' + ticket.seat : '' }} · Entrada transferida
-                </p>
+                <div
+                  appTicketRow="transferred"
+                  [class.tear]="$first"
+                  [position]="$index + 1"
+                  [count]="passes().length"
+                >
+                  {{ pass.label }}
+                </div>
               } @else {
                 <a
-                  class="panel flex flex-wrap items-center justify-between gap-2 p-4 hover:border-primary"
+                  [appTicketRow]="pass.state"
+                  [class.tear]="$first"
+                  [position]="$index + 1"
+                  [count]="passes().length"
+                  [receipt]="true"
+                  [highlight]="passes().length === 1"
+                  [invited]="!!ticket.invitation"
                   [routerLink]="['/my-tickets', ticket.id]"
+                  >{{ pass.label }}</a
                 >
-                  <span class="font-semibold"
-                    >{{ ticketTypeName(ticket.ticketTypeId)
-                    }}{{ ticket.seat ? ' · Butaca ' + ticket.seat : '' }} · {{ $index + 1 }} de
-                    {{ tickets().length }}</span
-                  >
-                  <span class="text-link text-sm font-semibold"
-                    >{{ ticket.listing ? 'Gestionar reventa' : 'Ver entrada QR' }} →</span
-                  >
-                </a>
               }
             } @empty {
-              <p>{{ labels.confirmation.noTickets }}</p>
+              <p class="tear panel-body text-muted">{{ labels.confirmation.noTickets }}</p>
             }
-          </div>
-        }
-        <div class="mt-6 flex flex-wrap gap-3">
-          @if (isPaid()) {
-            <a class="btn btn-primary" routerLink="/my-tickets">{{
-              labels.confirmation.viewTickets
-            }}</a>
           }
-          <a class="btn btn-outline" routerLink="/events">{{ labels.confirmation.keepBrowsing }}</a>
         </div>
+        @if (isPaid()) {
+          <a appAccountLink="tickets" routerLink="/my-tickets">{{
+            labels.confirmation.viewTickets
+          }}</a>
+        } @else if (eventDetail(); as detail) {
+          @if (currentOrder.status === 'expired' || currentOrder.status === 'failed') {
+            <a class="btn btn-outline mt-4" [routerLink]="['/events', detail.event.slug]"
+              >Volver al evento</a
+            >
+          }
+        }
       </section>
-      <aside class="panel panel-body">
+      <aside>
         <h2 class="section-title">Resumen de la orden</h2>
         <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
-        <dl class="mt-4 grid gap-3 border-t border-line pt-4 text-sm">
+        <dl class="numeric">
           <div>
-            <dt class="text-muted">{{ labels.confirmation.paymentMethod }}</dt>
+            <dt>{{ labels.confirmation.paymentMethod }}</dt>
             <dd>{{ paymentMethodLabel() }}</dd>
           </div>
           <div>
-            <dt class="text-muted">{{ labels.confirmation.orderNumber }}</dt>
-            <dd class="break-all select-all">{{ currentOrder.id }}</dd>
+            <dt>Fecha de compra</dt>
+            <dd>
+              <time [attr.datetime]="currentOrder.createdAt">{{
+                date(currentOrder.createdAt)
+              }}</time>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ labels.confirmation.orderNumber }}</dt>
+            <dd class="select-all">{{ currentOrder.id }}</dd>
           </div>
         </dl>
         <a
-          class="inline-flex items-center min-h-11 mt-2 text-sm text-link"
+          appAccountLink="report"
           routerLink="/security/new"
           [queryParams]="{ order: currentOrder.id }"
-          >Informar un problema con la compra →</a
+          >Informar un problema con la compra</a
         >
       </aside>
+      <a class="explore" routerLink="/events"
+        >{{ labels.confirmation.keepBrowsing }} <span aria-hidden="true">→</span></a
+      >
     </div>
   } @else if (notFound()) {
     <app-empty-state
+      [page]="true"
+      class="account"
       actionLink="/events"
       [actionLabel]="labels.confirmation.keepBrowsing"
       [title]="labels.confirmation.notFoundTitle"

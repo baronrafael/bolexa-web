@@ -2,13 +2,16 @@
   <app-loading-state title="Preparando el editor" [rows]="4" />
 } @else if (error(); as message) {
   <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
     title="Editor no disponible"
     [description]="message"
-    retryLabel="Reintentar"
     (retry)="retry()"
   />
 } @else if (missing()) {
   <app-empty-state
+    [page]="true"
     title="Evento no encontrado"
     description="Comprueba el enlace y la cuenta del organizador."
     actionLink="/organizer/events"
@@ -16,7 +19,7 @@
   />
 } @else if (saved(); as result) {
   <section class="panel result">
-    <p class="eyebrow text-success">
+    <p class="font-semibold text-success">
       {{
         result.status === 'draft'
           ? 'Borrador guardado'
@@ -43,6 +46,9 @@
       @if (result.status === 'published') {
         <a class="btn btn-primary" [routerLink]="['/events', result.slug]">Ver en cartelera</a>
       }
+      @if (eventId() && result.status === 'draft') {
+        <button type="button" class="btn btn-primary" (click)="retry()">Continuar edición</button>
+      }
       @if (!eventId() && result.status === 'draft') {
         <a class="btn btn-primary" [routerLink]="['/organizer/events', result.id, 'edit']"
           >Continuar edición</a
@@ -56,36 +62,34 @@
   </section>
 } @else if (current()?.status === 'cancelled' || current()?.status === 'completed') {
   <app-empty-state
+    [page]="true"
     title="Este evento ya no se puede editar"
     description="Los eventos cancelados o finalizados se conservan para consultar su historial."
     actionLink="/organizer/events"
     actionLabel="Mis eventos"
   />
 } @else {
-  <a
-    class="text-sm text-muted hover:text-white inline-flex items-center min-h-11"
-    routerLink="/organizer/events"
-    >← Mis eventos</a
-  >
-  @if (eventId(); as id) {
-    <app-organizer-event-subnav [eventId]="id" />
-  }
-  <header class="my-5 flex flex-wrap items-center gap-3">
-    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">
-      {{ eventId() ? 'Editar evento' : 'Crear evento' }}
-    </h1>
+  <header class="editor-title" [class.edited]="dirty()">
+    <h1 class="page-title">{{ eventId() ? 'Editar evento' : 'Crear evento' }}</h1>
     @if (current(); as existing) {
-      <span class="text-sm text-link">{{ published() ? 'Publicado' : 'Borrador' }}</span>
+      <app-status-badge [status]="existing.status" />
     }
+    <span class="dirty" role="status">{{ dirty() ? 'Sin guardar' : '' }}</span>
   </header>
   <nav class="editor-jumps" aria-label="Secciones del editor">
     @for (section of sections; track section.id) {
-      <button type="button" (click)="jump(section.id)">{{ section.label }}</button>
+      <button
+        type="button"
+        [attr.aria-current]="activeSection() === section.id ? 'location' : null"
+        (click)="jump(section.id)"
+      >
+        {{ section.label }}
+      </button>
     }
   </nav>
   <form novalidate (submit)="$event.preventDefault(); review(confirm)" [attr.aria-busy]="saving()">
     <fieldset class="min-w-0" [disabled]="saving()">
-      <section>
+      <section #chapter class="basics">
         <h2 id="basics" tabindex="-1">Información del evento</h2>
         <label class="form-control"
           ><span class="label-text">Título</span>
@@ -117,9 +121,9 @@
           ><span class="label-text">Descripción</span>
           <textarea
             class="textarea"
-            rows="4"
+            rows="3"
             #description
-            placeholder="Cuéntale al público qué encontrará y qué debe saber antes de asistir."
+            placeholder="Qué incluye la entrada y qué debes saber antes de asistir."
             [value]="form().description"
             (input)="patch({ description: description.value })"
             [attr.aria-invalid]="submitted() && !!errors().description"
@@ -154,7 +158,7 @@
           }
         </label>
       </section>
-      <section>
+      <section #chapter>
         <h2 id="schedule" tabindex="-1">Lugar y horario</h2>
         <label class="form-control"
           ><span class="label-text">Lugar</span>
@@ -177,6 +181,14 @@
             <small id="venue-error">{{ errors().venueId }}</small>
           }
         </label>
+        @if (venue(); as place) {
+          <p class="text-sm text-muted">
+            {{ place.address }}
+            @if (place.capacity) {
+              · Aforo de {{ place.capacity }} personas
+            }
+          </p>
+        }
         <p class="text-sm text-muted">Hora de Venezuela (UTC−4)</p>
         <div class="dates">
           <label class="form-control"
@@ -217,8 +229,23 @@
           </p>
         }
       </section>
-      <section>
+      <section #chapter>
         <h2 id="inventory" tabindex="-1">Entradas</h2>
+        <div class="allocation numeric" [class.exceeded]="excess() > 0">
+          <span>{{ capacityUsed() }} cupos configurados</span>
+          @if (venue()?.capacity; as capacity) {
+            <span>Aforo {{ capacity }}</span>
+            <div class="meter w-full" aria-hidden="true">
+              <div [style.width.%]="(capacityUsed() / capacity) * 100"></div>
+            </div>
+          }
+          @if (excess() && !submitted()) {
+            <p role="alert">
+              Reduce la cantidad en {{ excess() }} {{ excess() === 1 ? 'cupo' : 'cupos' }} para
+              respetar el aforo.
+            </p>
+          }
+        </div>
         <label class="form-control"
           ><span class="label-text">Moneda del evento</span>
           <select class="select" #unit [disabled]="locked()" (change)="setCurrency(unit.value)">
@@ -235,34 +262,45 @@
           <app-ticket-tier-editor
             [ticket]="type"
             [index]="i"
-            [submitted]="submitted()"
+            [errors]="submitted() ? tierErrors()[i] : undefined"
             (edited)="tier(i, $event)"
             (removed)="removeTier(i)"
           />
         }
-        <button type="button" class="btn btn-outline" (click)="addTier()">
-          + Agregar tipo de entrada
+        <button id="add-tier" type="button" class="btn btn-outline" (click)="addTier()">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M4 12h16M12 4v16" /></svg
+          >Agregar tipo de entrada
         </button>
         <app-zone-editor
           id="zones"
           tabindex="-1"
           [enabled]="showZoneMap()"
           [types]="types()"
-          [inventoryError]="errors().tickets"
+          [invalid]="!!errors().tickets"
           (enabledChange)="setZoneMap($event)"
           (move)="moveZone($event.index, $event.step)"
         />
-        @if (submitted() && errors().tickets) {
+        @if (submitted() && errors().tickets && !hasTierErrors()) {
           <small tabindex="-1" id="inventory-error" role="alert">{{ errors().tickets }}</small>
         }
       </section>
     </fieldset>
-    <aside id="preview" tabindex="-1" class="panel">
+    <aside aria-label="Vista previa del evento" #chapter id="preview" tabindex="-1">
       <app-event-preview
         [event]="form()"
         [date]="date()"
         [venue]="venue()"
         [types]="types()"
+        [total]="capacityUsed()"
         [cover]="cover()"
         (coverFailed)="failedImage.set($event)"
       />
@@ -271,9 +309,6 @@
       }
       @if (submitted() && hasErrors() && !errors().tickets) {
         <small role="alert">Revisa los campos marcados.</small>
-      }
-      @if (submitted() && errors().tickets) {
-        <small>{{ errors().tickets }}</small>
       }
       <button type="submit" class="btn btn-primary w-full" [disabled]="saving()">
         {{ saving() ? 'Guardando…' : published() ? 'Revisar cambios' : 'Revisar y publicar' }}
@@ -292,8 +327,10 @@
       }
     </aside>
   </form>
-  <dialog #confirm aria-labelledby="review-title">
-    <h2 id="review-title">{{ published() ? 'Confirmar cambios' : 'Confirmar publicación' }}</h2>
+  <dialog class="confirmation" #confirm aria-labelledby="review-title">
+    <h2 class="section-title" id="review-title" tabindex="-1" autofocus>
+      {{ published() ? 'Confirmar cambios' : 'Confirmar publicación' }}
+    </h2>
     <h3 class="mt-5 font-bold text-xl">{{ form().title }}</h3>
     <p class="mt-2 text-sm">{{ date() }} · {{ venue()?.name }}</p>
     <p class="my-4 text-sm text-muted whitespace-pre-line">{{ form().description }}</p>
@@ -302,10 +339,8 @@
     }
     <app-tier-prices [types]="types()" [detailed]="true" />
     <p class="my-5 text-sm">El evento será visible en la cartelera de la demo.</p>
-    <div class="flex flex-wrap justify-end gap-3">
-      <button class="btn btn-ghost" autofocus type="button" (click)="confirm.close()">
-        Seguir editando
-      </button>
+    <div class="review-actions">
+      <button class="btn btn-ghost" type="button" (click)="confirm.close()">Seguir editando</button>
       <button class="btn btn-primary" type="button" (click)="confirm.close(); save('published')">
         {{ published() ? 'Guardar cambios' : 'Publicar evento' }}
       </button>

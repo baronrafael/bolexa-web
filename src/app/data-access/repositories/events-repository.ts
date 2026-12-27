@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Event, EventDetail, EventFilters, TicketType } from '../models';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, mockReadDelay } from '../mock/mock-helpers';
-import { normalizeSearch } from '../../shared/search/normalize-search';
+import { normalizeSearch } from '../../shared/formatting/formatters';
 
 @Injectable({
   providedIn: 'root',

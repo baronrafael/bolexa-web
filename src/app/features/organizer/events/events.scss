@@ -1,0 +1,12 @@
+.event-search {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container viewport (width>=40rem) {
+  .event-search {
+    grid-template-columns: minmax(0, 1fr) 13rem;
+    margin-top: 1.5rem;
+  }
+}

@@ -1,3 +1,4 @@
+import { injectEventOperations } from '../event-operations';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,64 +8,68 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MockAuth } from '../../../core/auth/mock-auth';
+import { ActivatedRoute, Router } from '@angular/router';
 import { organizerLabels } from '../../../core/content/organizer-labels';
+import { formatDateEsVe, normalizeSearch } from '../../../shared/formatting/formatters';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { Attendee } from '../../../data-access/models';
-import { OrganizerRepository } from '../../../data-access/repositories/organizer-repository';
-import { formatDateEsVe } from '../../../shared/formatting/formatters';
-import { normalizeSearch } from '../../../shared/search/normalize-search';
-import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
-import { MetricCard } from '../../../shared/ui/metric-card/metric-card';
-import { SearchInput } from '../../../shared/ui/search-input/search-input';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { OrganizerAttendeeListItem } from '../components/organizer-attendee-list-item/organizer-attendee-list-item';
+import { OrganizerListTools } from '../components/organizer-list-tools/organizer-list-tools';
 import { CsvExport } from '../components/csv-export';
-import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 
 @Component({
   selector: 'app-attendees',
   imports: [
     CsvExport,
     EmptyState,
-
+    ErrorState,
     LoadingState,
-    MetricCard,
     OrganizerAttendeeListItem,
-    OrganizerEventSubnav,
-    RouterLink,
-    SearchInput,
-    StatusBadge,
+    OrganizerListTools,
   ],
   templateUrl: './attendees.html',
   styleUrl: './attendees.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Attendees {
-  private readonly auth = inject(MockAuth);
-  private readonly organizerRepository = inject(OrganizerRepository);
+  protected readonly data = injectEventOperations('attendees');
+
   private readonly route = inject(ActivatedRoute);
-  private readonly routeParams = toSignal(this.route.paramMap);
-  private readonly pageState = createAsyncPageState();
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap);
 
   protected readonly labels = organizerLabels;
-  protected readonly loading = this.pageState.loading;
-  protected readonly notFound = this.pageState.notFound;
-  protected readonly attendees = signal<Attendee[]>([]);
-  protected readonly eventTitle = signal('');
   protected readonly searchQuery = signal('');
-  protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
-  protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
   protected readonly status = signal('');
   protected readonly typeId = signal('');
   protected readonly types = computed(() =>
     Array.from(new Map(this.attendees().map((t) => [t.ticketType.id, t.ticketType.name]))),
   );
+  protected readonly states = [
+    { value: '', label: 'Todos los estados' },
+    { value: 'valid', label: 'Sin ingresar' },
+    { value: 'listed', label: 'En reventa' },
+    { value: 'used', label: 'Ingresaron' },
+    { value: 'cancelled', label: 'Canceladas' },
+    { value: 'refunded', label: 'Reembolsadas' },
+  ];
+  protected readonly activeFilters = computed(() =>
+    [
+      this.status() ? (this.states.find((item) => item.value === this.status())?.label ?? '') : '',
+      this.types().find((type) => type[0] === this.typeId())?.[1] ?? '',
+    ].filter(Boolean),
+  );
   protected clearFilters(): void {
     this.status.set('');
     this.typeId.set('');
     this.searchQuery.set('');
+    if (this.params()?.has('order'))
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { order: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
   }
   protected readonly csvRows = computed(() => [
     [
@@ -88,6 +93,8 @@ export class Attendees {
   ]);
   protected readonly filteredAttendees = computed(() => {
     const query = normalizeSearch(this.searchQuery());
+    const linkedOrder =
+      this.params()?.get('order') === this.searchQuery() ? this.searchQuery() : null;
 
     const status = this.status();
     const type = this.typeId();
@@ -97,6 +104,8 @@ export class Attendees {
         (type && attendee.ticketType.id !== type)
       )
         return false;
+      if (!query) return true;
+      if (linkedOrder) return attendee.order.id === linkedOrder;
       const searchable = normalizeSearch(
         `${attendee.ticket.seat ?? ''} ${attendee.ticket.holderName} ${attendee.ticket.holderEmail} ${attendee.ticket.id} ${attendee.ticket.qrCode} ${attendee.order.id} ${attendee.ticketType.name}`,
       );
@@ -128,14 +137,17 @@ export class Attendees {
     },
   ]);
 
+  protected readonly attendees = computed(() =>
+    [...this.data.attendees()].sort((a, b) =>
+      a.ticket.holderName.localeCompare(b.ticket.holderName, 'es'),
+    ),
+  );
   constructor() {
     effect(() => {
-      const organizerId = this.organizerId();
-      const eventId = this.eventId();
-
-      if (organizerId && eventId) {
-        void this.loadAttendees(organizerId, eventId);
-      }
+      this.data.eventId();
+      this.status.set('');
+      this.typeId.set('');
+      this.searchQuery.set(this.params()?.get('order') ?? '');
     });
   }
 
@@ -150,31 +162,5 @@ export class Attendees {
       dateStyle: 'medium',
       timeStyle: 'short',
     });
-  }
-
-  private async loadAttendees(organizerId: string, eventId: string): Promise<void> {
-    const requestId = this.pageState.start();
-    this.clearFilters();
-
-    try {
-      const [eventDetail, attendees] = await Promise.all([
-        this.organizerRepository.getEvent(organizerId, eventId),
-        this.organizerRepository.listEventAttendees(organizerId, eventId),
-      ]);
-
-      if (!this.pageState.isCurrent(requestId)) {
-        return;
-      }
-
-      this.pageState.setNotFound(requestId, !eventDetail);
-      this.eventTitle.set(eventDetail?.event.title ?? '');
-      this.attendees.set(
-        attendees.sort((first, second) =>
-          first.ticket.holderName.localeCompare(second.ticket.holderName),
-        ),
-      );
-    } finally {
-      this.pageState.finish(requestId);
-    }
   }
 }

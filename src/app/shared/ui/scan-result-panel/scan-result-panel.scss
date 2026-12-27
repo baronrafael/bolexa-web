@@ -1,0 +1,64 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+section {
+  padding: 1.125rem;
+  border-radius: var(--radius-box);
+  border-width: 1px;
+  overflow-wrap: anywhere;
+}
+.decision,
+dl div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+app-state-icon {
+  font-size: 1.9rem;
+}
+h2 {
+  font-size: 1.42rem;
+  font-weight: 740;
+  line-height: 1.15;
+}
+p {
+  margin-top: 0.6rem;
+  line-height: 1.4;
+  color: var(--color-base-content);
+}
+dl {
+  margin-top: 0.9rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed color-mix(in srgb, currentColor 50%, transparent);
+  display: grid;
+  gap: 0.45rem;
+}
+dl div {
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  font-size: 0.93rem;
+  color: var(--color-base-content);
+}
+dt {
+  color: var(--color-subtle);
+}
+dd {
+  font-weight: 650;
+}
+.font-mono {
+  font-size: 0.875rem;
+}
+@container viewport (width<23rem) {
+  section {
+    padding: 0.875rem;
+  }
+  h2 {
+    font-size: 1.2rem;
+  }
+  dl div {
+    font-size: 0.875rem;
+  }
+}

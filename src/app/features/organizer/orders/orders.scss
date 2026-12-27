@@ -1,0 +1,25 @@
+@use '../components/confirmation';
+@use '../components/organizer-list-tools/fields';
+@container viewport (width < 20rem) {
+  .amount {
+    font-size: 1rem;
+  }
+}
+.queue {
+  display: flex;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  min-height: var(--target);
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-field);
+  font-size: 0.9rem;
+  color: var(--color-warning);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.queue:hover strong {
+  text-decoration: underline;
+}

@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  margin-top: 1.125rem;
+  min-width: 0;
+}
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.625rem;
+  align-items: start;
+}
+.options {
+  grid-column: 1/-1;
+  padding-block: 0.35rem;
+}
+.meta,
+.active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.89rem;
+}
+.meta {
+  padding-block: 0.4rem;
+}
+.active {
+  border-top: 1px solid var(--color-line);
+  font-weight: 550;
+  color: var(--color-base-content);
+}
+.active span {
+  padding-block: 0.375rem;
+}
+.active button:hover {
+  text-decoration: underline;
+}
+.toolbar button {
+  padding-inline: 0.8rem;
+  font-size: 0.875rem;
+}
+.toolbar button[aria-expanded='true'] {
+  background: var(--surface-selected);
+  color: var(--color-link);
+  border-color: var(--color-link);
+}
+@container viewport (width<23rem) {
+  .toolbar button {
+    padding-inline: 0.6rem;
+  }
+  .toolbar svg {
+    display: none;
+  }
+}
+@container viewport (width<19rem) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

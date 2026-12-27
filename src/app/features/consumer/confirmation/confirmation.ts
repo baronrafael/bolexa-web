@@ -9,19 +9,35 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
-import { EventDetail, Order, OrderItem, PaymentMethod, Ticket } from '../../../data-access/models';
+import { EventDetail, Order, OrderItem, Ticket } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { seatLabel } from '../../../data-access/seating';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { CheckoutEventSummary } from '../checkout-page/components/checkout-event-summary/checkout-event-summary';
+import { BackLink } from '../back-link';
+import { AccountLink } from '../account-link';
+import { TicketRow } from '../ticket-row';
+import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
+import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { ticketClock, ticketState } from '../../../shared/ui/qr-ticket-card/ticket-state';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 
 @Component({
   selector: 'app-confirmation',
-  imports: [EmptyState, LoadingState, RouterLink, OrderSummary, CheckoutEventSummary],
+  imports: [
+    EmptyState,
+    ErrorState,
+    LoadingState,
+    RouterLink,
+    OrderSummary,
+    EventSummary,
+    AccountLink,
+    BackLink,
+    TicketRow,
+    StatusBadge,
+  ],
   templateUrl: './confirmation.html',
   styleUrl: './confirmation.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,16 +52,22 @@ export class Confirmation {
   protected readonly labels = appLabels;
   protected readonly order = signal<Order | null>(null);
   protected readonly orderItems = signal<OrderItem[]>([]);
-  protected readonly tickets = signal<Ticket[]>([]);
+  private readonly tickets = signal<Ticket[]>([]);
+  private readonly now = ticketClock();
+  protected readonly date = formatDateEsVe;
+  protected readonly passes = computed(() =>
+    this.tickets().map((ticket) => ({
+      ticket,
+      label:
+        this.ticketTypeName(ticket.ticketTypeId) + (ticket.seat ? ' · Butaca ' + ticket.seat : ''),
+      state: ticketState(ticket, this.eventDetail()?.event, this.now()),
+    })),
+  );
   protected readonly eventDetail = signal<EventDetail | null>(null);
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
   protected readonly isPaid = computed(() => this.order()?.status === 'paid');
-  protected readonly eventDate = computed(() => {
-    const event = this.eventDetail()?.event;
-    return event ? formatDateEsVe(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' }) : '';
-  });
   protected readonly items = computed(() =>
     this.orderItems().map((item) => ({
       label: seatLabel(this.ticketTypeName(item.ticketTypeId), item.seats),
@@ -54,25 +76,67 @@ export class Confirmation {
       unitPrice: item.unitPrice,
     })),
   );
-  protected readonly title = computed(() => {
+  protected readonly heading = computed(() => {
     const status = this.order()?.status;
-    if (!status) return '';
-    return {
-      paid: this.labels.confirmation.paidTitle,
-      manual_review: this.labels.confirmation.manualReviewTitle,
-      pending: 'Pago pendiente',
-      failed: 'El pago falló',
-      cancelled: 'Orden cancelada',
-      expired: 'La orden venció',
-      refunded: 'Pago reembolsado',
-    }[status];
+    const labels = this.labels.confirmation;
+    switch (status) {
+      case 'paid': {
+        const issued = this.passes().length;
+        const total = this.orderItems().reduce((sum, item) => sum + item.quantity, 0);
+        const ready =
+          issued > 0 &&
+          issued === total &&
+          this.passes().every(
+            ({ ticket, state }) => ticket.userId === this.order()?.userId && state === 'valid',
+          );
+        if (!ready)
+          return {
+            title: 'Detalle de la compra',
+            description:
+              issued > 0 && issued < total
+                ? 'Faltan entradas en esta orden. Puedes informar el problema desde el resumen.'
+                : '',
+          };
+        return issued === 1
+          ? {
+              title: 'Tu entrada está lista',
+              description: 'Al llegar al evento, muestra tu código QR.',
+            }
+          : { title: labels.paidTitle, description: labels.paidDescription };
+      }
+      case 'manual_review':
+        return { title: labels.manualReviewTitle, description: labels.manualReviewDescription };
+      case 'pending':
+        return {
+          title: 'Pago pendiente',
+          description: 'Consulta el estado en Mis compras antes de volver a pagar.',
+        };
+      case 'failed':
+        return {
+          title: 'El pago falló',
+          description:
+            'No se emitieron entradas. Puedes volver al evento para intentar otra compra.',
+        };
+      case 'cancelled':
+        return { title: 'Orden cancelada', description: 'Esta orden ya no permite el ingreso.' };
+      case 'expired':
+        return {
+          title: 'La orden venció',
+          description: 'La reserva terminó. Vuelve al evento para consultar la disponibilidad.',
+        };
+      case 'refunded':
+        return {
+          title: 'Pago reembolsado',
+          description: 'Las entradas de esta orden ya no permiten el ingreso.',
+        };
+      default:
+        return { title: '', description: '' };
+    }
   });
   protected readonly paymentMethodLabel = computed(() => {
     const paymentMethod = this.order()?.paymentMethod;
 
-    return paymentMethod
-      ? this.labels.checkout.paymentMethods[paymentMethod as PaymentMethod]
-      : '-';
+    return paymentMethod ? this.labels.checkout.paymentMethods[paymentMethod] : 'Sin registrar';
   });
 
   constructor() {
@@ -85,7 +149,7 @@ export class Confirmation {
     });
   }
 
-  protected ticketTypeName(ticketTypeId: string): string {
+  private ticketTypeName(ticketTypeId: string): string {
     return (
       this.eventDetail()?.ticketTypes.find((ticketType) => ticketType.id === ticketTypeId)?.name ??
       ticketTypeId

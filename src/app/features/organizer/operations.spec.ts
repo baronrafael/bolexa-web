@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { By } from '@angular/platform-browser';
 import { MockAuth } from '../../core/auth/mock-auth';
+import { OrganizerRepository } from '../../data-access/repositories/organizer-repository';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { CsvExport, encodeCsv } from './components/csv-export';
 import { Orders } from './orders/orders';
@@ -45,6 +46,40 @@ describe('Organizer operations', () => {
     }
     return { page, rows, set, harness };
   }
+  it.each(['orders', 'attendees'])(
+    'matches linked order IDs exactly in %s, retaining partial text search',
+    async (path) => {
+      const { rows, set } = await open(path + '?order=order-100');
+      expect(rows()).toHaveLength(1);
+      set('input[type=search]', 'order-10');
+      expect(rows().length).toBeGreaterThan(1);
+    },
+  );
+  it('allows a retry after an unavailable event without showing empty sales', async () => {
+    const repository = TestBed.inject(OrganizerRepository);
+    const read = vi
+      .spyOn(repository, 'listEventOrders')
+      .mockRejectedValueOnce(new Error('Offline'));
+    const harness = await RouterTestingHarness.create('/event-caracas-music-fest/reports');
+    const page = harness.routeNativeElement!;
+    await vi.waitFor(
+      () => {
+        harness.detectChanges();
+        expect(page.querySelector('app-error-state button')).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
+    expect(page.querySelector('.totals')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-error-state button')!.click();
+    await vi.waitFor(
+      () => {
+        harness.detectChanges();
+        expect(page.querySelector('.totals')).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
+    expect(read).toHaveBeenCalledTimes(2);
+  });
   it('escapes quotes, line breaks and spreadsheet formulas', () => {
     expect(encodeCsv([['a"b', 'x\ny', '  =1+1', -2]])).toBe(`\uFEFF"a""b","x\ny","'  =1+1","-2"`);
   });

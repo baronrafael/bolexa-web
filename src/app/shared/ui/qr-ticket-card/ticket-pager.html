@@ -1,0 +1,24 @@
+@let page = position();
+<nav aria-label="Entradas activas del evento">
+  <a
+    aria-label="Entrada anterior"
+    [attr.role]="page.previous ? null : 'link'"
+    [routerLink]="page.previous ? ['/my-tickets', page.previous] : null"
+    [attr.aria-disabled]="page.previous ? null : 'true'"
+    replaceUrl
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6" /></svg>
+  </a>
+  <span class="numeric" aria-live="polite" aria-atomic="true"
+    ><span class="sr-only">Entrada </span>{{ page.number }} de {{ page.count }}</span
+  >
+  <a
+    aria-label="Entrada siguiente"
+    [attr.role]="page.next ? null : 'link'"
+    [routerLink]="page.next ? ['/my-tickets', page.next] : null"
+    [attr.aria-disabled]="page.next ? null : 'true'"
+    replaceUrl
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg>
+  </a>
+</nav>

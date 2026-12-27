@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
@@ -10,6 +10,8 @@ import { Confirmation } from './confirmation/confirmation';
 it('accepts an invitation from the wallet without exposing the purchase to the guest', async () => {
   localStorage.clear();
   TestBed.configureTestingModule({
+    // The invitation flow does not need the viewport-triggered cover in jsdom.
+    deferBlockBehavior: DeferBlockBehavior.Manual,
     providers: [
       provideRouter([
         { path: 'my-tickets/:ticketId', component: TicketDetail },
@@ -36,9 +38,10 @@ it('accepts an invitation from the wallet without exposing the purchase to the g
       .find((b) => b.textContent!.includes(text))!
       .click();
   await see('Transferir entrada');
-  const select = page().querySelector('select')!;
-  select.value = 'user-lucia';
-  select.dispatchEvent(new Event('change'));
+  const dialog = page().querySelector('dialog[aria-labelledby="invite-title"]')!;
+  Object.assign(dialog, { showModal: vi.fn(), close: vi.fn() });
+  click('Transferir entrada');
+  page().querySelector<HTMLInputElement>('input[value="user-lucia"]')!.click();
   harness.detectChanges();
   click('Crear invitación');
   await see('Invitación pendiente');

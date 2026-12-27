@@ -2,13 +2,15 @@
   <app-loading-state [title]="labels.scannerEvents.loadingTitle" [rows]="5" />
 } @else if (errorMessage(); as message) {
   <app-error-state
+    actionLink="/"
+    actionLabel="Volver al inicio"
+    [page]="true"
     [title]="labels.scannerEvents.errorTitle"
     [description]="message"
-    [retryLabel]="labels.scannerEvents.retry"
     (retry)="retryLoad()"
   />
 } @else {
-  <div class="pt-6 sm:pt-9 flex flex-wrap gap-4 items-center justify-between">
+  <div class="flex flex-wrap gap-4 items-center justify-between">
     <h1 class="page-title md:text-4xl">{{ labels.scannerEvents.title }}</h1>
     @if (events().length) {
       <app-search-input
@@ -25,41 +27,23 @@
       {{ matches().length }} de {{ events().length }}
       {{ events().length === 1 ? 'evento' : 'eventos' }}
     </p>
-    <div class="grid gap-4 md:grid-cols-2">
+    <div class="events">
       @for (entry of matches(); track entry.event.id) {
-        <article
-          class="panel panel-body flex flex-col"
-          [attr.aria-labelledby]="'event-' + entry.event.id"
-        >
-          <time class="text-link text-sm font-semibold" [attr.datetime]="entry.event.startsAt">{{
-            formatDate(entry.event.startsAt)
-          }}</time>
-          <h2 class="text-xl sm:text-2xl font-bold mt-1" [id]="'event-' + entry.event.id">
-            {{ entry.event.title }}
-          </h2>
-          <p class="text-sm mt-2">{{ entry.venue.name }} · {{ entry.venue.city }}</p>
-          <p class="text-muted text-sm mt-1 mb-5">{{ entry.organizer.name }}</p>
-          @if (entry.totalTickets) {
-            <div class="mt-auto flex flex-wrap justify-between gap-x-3 text-sm numeric">
-              <span>{{ entry.checkedInTickets }} de {{ entry.totalTickets }} ingresos</span>
-              <span class="text-muted"
-                >{{ pendingTickets(entry) }}
-                {{ pendingTickets(entry) === 1 ? 'pendiente' : 'pendientes' }}</span
-              >
-            </div>
-            <progress
-              class="progress progress-success w-full h-1.5 mt-2 mb-5"
-              [attr.aria-label]="labels.scannerEvents.progress"
-              [value]="checkedInPercentage(entry)"
-              max="100"
-            ></progress>
-          } @else {
-            <p class="mt-auto text-sm text-muted mb-5">Aún no hay entradas activas.</p>
-          }
+        <article [attr.aria-label]="entry.event.title">
+          <app-event-summary [detail]="entry" [deferCover]="true"
+            ><p class="mt-1 text-sm text-subtle">{{ entry.organizer.name }}</p></app-event-summary
+          >
+          <app-admission-progress [summary]="entry" />
           <a
-            class="btn btn-primary min-h-12"
+            class="btn min-h-12"
+            [class.btn-primary]="entry.totalTickets > entry.checkedInTickets"
+            [class.btn-outline]="entry.totalTickets <= entry.checkedInTickets"
             [routerLink]="['/scan/events', entry.event.id, 'scanner']"
             [attr.aria-label]="labels.scannerEvents.openScanner + ' · ' + entry.event.title"
+            ><svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m13-5v4a1 1 0 0 1-1 1h-4M3 12h18"
+              /></svg
             >{{ labels.scannerEvents.openScanner }}</a
           >
           <nav
@@ -84,7 +68,7 @@
           </nav>
         </article>
       } @empty {
-        <p class="md:col-span-2 py-8 text-center text-muted">
+        <p class="col-span-full py-8 text-muted">
           No encontramos eventos. Prueba con otra ciudad o borra la búsqueda.
         </p>
       }

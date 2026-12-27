@@ -38,9 +38,17 @@ export class SeatGrid {
           this.groupSize(),
         ),
   );
+  protected readonly suggestionSelected = computed(() => {
+    const codes = this.suggestion()?.codes;
+    return (
+      !!codes &&
+      codes.length === this.selected().length &&
+      codes.every((code) => this.selected().includes(code))
+    );
+  });
   protected applySuggestion() {
     const pick = this.suggestion();
-    if (!pick) return;
+    if (!pick || this.suggestionSelected()) return;
     this.start.set(Math.floor(pick.row / 4) * 4);
     this.changeSeats.emit(pick.codes);
   }

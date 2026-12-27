@@ -43,7 +43,6 @@ export class ZoneMap {
   readonly preview = input(false);
   readonly quantities = input<Record<string, number>>({});
   readonly held = input<Seats>({});
-  protected readonly numbered = computed(() => this.tiers().some((t) => t.seatsPerRow));
   readonly showSeats = output<string>();
   readonly quantityChange = output<{ id: string; value: number }>();
   private readonly injector = inject(Injector);

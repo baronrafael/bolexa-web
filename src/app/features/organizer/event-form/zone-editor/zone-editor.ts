@@ -12,7 +12,7 @@ import { ZoneMap } from '../../../../shared/ui/zone-map/zone-map';
 export class ZoneEditor {
   readonly types = input.required<TicketDraft[]>();
   readonly enabled = input.required<boolean>();
-  readonly inventoryError = input.required<string>();
+  readonly invalid = input.required<boolean>();
   readonly enabledChange = output<boolean>();
   readonly move = output<{ index: number; step: -1 | 1 }>();
 

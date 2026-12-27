@@ -4,20 +4,34 @@ import {
   computed,
   inject,
   resource,
-  signal,
+  linkedSignal,
   afterNextRender,
   Injector,
   ElementRef,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PrepareEvent } from '../../../core/navigation/purchase-pages';
+import { ChangeNotice } from '../../../shared/ui/change-notice';
+import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
+import { eventOffer } from '../../../shared/search/event-discovery';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { EventCard } from '../../../shared/ui/event-card/event-card';
-import { ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { Event } from '../../../data-access/models';
 @Component({
   selector: 'app-favorites',
-  imports: [RouterLink, EventCard, ErrorState, LoadingState],
+  imports: [
+    RouterLink,
+    PrepareEvent,
+    ChangeNotice,
+    FavoriteButton,
+    EventSummary,
+    EmptyState,
+    ErrorState,
+    LoadingState,
+  ],
+  styleUrl: './favorites.scss',
   templateUrl: './favorites.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -27,23 +41,38 @@ export class Favorites {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly favorites = inject(FavoritesRepository);
   protected readonly catalog = resource({ loader: () => this.events.listEvents() });
-  protected readonly saved = computed(() =>
-    this.catalog.hasValue()
-      ? this.catalog.value().filter((d) => this.favorites.ids().has(d.event.id))
-      : [],
-  );
-  protected readonly removed = signal<Event | null>(null);
+  protected readonly removed = linkedSignal({
+    source: this.favorites.ids,
+    computation: (): Event | null => null,
+  });
+  protected readonly rows = computed(() => {
+    if (!this.catalog.hasValue()) return [];
+    const ids = this.favorites.ids();
+    const removedId = this.removed()?.id;
+    return this.catalog
+      .value()
+      .filter(({ event }) => ids.has(event.id) || event.id === removedId)
+      .map((detail) => ({
+        detail,
+        removed: detail.event.id === removedId,
+        offer: eventOffer(detail.ticketTypes),
+      }));
+  });
+  protected readonly count = computed(() => this.rows().filter((row) => !row.removed).length);
+
   protected remove(event: Event) {
     if (!this.favorites.ids().has(event.id)) return;
     this.favorites.toggle(event.id);
     this.removed.set(event);
     this.focus('.undo');
   }
-  protected undo(event: Event) {
+  protected undo() {
+    const event = this.removed();
+    if (!event) return;
     if (!this.favorites.ids().has(event.id)) this.favorites.toggle(event.id);
     this.removed.set(null);
-    const index = this.saved().findIndex((d) => d.event.id === event.id);
-    this.focus('app-event-card app-favorite-button button', index);
+    const index = this.rows().findIndex(({ detail }) => detail.event.id === event.id);
+    this.focus('app-favorite-button button', index);
   }
   private focus(selector: string, index = 0) {
     afterNextRender(

@@ -1,41 +1,20 @@
 @if (loading()) {
   <app-loading-state [title]="labels.scannerAttendees.loadingTitle" [rows]="5" />
 } @else if (errorMessage(); as message) {
-  <app-empty-state
+  <app-error-state
+    [page]="true"
     actionLink="/scan/events"
-    [actionLabel]="labels.scannerPage.backToEvents"
-    [eyebrow]="labels.scannerAttendees.eyebrow"
+    actionLabel="Eventos de acceso"
     [title]="labels.scannerAttendees.errorTitle"
     [description]="message"
+    (retry)="retryLoad()"
   />
-
-  <div class="mt-5 text-center">
-    <button class="btn btn-error" type="button" (click)="retryLoad()">
-      {{ labels.scannerAttendees.retry }}
-    </button>
-  </div>
 } @else if (eventSummary(); as summary) {
-  <a class="btn btn-ghost mb-6" [routerLink]="['/scan/events', summary.event.id, 'scanner']">
-    {{ labels.scannerAttendees.backToScanner }}
-  </a>
-
-  <section class="workspace-heading">
-    <div>
-      <p class="eyebrow text-primary">
-        {{ labels.scannerAttendees.eyebrow }}
-      </p>
-      <h1 class="mt-4 page-title">
-        {{ labels.scannerAttendees.title }}
-      </h1>
-      <p class="mt-4 max-w-2xl text-subtle">
-        {{ summary.event.title }} · {{ labels.scannerAttendees.description }}
-      </p>
-    </div>
-  </section>
-
-  <section class="mt-8 grid gap-6 xl:grid-cols-[1fr_0.8fr] xl:items-start">
+  <app-scan-event-heading [summary]="summary" />
+  <section class="search-layout">
     <div class="grid gap-5 min-w-0">
-      <fieldset #search [disabled]="checkingIn()" class="panel min-w-0 p-4 scroll-mt-24">
+      <fieldset #search [disabled]="checkingIn()" class="min-w-0 scroll-mt-24">
+        <legend class="section-title mb-3">{{ labels.scannerAttendees.title }}</legend>
         <app-search-input
           label="Buscar por nombre, correo, orden, zona, butaca o QR"
           (keydown.enter)="$event.preventDefault(); validateMatch()"
@@ -43,11 +22,12 @@
           [value]="searchQuery()"
           (queryChange)="clearSelection(); limit.set(30); searchQuery.set($event)"
         />
-        <div class="flex flex-wrap gap-2 items-center justify-between mt-3 text-sm">
+        <p class="text-muted text-sm mt-2">Busca por nombre, correo, orden, zona, butaca o QR.</p>
+        <div class="flex flex-wrap gap-2 items-center justify-between mt-2 text-sm">
           <label class="flex items-center gap-2 min-h-11"
             ><input
               type="checkbox"
-              class="checkbox checkbox-sm"
+              class="checkbox checkbox-primary checkbox-sm"
               [checked]="pendingOnly()"
               (change)="clearSelection(); limit.set(30); pendingOnly.set(!pendingOnly())"
             />Solo pendientes</label
@@ -67,22 +47,17 @@
 
       @if (attendees().length > 0) {
         @if (filteredAttendees().length > 0) {
-          <div class="grid gap-3">
+          <div class="matches">
             @for (attendee of visibleAttendees(); track attendee.ticket.id) {
               <button
-                class="min-w-0 [overflow-wrap:anywhere] rounded-box border p-4 text-left transition hover:border-primary/50 hover:bg-primary/10"
-                type="button"
-                [class.border-primary]="selectedTicketId() === attendee.ticket.id"
-                [class.border-line]="selectedTicketId() !== attendee.ticket.id"
-                [class.bg-primary/10]="selectedTicketId() === attendee.ticket.id"
-                [class.bg-base-300/70]="selectedTicketId() !== attendee.ticket.id"
+                class="person"
                 [disabled]="checkingIn()"
                 [attr.aria-pressed]="selectedTicketId() === attendee.ticket.id"
                 (click)="select(attendee)"
               >
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 class="text-xl font-black text-white">{{ attendee.ticket.holderName }}</h2>
+                    <h2 class="text-lg font-bold">{{ attendee.ticket.holderName }}</h2>
                     <p class="break-all text-sm text-muted">
                       {{ attendee.ticket.holderEmail }}
                     </p>
@@ -90,7 +65,7 @@
                   <app-status-badge [status]="attendee.ticket.status" />
                 </div>
 
-                <div class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <div>
                     <p class="text-muted">{{ labels.scannerAttendees.columns.ticketType }}</p>
                     <p class="font-bold text-base-content">
@@ -105,9 +80,9 @@
                     <p class="break-all font-bold text-base-content">{{ attendee.order.id }}</p>
                   </div>
                   <div>
-                    <p class="text-muted">{{ labels.scannerAttendees.columns.qr }}</p>
-                    <p class="break-all font-mono text-xs font-bold text-base-content">
-                      {{ attendee.ticket.qrCode || 'Suspendido' }}
+                    <p class="text-muted">Entrada</p>
+                    <p class="break-all font-mono text-sm font-semibold text-base-content">
+                      {{ attendee.ticket.id }}
                     </p>
                   </div>
                 </div>
@@ -141,7 +116,12 @@
       }
     </div>
 
-    <aside #selection tabindex="-1" class="grid gap-4 scroll-mt-24 xl:sticky xl:top-5">
+    <aside
+      #selection
+      tabindex="-1"
+      class="grid gap-3 scroll-my-5"
+      [class.waiting]="!selectedAttendee() && !feedback()"
+    >
       @if (feedback(); as currentFeedback) {
         <div class="mt-5">
           <app-action-feedback
@@ -191,7 +171,7 @@
               }}
             </button>
           } @else {
-            <p class="mt-5 rounded-field bg-base-300 p-4 text-sm text-muted">
+            <p class="mt-3 text-sm text-muted">
               {{ labels.scannerAttendees.noSelection }}
             </p>
           }
@@ -201,9 +181,9 @@
       }
 
       @if (canCheckIn()) {
-        <article class="rounded-box border border-success/30 bg-success/10 panel-body">
+        <div>
           <button
-            class="btn btn-success w-full min-h-12"
+            class="btn btn-success w-full min-h-14"
             type="button"
             [disabled]="checkingIn()"
             (click)="checkInSelected()"
@@ -214,7 +194,7 @@
                 : labels.scannerAttendees.checkInSelected
             }}
           </button>
-        </article>
+        </div>
       }
       @if (selectedAttendee()) {
         <button class="btn min-h-12" [disabled]="checkingIn()" (click)="returnToSearch(search)">
@@ -223,8 +203,12 @@
       }
     </aside>
   </section>
+  <a class="btn btn-outline mt-5" [routerLink]="['/scan/events', summary.event.id, 'scanner']">{{
+    labels.scannerAttendees.backToScanner
+  }}</a>
 } @else {
   <app-empty-state
+    [page]="true"
     actionLink="/scan/events"
     [actionLabel]="labels.scannerPage.backToEvents"
     [title]="labels.scannerAttendees.notFoundTitle"

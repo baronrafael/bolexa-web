@@ -79,9 +79,20 @@
   --control-height: 3rem;
   --panel-space: clamp(1rem, 2vw, 1.5rem);
   --page-gutter: 1rem;
+  --mobile-gutter: 16px;
   --focus-ring: 2px solid var(--color-focus);
   --duration-ui: 160ms;
   --shadow-bar: 0 -8px 24px #0003;
+}
+@media (min-width: 375px) {
+  :root {
+    --mobile-gutter: 20px;
+  }
+}
+@media (min-width: 430px) {
+  :root {
+    --mobile-gutter: 24px;
+  }
 }
 @media (min-width: 40rem) {
   :root {

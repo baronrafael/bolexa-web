@@ -1,6 +1,9 @@
+import { injectEventOperations } from '../event-operations';
 import { periods, parsePeriod, Period, salesWindow } from '../sales-window';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
+  Injector,
   Component,
   computed,
   effect,
@@ -10,26 +13,25 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { MockAuth } from '../../../core/auth/mock-auth';
+import { ActivatedRoute, Router } from '@angular/router';
 import { organizerLabels } from '../../../core/content/organizer-labels';
 import { OrderStatus, PaymentMethod } from '../../../data-access/models';
 import {
   OrganizerOrder,
   OrganizerRepository,
 } from '../../../data-access/repositories/organizer-repository';
-import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
-import { normalizeSearch } from '../../../shared/search/normalize-search';
-import { createAsyncPageState } from '../../../shared/state/async-page-state';
+import {
+  formatDateEsVe,
+  formatMoneyEsVe,
+  normalizeSearch,
+} from '../../../shared/formatting/formatters';
 import {
   ActionFeedback,
   ActionFeedbackTone,
 } from '../../../shared/ui/action-feedback/action-feedback';
-import { EmptyState, LoadingState } from '../../../shared/ui/page-states';
-import { SearchInput } from '../../../shared/ui/search-input/search-input';
-import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
+import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { OrganizerListTools } from '../components/organizer-list-tools/organizer-list-tools';
 import { CsvExport } from '../components/csv-export';
-import { OrganizerEventSubnav } from '../components/organizer-event-subnav/organizer-event-subnav';
 import { OrganizerOrderListItem } from '../components/organizer-order-list-item/organizer-order-list-item';
 
 interface FeedbackMessage {
@@ -44,23 +46,21 @@ interface FeedbackMessage {
     CsvExport,
     ActionFeedback,
     EmptyState,
+    ErrorState,
     LoadingState,
-    OrganizerEventSubnav,
     OrganizerOrderListItem,
-    SearchInput,
-    StatusBadge,
+    OrganizerListTools,
   ],
   templateUrl: './orders.html',
   styleUrl: './orders.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Orders {
-  private readonly auth = inject(MockAuth);
+  protected readonly data = injectEventOperations('orders');
   private readonly organizerRepository = inject(OrganizerRepository);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly params = toSignal(this.route.queryParamMap);
-  private readonly routeParams = toSignal(this.route.paramMap);
-  private readonly pageState = createAsyncPageState();
 
   protected readonly periods = periods;
   protected readonly period = signal<Period>('all');
@@ -84,37 +84,34 @@ export class Orders {
     'manual',
     'card',
   ];
-  protected readonly loading = this.pageState.loading;
-  protected readonly notFound = this.pageState.notFound;
-  protected readonly orders = signal<OrganizerOrder[]>([]);
   protected readonly feedback = signal<FeedbackMessage | null>(null);
   protected readonly reviewingOrderId = signal<string | null>(null);
-  protected readonly eventTitle = signal('');
   protected readonly searchQuery = signal('');
   protected readonly statusFilter = signal<OrderStatus | ''>('');
   protected readonly paymentMethodFilter = signal<PaymentMethod | ''>('');
-  protected readonly eventId = computed(() => this.routeParams()?.get('eventId') ?? null);
-  protected readonly organizerId = computed(() => this.auth.currentOrganizerId());
   protected readonly manualReviewCount = computed(
-    () => this.orders().filter((entry) => entry.order.status === 'manual_review').length,
+    () => this.data.orders().filter((entry) => entry.order.status === 'manual_review').length,
   );
   protected readonly filteredOrders = computed(() => {
     const included = salesWindow(this.period());
     const query = normalizeSearch(this.searchQuery());
+    const linkedOrder =
+      this.params()?.get('order') === this.searchQuery() ? this.searchQuery() : null;
     const status = this.statusFilter();
     const paymentMethod = this.paymentMethodFilter();
 
-    return this.orders().filter((entry) => {
-      const searchable = normalizeSearch(
+    return this.data.orders().filter((entry) => {
+      if (
+        !included(entry.order.createdAt) ||
+        (status && entry.order.status !== status) ||
+        (paymentMethod && entry.order.paymentMethod !== paymentMethod)
+      )
+        return false;
+      if (!query) return true;
+      if (linkedOrder) return entry.order.id === linkedOrder;
+      return normalizeSearch(
         `${entry.order.id} ${entry.buyer.name} ${entry.buyer.email} ${entry.order.paymentReference ?? ''}`,
-      );
-
-      return (
-        included(entry.order.createdAt) &&
-        (!query || searchable.includes(query)) &&
-        (!status || entry.order.status === status) &&
-        (!paymentMethod || entry.order.paymentMethod === paymentMethod)
-      );
+      ).includes(query);
     });
   });
 
@@ -153,34 +150,62 @@ export class Orders {
       ];
     }),
   ]);
-  protected clearFilters(): void {
+  protected readonly activeFilters = computed(() => {
+    const method = this.paymentMethodFilter(),
+      status = this.statusFilter();
+    return [
+      status ? this.labels.shared.statusBadge.order[status] : '',
+      method ? this.paymentMethodLabel(method) : '',
+      this.period() === 'all'
+        ? ''
+        : this.periods.find((option) => option.id === this.period())!.label,
+    ].filter(Boolean);
+  });
+  protected clearFilters(status: OrderStatus | '' = ''): void {
     this.period.set('all');
     this.searchQuery.set('');
-    this.statusFilter.set('');
+    this.statusFilter.set(status);
+    if (this.params()?.keys.length)
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { order: null, period: null, status: status || null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     this.paymentMethodFilter.set('');
   }
+  private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('reviewDialog');
   protected readonly decision = signal<{
     entry: OrganizerOrder;
     action: 'approve' | 'reject';
   } | null>(null);
   protected requestReview(orderId: string, action: 'approve' | 'reject'): void {
-    const entry = this.orders().find(
-      (e) => e.order.id === orderId && e.order.status === 'manual_review',
-    );
+    const entry = this.data
+      .orders()
+      .find((e) => e.order.id === orderId && e.order.status === 'manual_review');
     if (!entry || this.reviewingOrderId()) return;
     this.decision.set({ entry, action });
-    this.dialog().nativeElement.showModal();
+    afterNextRender(
+      () => {
+        const dialog = this.dialog().nativeElement;
+        if (this.decision() && !dialog.open) {
+          dialog.showModal();
+          dialog.scrollTop = 0;
+        }
+      },
+      { injector: this.injector },
+    );
   }
   protected confirmReview(): void {
     const choice = this.decision();
     this.dialog().nativeElement.close();
-    if (choice && choice.entry.order.eventId === this.eventId())
+    if (choice && choice.entry.order.eventId === this.data.eventId())
       void this.reviewManualOrder(choice.entry.order.id, choice.action);
   }
   constructor() {
     effect(() => {
-      this.eventId();
+      this.data.eventId();
       const dialog = this.dialog().nativeElement;
       if (dialog.open) dialog.close();
       this.decision.set(null);
@@ -189,14 +214,6 @@ export class Orders {
       this.updateStatusFilter(this.params()?.get('status') ?? '');
       this.paymentMethodFilter.set('');
       this.feedback.set(null);
-    });
-    effect(() => {
-      const organizerId = this.organizerId();
-      const eventId = this.eventId();
-
-      if (organizerId && eventId) {
-        void this.loadOrders(organizerId, eventId);
-      }
     });
   }
 
@@ -239,30 +256,9 @@ export class Orders {
     return this.reviewingOrderId() === orderId;
   }
 
-  private async loadOrders(organizerId: string, eventId: string): Promise<void> {
-    const requestId = this.pageState.start();
-
-    try {
-      const [eventDetail, orders] = await Promise.all([
-        this.organizerRepository.getEvent(organizerId, eventId),
-        this.organizerRepository.listEventOrders(organizerId, eventId),
-      ]);
-
-      if (!this.pageState.isCurrent(requestId)) {
-        return;
-      }
-
-      this.pageState.setNotFound(requestId, !eventDetail);
-      this.eventTitle.set(eventDetail?.event.title ?? '');
-      this.orders.set(orders);
-    } finally {
-      this.pageState.finish(requestId);
-    }
-  }
-
   private async reviewManualOrder(orderId: string, action: 'approve' | 'reject'): Promise<void> {
-    const organizerId = this.organizerId();
-    const eventId = this.eventId();
+    const organizerId = this.data.organizerId();
+    const eventId = this.data.eventId();
 
     if (!organizerId || !eventId || this.reviewingOrderId()) {
       return;
@@ -277,7 +273,7 @@ export class Orders {
           ? await this.organizerRepository.approveManualReviewOrder(organizerId, eventId, orderId)
           : await this.organizerRepository.rejectManualReviewOrder(organizerId, eventId, orderId);
 
-      if (eventId !== this.eventId()) return;
+      if (eventId !== this.data.eventId()) return;
       if (!updatedOrder) {
         throw new Error('Order was not updated.');
       }
@@ -295,7 +291,7 @@ export class Orders {
         tone: 'success',
       });
     } catch {
-      if (eventId !== this.eventId()) return;
+      if (eventId !== this.data.eventId()) return;
       this.feedback.set({
         message: this.labels.organizerOrders.manualReview.failedMessage,
         title: this.labels.organizerOrders.manualReview.failedTitle,
@@ -307,7 +303,7 @@ export class Orders {
   }
 
   private replaceOrder(updatedOrder: OrganizerOrder): void {
-    this.orders.update((orders) =>
+    this.data.orders.update((orders) =>
       orders.map((entry) => (entry.order.id === updatedOrder.order.id ? updatedOrder : entry)),
     );
   }

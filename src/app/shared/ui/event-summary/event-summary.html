@@ -1,0 +1,52 @@
+@if (detail()?.event?.coverImageUrl; as url) {
+  @if (primary()) {
+    <img
+      class="cover"
+      [appEventCover]="url"
+      coverSize="pass"
+      sizes="(min-width:768px) 504px, (min-width:640px) 144px, (min-width:375px) 96px, 80px"
+      alt=""
+      decoding="async"
+    />
+  } @else {
+    @defer (when !deferCover(); on viewport({rootMargin: '200px 0px'})) {
+      <img
+        class="cover"
+        [appEventCover]="url"
+        coverSize="thumbnail"
+        sizes="(min-width:640px) 144px, (min-width:375px) 96px, 80px"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    } @placeholder {
+      <span class="cover" aria-hidden="true"></span>
+    }
+  }
+}
+<div class="info">
+  <p class="date">
+    @if (priority()) {
+      <strong>{{ priority() }} · </strong>
+    }
+    @if (schedule(); as when) {
+      <time [attr.datetime]="when.start"
+        >{{ when.date }} · <span>{{ when.time }}</span></time
+      >
+    } @else {
+      Fecha por confirmar
+    }
+  </p>
+  @let title = detail()?.event?.title ?? fallback;
+  @if (primary()) {
+    <h1>{{ title }}</h1>
+  } @else {
+    <h2>{{ title }}</h2>
+  }
+  @if (showVenue() && detail()?.venue; as venue) {
+    <p class="venue">
+      {{ venue.name }}<span> · {{ venue.city }}</span>
+    </p>
+  }
+  <ng-content />
+</div>

@@ -2,46 +2,15 @@
   <app-loading-state [title]="labels.organizerDashboard.loadingTitle" [rows]="5" />
 } @else if (errorMessage()) {
   <app-error-state
+    actionLink="/organizer/events"
+    actionLabel="Mis eventos"
+    [page]="true"
     [title]="labels.organizerDashboard.errorTitle"
     [description]="labels.organizerDashboard.errorDescription"
-    [retryLabel]="labels.organizerDashboard.retry"
     (retry)="retryLoad()"
   />
 } @else if (summary(); as dashboard) {
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <h1 class="page-title">
-      {{ labels.organizerDashboard.title }}
-    </h1>
-    <a class="btn btn-primary hidden lg:inline-flex" routerLink="/organizer/events/new"
-      >+ Crear evento</a
-    >
-  </header>
-  <dl class="metrics panel numeric">
-    <div>
-      <dt>Ingresos sin comisión</dt>
-      @for (value of revenue(); track value) {
-        <dd class="text-link">{{ value }}</dd>
-      } @empty {
-        <dd>0</dd>
-      }
-      <dd class="hint">
-        {{ dashboard.paidCount }}
-        {{ dashboard.paidCount === 1 ? 'orden pagada' : 'órdenes pagadas' }}
-      </dd>
-    </div>
-    <div>
-      <dt>Entradas vendidas</dt>
-      <dd>{{ dashboard.ticketsSold }}</dd>
-    </div>
-    <div>
-      <dt>Accesos registrados</dt>
-      <dd>{{ dashboard.checkIns }}</dd>
-    </div>
-    <div>
-      <dt>Próximos eventos</dt>
-      <dd>{{ dashboard.upcomingEvents.length }}</dd>
-    </div>
-  </dl>
+  <h1 class="page-title">{{ labels.organizerDashboard.title }}</h1>
   @if (pending()) {
     <section class="queue">
       <h2 class="font-semibold text-warning">
@@ -56,105 +25,136 @@
       }
     </section>
   }
-  <section class="panel mt-5" aria-labelledby="sales-title">
-    <div class="heading">
-      <div>
-        <h2 id="sales-title">Ventas por evento</h2>
-        <p class="mt-1 text-sm text-muted">
-          Ingresos sin comisión por fecha de creación de las órdenes pagadas.
+
+  <div class="ledger">
+    <section class="sales" aria-labelledby="sales-title">
+      <div role="group" aria-label="Fecha de creación de la orden" class="period">
+        @for (option of periods; track option.id) {
+          <button
+            type="button"
+            [attr.aria-pressed]="period() === option.id"
+            (click)="setPeriod(option.id)"
+          >
+            {{ option.id === 'all' ? 'Historial' : option.id + ' días' }}
+          </button>
+        }
+      </div>
+      <div class="metrics numeric" aria-live="polite" aria-atomic="true">
+        <h2 id="sales-title">Ingresos sin comisión</h2>
+        @for (group of breakdown(); track group.currency) {
+          <p class="amount">{{ formatMoney(group.total, group.currency) }}</p>
+        } @empty {
+          <p class="amount">0</p>
+        }
+        <p class="totals">
+          <strong>{{ totals().tickets }}</strong>
+          {{ totals().tickets === 1 ? 'entrada vendida' : 'entradas vendidas' }} ·
+          <strong>{{ totals().orders }}</strong>
+          {{ totals().orders === 1 ? 'orden pagada' : 'órdenes pagadas' }}
         </p>
       </div>
-      <select
-        #range
-        class="select w-full sm:w-auto min-h-11"
-        aria-label="Fecha de creación de la orden"
-        [value]="period()"
-        (change)="period.set(parsePeriod(range.value))"
-      >
-        @for (option of periods; track option.id) {
-          <option [value]="option.id" [selected]="option.id === period()">
-            {{ option.label }}
-          </option>
-        }
-      </select>
-    </div>
-    <div aria-live="polite">
+      <h2 class="section-title">Ventas por evento</h2>
+      <p class="note">Por fecha de creación de las órdenes pagadas.</p>
       @for (group of breakdown(); track group.currency) {
-        <div class="border-t border-line px-4 sm:px-5 py-4">
-          <div class="flex flex-wrap justify-between gap-2 font-semibold">
-            <span>Total en {{ group.currency }}</span
-            ><strong class="numeric">{{ formatMoney(group.total, group.currency) }}</strong>
-          </div>
-          @for (row of group.rows; track row.eventId) {
-            <a
-              class="sale"
-              [routerLink]="['/organizer/events', row.eventId, 'orders']"
-              [queryParams]="{ status: 'paid', period: period() === 'all' ? null : period() }"
-            >
-              <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 font-semibold">
-                <span>{{ dashboard.eventTitles[row.eventId] }}</span
-                ><span class="numeric">{{ formatMoney(row.amount, group.currency) }}</span>
+        @for (row of group.rows; track row.eventId) {
+          <a
+            class="sale"
+            [routerLink]="['/organizer/events', row.eventId, 'orders']"
+            [queryParams]="{ status: 'paid', period: period() === 'all' ? null : period() }"
+          >
+            @if (covers().get(row.eventId); as cover) {
+              <img
+                [appEventCover]="cover"
+                coverSize="thumbnail"
+                sizes="60px"
+                alt=""
+                width="60"
+                height="60"
+                decoding="async"
+              />
+            }
+            <div class="min-w-0 grow">
+              <div class="line">
+                <strong>{{ dashboard.eventTitles[row.eventId] }}</strong>
+                <strong class="numeric">{{ formatMoney(row.amount, group.currency) }}</strong>
               </div>
-              <div class="meter my-2" aria-hidden="true">
-                <div class="bg-primary" [style.width.%]="row.share"></div>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 justify-between text-sm">
-                <span class="text-muted"
+              @if (group.rows.length > 1 && group.total) {
+                <div class="meter" aria-hidden="true">
+                  <div class="bg-primary" [style.width.%]="row.share"></div>
+                </div>
+              }
+              <div class="line meta">
+                <span
                   >{{ row.quantity }} {{ row.quantity === 1 ? 'entrada' : 'entradas' }}
-                  @if (group.total) {
-                    · {{ row.share.toFixed(0) }} % del total
-                  }</span
-                ><span class="text-link"
+                  @if (group.total && group.rows.length > 1) {
+                    · {{ row.share.toFixed(0) }} % de {{ group.currency }}
+                  }
+                </span>
+                <span class="text-link"
                   >Ver {{ row.orders }} {{ row.orders === 1 ? 'orden' : 'órdenes' }} →</span
                 >
               </div>
-            </a>
+            </div>
+          </a>
+        }
+      } @empty {
+        <div class="no-sales">
+          <p>Sin órdenes pagadas en este período.</p>
+          @if (period() !== 'all') {
+            <button
+              type="button"
+              class="text-link font-semibold min-h-11"
+              (click)="setPeriod('all')"
+            >
+              Ver todo el historial
+            </button>
           }
         </div>
-      } @empty {
-        <p class="px-5 pb-5 text-muted">Sin órdenes pagadas en este período.</p>
       }
-    </div>
-  </section>
-  <div class="columns">
-    <section class="panel">
-      <div class="heading">
-        <h2>Próximos eventos</h2>
+    </section>
+    <section class="agenda">
+      <div class="line heading">
+        <h2 class="section-title">
+          Próximos eventos <span>{{ dashboard.upcomingEvents.length }}</span>
+        </h2>
         <a
           routerLink="/organizer/events"
           class="inline-flex items-center min-h-11 text-sm text-link font-semibold"
           >Ver todos →</a
         >
       </div>
+      @if (period() !== 'all') {
+        <p class="note">Ventas y ocupación acumuladas de cada evento.</p>
+      }
       @for (detail of upcoming(); track detail.event.id) {
-        @let data = sales(detail);
+        @let data = detail.sales;
         <a class="event-row" [routerLink]="['/organizer/events', detail.event.id]">
           <app-ticket-date [start]="detail.event.startsAt" />
           <div class="grow min-w-0">
-            <p class="font-bold">{{ detail.event.title }}</p>
-            <p class="mt-1 text-sm text-muted">
-              {{ eventTime(detail.event.startsAt) }} · {{ detail.venue.city }}
-            </p>
-            <div class="flex flex-wrap justify-between gap-x-2 mt-3 text-sm numeric">
-              <span>{{ data.paid }} {{ data.paid === 1 ? 'vendida' : 'vendidas' }}</span
-              ><strong>{{ data.revenue }}</strong>
+            <strong>{{ detail.event.title }}</strong>
+            <p class="meta">{{ detail.time }} · {{ detail.venue.city }}</p>
+            <div class="line mt-2 text-sm numeric">
+              <span>{{ data.paid }} {{ data.paid === 1 ? 'vendida' : 'vendidas' }}</span>
+              <strong>{{ data.revenue }}</strong>
             </div>
             @if (data.capacity) {
-              <progress
-                aria-label="Cupos ocupados"
-                [value]="data.occupied"
-                [max]="data.capacity"
-              ></progress>
+              <div aria-hidden="true" class="meter">
+                <div
+                  class="bg-primary"
+                  [style.width.%]="(100 * data.occupied) / data.capacity"
+                ></div>
+              </div>
               <p class="text-xs text-muted">
                 {{ data.occupied }} de {{ data.capacity }} cupos ocupados
               </p>
             } @else {
-              <p class="text-xs mt-2 text-warning">Sin cupos configurados</p>
+              <p class="text-sm mt-2 text-warning">Sin cupos configurados</p>
             }
           </div>
         </a>
       } @empty {
         <app-empty-state
+          class="account"
           title="Sin próximos eventos"
           [description]="labels.organizerDashboard.emptyEventsDescription"
         />
@@ -162,7 +162,7 @@
       @if (dashboard.upcomingEvents.length > 4) {
         <button
           type="button"
-          class="btn btn-ghost text-link w-full"
+          class="text-link min-h-11 text-sm font-semibold"
           [attr.aria-expanded]="expanded()"
           (click)="expanded.set(!expanded())"
         >
@@ -173,35 +173,36 @@
           }}
         </button>
       }
+      <p class="note">
+        {{ dashboard.checkIns }}
+        {{ dashboard.checkIns === 1 ? 'acceso registrado' : 'accesos registrados' }} en todo el
+        historial.
+      </p>
     </section>
-    <section class="panel">
-      <div class="heading"><h2>Órdenes recientes</h2></div>
+    <section class="recent">
+      <h2 class="section-title">Órdenes recientes</h2>
+      <p class="note">Últimas órdenes de todo el historial, con servicio incluido.</p>
       @for (order of dashboard.recentOrders; track order.id) {
         <a
           class="order-row"
           [routerLink]="['/organizer/events', order.eventId, 'orders']"
           [queryParams]="{ order: order.id }"
         >
-          <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="line">
             <strong>{{ dashboard.eventTitles[order.eventId] }}</strong
-            ><app-status-badge [status]="order.status" />
-          </div>
-          <p class="mt-1 text-sm text-muted">{{ formatDate(order.createdAt) }}</p>
-          <div class="flex flex-wrap justify-between items-center mt-2 gap-2 text-sm">
-            <span class="text-link">{{ order.id }}</span
             ><strong class="numeric">{{ formatMoney(order.total, order.currency) }}</strong>
+          </div>
+          <div class="line meta">
+            <span>{{ formatDate(order.createdAt) }} · {{ order.id }}</span
+            ><app-status-badge [status]="order.status" />
           </div>
         </a>
       } @empty {
         <app-empty-state
+          class="account"
           [title]="labels.organizerDashboard.emptyOrdersTitle"
           [description]="labels.organizerDashboard.emptyOrdersDescription"
         />
-      }
-      @if (dashboard.recentOrders.length) {
-        <p class="text-xs text-muted px-5 py-4 border-t border-line">
-          Los totales de las órdenes incluyen la comisión de servicio.
-        </p>
       }
     </section>
   </div>

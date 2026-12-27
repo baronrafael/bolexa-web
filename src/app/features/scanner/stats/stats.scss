@@ -1,0 +1,28 @@
+.counts {
+  margin-block: 1.5rem;
+  border-block: 1px solid var(--color-line);
+  padding-block: 1.25rem;
+}
+.section-title {
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+h3 {
+  font-weight: 650;
+}
+li {
+  padding: 1rem 0;
+  display: grid;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  border-bottom: 1px solid var(--color-line);
+}
+li > p {
+  font-size: 0.925rem;
+  font-weight: 600;
+}
+@container viewport (width>=40rem) {
+  li {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  }
+}

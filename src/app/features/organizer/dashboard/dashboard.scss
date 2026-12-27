@@ -1,31 +1,39 @@
-.metrics {
-  display: grid;
-  grid-template-columns: 1.25fr repeat(3, 1fr);
-  margin-top: 1.15rem;
-  overflow: hidden;
+.line,
+.sale,
+.event-row,
+.period {
+  display: flex;
+  align-items: center;
 }
-.metrics div {
-  padding: 1.25rem;
-  border-left: 1px solid var(--color-line);
-  min-width: 0;
+.line {
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  flex-wrap: wrap;
 }
-.metrics div:first-child {
-  background: var(--color-base-300);
-  border: 0;
+.period {
+  width: fit-content;
+  margin-bottom: 1rem;
+  background: var(--color-base-200);
+  border-radius: var(--radius-field);
+  padding: 0.2rem;
+  gap: 0.2rem;
 }
-dt,
-.hint {
-  font-size: 0.85rem;
-  color: var(--color-muted);
-}
-dt {
+.period button {
+  min-height: var(--target);
+  flex: 1 0 auto;
+  font-size: 0.91rem;
   font-weight: 600;
+  color: var(--color-muted);
+  padding-inline: 1rem;
+  border-radius: 0.6rem;
 }
-dd:not(.hint) {
-  font-size: clamp(1.35rem, 2.1vw, 2rem);
-  letter-spacing: -0.03em;
-  font-weight: 750;
-  margin: 0.35rem 0;
+.period button[aria-pressed='true'] {
+  background: var(--surface-selected);
+  color: var(--color-link);
+}
+.period button:hover,
+.period button:focus-visible {
+  color: var(--color-base-content);
 }
 .queue {
   margin-top: 1rem;
@@ -44,132 +52,148 @@ dd:not(.hint) {
   align-items: center;
   min-height: var(--target);
 }
-a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.columns {
+
+.ledger {
   display: grid;
-  gap: 1.25rem;
-  align-items: start;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  margin-top: 1.5rem;
+  gap: 1.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1.25rem;
+}
+.metrics {
+  border-block: 1px solid var(--color-line);
+  padding-block: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.metrics h2,
+.totals,
+.note,
+.meta {
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+.metrics h2 {
+  font-weight: 600;
+}
+.totals strong {
+  color: var(--color-base-content);
+}
+.amount {
+  font-size: 2.3rem;
+  font-weight: 730;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin: 0.25rem 0 0.45rem;
+}
+.section-title {
+  font-size: 1.25rem;
+}
+.note {
+  margin: 0.25rem 0 1rem;
+  text-wrap: pretty;
 }
 .heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  padding: 1.2rem;
+  margin-bottom: 0.5rem;
 }
-.heading h2 {
-  font-size: 1.2rem;
-  font-weight: 700;
+.heading span {
+  color: var(--color-muted);
+  font-weight: 550;
+  margin-left: 0.15rem;
 }
+.sale,
 .event-row,
-.order-row {
-  display: block;
-  padding: 1.2rem;
+.order-row,
+.no-sales {
   border-top: 1px solid var(--color-line);
+  padding-block: 1rem;
 }
+.sale,
 .event-row {
-  display: flex;
-  align-items: center;
   gap: 1rem;
 }
-.event-row:hover,
-.order-row:hover {
-  background: #ffffff05;
-  text-decoration: none;
+.sale img {
+  width: 3.75rem;
+  height: 3.75rem;
+  object-fit: cover;
+  border-radius: 0.625rem;
+}
+.order-row {
+  display: block;
 }
 .event-row app-ticket-date {
-  align-self: start;
+  align-self: flex-start;
+  margin: 0.3rem 0.2rem;
+}
+.meta {
   margin-top: 0.25rem;
+  font-size: 0.875rem;
 }
-progress {
-  display: block;
-  width: 100%;
-  height: 0.35rem;
-  accent-color: var(--color-primary);
+.meta .text-link {
+  font-weight: 600;
+}
+.meter {
   margin: 0.5rem 0;
-  border: 0;
-  border-radius: var(--radius-box);
-  overflow: hidden;
-  background: var(--color-line);
+  height: 0.35rem;
 }
-progress::-webkit-progress-bar {
-  background: var(--color-line);
+.ledger a:hover strong,
+.ledger a:focus-visible strong {
+  color: var(--color-link);
 }
-progress::-webkit-progress-value {
-  background: var(--color-primary);
+.ledger a:hover .text-link,
+.queue a:hover,
+.heading a:hover {
+  text-decoration: underline;
 }
-@container viewport (width < 72rem) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
+@container viewport (width >= 52rem) {
+  .ledger {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 2.25rem;
+    grid-template-rows: auto 1fr;
+  }
+  .agenda {
+    grid-column: 2;
+    grid-row: 1/3;
+    border-left: 1px solid var(--color-line);
+    padding-left: 2.25rem;
   }
   .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: 0.625rem;
+    border-top: 0;
   }
-  .metrics div:first-child {
-    grid-column: 1/-1;
-    border-bottom: 1px solid var(--color-line);
-  }
-  .metrics div:nth-child(2) {
-    border-left: 0;
+  .amount {
+    font-size: 2.75rem;
   }
 }
-@container viewport (width < 35rem) {
-  .metrics div,
-  .heading,
-  .order-row,
+@container viewport (width < 40rem) {
+  .period {
+    width: 100%;
+  }
+  .period button {
+    padding-inline: 0.35rem;
+  }
+  .ledger {
+    margin-top: 1rem;
+    gap: 1.25rem;
+  }
+  .metrics {
+    padding-block: 1rem;
+    margin-bottom: 1.25rem;
+  }
+  .sale,
   .event-row {
-    padding: 0.85rem;
-  }
-  .metrics div:not(:first-child) {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 0.85rem 0.55rem 0.6rem;
-  }
-  .metrics dt,
-  .hint {
-    font-size: 0.8rem;
-  }
-  .metrics dd:not(.hint) {
-    font-size: 1.27rem;
-  }
-  .metrics div:first-child dd:not(.hint) {
-    font-size: 1.6rem;
-  }
-  .heading h2 {
-    font-size: 1.1rem;
+    gap: 0.8rem;
   }
 }
-@container viewport (width < 23rem) {
-  .metrics {
-    grid-template-columns: minmax(0, 1fr);
+@container viewport (width<23rem) {
+  .sale img {
+    display: none;
   }
-  .metrics div:not(:first-child) {
-    flex-direction: row;
-    align-items: center;
-    padding: 0.55rem 0.85rem;
-    border-left: none;
-    border-bottom: 1px solid var(--color-line);
-    gap: 0.7rem;
+  .amount {
+    font-size: 1.9rem;
   }
+}
+@container viewport (width<20rem) {
+  .period,
   .event-row {
     flex-wrap: wrap;
   }
-}
-.sale {
-  display: block;
-  padding-top: 1rem;
-  overflow-wrap: anywhere;
-}
-.sale:hover {
-  text-decoration: none;
-}
-.sale:hover .text-link {
-  text-decoration: underline;
 }

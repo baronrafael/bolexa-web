@@ -1,0 +1,42 @@
+@use '../components/totals';
+header,
+.actions a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.2rem;
+}
+header {
+  flex-wrap: wrap;
+}
+header a:hover {
+  text-decoration: underline;
+}
+.actions {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-top: 0.4rem;
+}
+.actions a {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.actions a:hover strong,
+.actions svg {
+  color: var(--color-link);
+}
+svg {
+  flex: none;
+}
+@container viewport (width>=54rem) {
+  .actions {
+    grid-template-columns: 1fr 1.25fr;
+    gap: 3rem;
+  }
+  .actions section + section {
+    border-left: 1px solid var(--color-line);
+    padding-left: 2rem;
+  }
+}

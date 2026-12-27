@@ -4,6 +4,8 @@ const bundled = new Set(Object.values(demoCovers));
 const fallback = '/event-cover.svg';
 
 export const coverSizes = {
+  list: '(min-width: 640px) 152px, 92px',
+  grid: '(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw',
   featured: '(min-width:848px) 98px, (min-width:640px) 44vw, calc(50vw - 22px)',
   hero: '(min-width: 1280px) 780px, (min-width: 848px) 62vw, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
   poster:
@@ -16,6 +18,7 @@ const covers = {
   hero: { widths: [384, 540, 768, 1080, 1280, 1600, 2048], defaultWidth: 1280 },
   poster: { widths: [384, 540, 768, 1080, 1280, 1600], defaultWidth: 768 },
   card: { widths: [320, 384, 540, 768, 1080], defaultWidth: 540 },
+  pass: { widths: [160, 240, 320, 540, 768, 1080], defaultWidth: 320 },
   thumbnail: { widths: [80, 120, 160, 240, 320], defaultWidth: 160 },
 } as const;
 
@@ -28,7 +31,13 @@ export function coverImage(url: string | undefined, kind: CoverKind) {
     const source = (w: number) =>
       '/covers/' + image.pathname.slice('/photo-'.length) + '-' + w + '.avif';
     const widths =
-      kind === 'thumbnail' ? [160, 320] : kind === 'card' ? [384, 768] : [384, 768, 1280];
+      kind === 'thumbnail'
+        ? [160, 320]
+        : kind === 'pass'
+          ? [160, 320, 768]
+          : kind === 'card'
+            ? [384, 768]
+            : [384, 768, 1280];
     return {
       src: source(widths[0]),
       srcset: widths.map((w) => source(w) + ' ' + w + 'w').join(', '),

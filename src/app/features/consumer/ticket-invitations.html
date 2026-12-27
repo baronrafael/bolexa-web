@@ -1,60 +1,17 @@
-@if (ticket(); as pass) {
-  <section class="panel panel-body mt-5">
-    @if (pass.invitation; as invite) {
-      <h2 class="font-bold text-lg">Invitación pendiente</h2>
-      <p class="mt-2 text-sm text-muted">
-        Mientras {{ pending()?.name }} no acepte, la entrada y el QR siguen siendo tuyos. Si usas la
-        entrada, se cancela la invitación.
-      </p>
-      <p class="mt-2 text-sm text-link">
-        En la demo, cambia al perfil de {{ pending()?.name }} para responder.
-      </p>
-      <button
-        class="btn btn-outline mt-4"
-        type="button"
-        (click)="respond(pass.id, invite.id, 'cancel')"
-      >
-        Cancelar invitación
-      </button>
-    } @else {
-      <details>
-        <summary class="cursor-pointer font-bold py-3">Transferir entrada</summary>
-        <p class="text-sm text-muted">
-          Es una invitación gratuita. No incluye un pago ni sirve para vender la entrada. Cuando la
-          otra persona acepte, recibirá esta entrada con un nuevo QR y el tuyo dejará de funcionar.
-          La compra seguirá en la cuenta original.
-        </p>
-        <label class="form-control mt-4"
-          ><span class="label-text">Invitar a una cuenta de la demo</span>
-          <select #recipient class="select w-full" (change)="chosen.set(recipient.value)">
-            <option value="">Elige a quién invitar</option>
-            @for (user of transfers.recipients(); track user.id) {
-              <option [value]="user.id">{{ user.name }} · {{ user.email }}</option>
-            }
-          </select></label
-        >
-        <button
-          type="button"
-          class="btn btn-primary mt-4"
-          [disabled]="!chosen()"
-          (click)="invite(pass, recipient.value)"
-        >
-          Crear invitación
-        </button>
-        <p class="mt-2 text-xs text-muted">Solo en este navegador. No se enviará ningún correo.</p>
-      </details>
-    }
-  </section>
-} @else if (transfers.incoming().length) {
-  <section aria-label="Invitaciones recibidas" class="my-5 grid gap-3">
+@if (transfers.incoming().length) {
+  <section aria-label="Invitaciones recibidas">
     @for (inv of transfers.incoming(); track inv.invite) {
-      <article class="panel panel-body border-l-4 border-l-primary">
-        <p class="text-sm text-link font-semibold">{{ inv.sender }} te invita</p>
-        <h2 class="mt-1 section-title">{{ inv.title }}</h2>
-        <p class="text-muted mt-1 text-sm">
-          {{ date(inv.date) }} · {{ inv.type }}{{ inv.seat ? ' · Butaca ' + inv.seat : '' }}
+      <article class="panel">
+        <h2 class="section-title">{{ inv.title }}</h2>
+        <p class="schedule">
+          {{ date(inv.date) }} · {{ inv.type ?? 'Entrada'
+          }}{{ inv.seat ? ' · Butaca ' + inv.seat : '' }}
         </p>
-        <div class="flex flex-wrap gap-2 mt-4">
+        <p>
+          <strong>{{ inv.sender ?? 'Un comprador' }}</strong> te invita. Al aceptar, recibirás la
+          entrada con un QR nuevo.
+        </p>
+        <div class="actions">
           <button
             type="button"
             class="btn btn-primary"
@@ -74,21 +31,20 @@
     }
   </section>
 }
-@if (feedback()) {
-  <div role="status" class="my-3 text-sm text-success">
-    {{ feedback() }}
-    @if (accepted()) {
-      <a
-        class="text-link font-semibold inline-flex items-center min-h-11"
-        [routerLink]="['/my-tickets', accepted()]"
-        >Ver mi entrada →</a
-      >
-    }
-    @if (!transfers.persisted()) {
-      <p class="text-warning">Los cambios solo se guardaron en esta sesión.</p>
-    }
-  </div>
-}
-@if (error()) {
-  <p role="alert" class="my-3 text-error">{{ error() }}</p>
+@if (result(); as response) {
+  @if (response.error; as message) {
+    <p role="alert" tabindex="-1" class="my-3 text-error">{{ message }}</p>
+  } @else {
+    <div role="status" tabindex="-1" class="result">
+      @if (response.accepted; as pass) {
+        <p>Entrada aceptada. Tu nuevo QR está listo.</p>
+        <a [routerLink]="['/my-tickets', pass]">Ver mi entrada</a>
+      } @else {
+        <p>Invitación rechazada.</p>
+      }
+      @if (!transfers.persisted()) {
+        <p class="text-warning">Los cambios solo se guardaron en esta sesión.</p>
+      }
+    </div>
+  }
 }
