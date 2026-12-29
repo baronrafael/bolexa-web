@@ -1,9 +1,13 @@
-:host(.account) section {
+:host(.account) section,
+:host(.recovery) section {
   padding: 1.5rem 0;
   text-align: left;
   background: none;
   border: 0;
 
+  div {
+    justify-content: flex-start;
+  }
   svg,
   p {
     margin-inline: 0;

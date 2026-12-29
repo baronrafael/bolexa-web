@@ -17,6 +17,7 @@ import { formatDateEsVe } from '../../formatting/formatters';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventCard {
+  readonly headingLevel = input<2 | 3>(3);
   readonly compact = input(false);
   readonly opened = output<void>();
   readonly favorite = input<boolean | null>(null);

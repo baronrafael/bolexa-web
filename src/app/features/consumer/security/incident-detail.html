@@ -255,9 +255,12 @@
       </aside>
     </div>
   } @else {
-    <h1 class="page-title mt-2">Caso no disponible</h1>
-    <p class="text-muted mt-3">
-      Revisa tus incidencias desde el perfil con el que abriste el caso.
-    </p>
+    <app-empty-state
+      [page]="true"
+      title="Caso no disponible"
+      description="Revisa tus incidencias desde el perfil con el que abriste el caso."
+      actionLink="/security"
+      actionLabel="Ver mis incidencias"
+    />
   }
 </main>

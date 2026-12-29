@@ -1,6 +1,12 @@
 @if (picks().length) {
   <section aria-label="Colecciones de eventos">
-    <div class="choices" role="group" aria-label="Elegir colección">
+    <div
+      class="choices"
+      (focusin)="revealOption($event)"
+      (click)="revealOption($event)"
+      role="group"
+      aria-label="Elegir colección"
+    >
       @for (group of groups(); track group.id) {
         <button
           type="button"

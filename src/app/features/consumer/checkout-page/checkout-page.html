@@ -33,7 +33,7 @@
     </header>
     <form
       novalidate
-      (submit)="$event.preventDefault(); submit('approved')"
+      (submit)="$event.preventDefault(); advance(toggle)"
       [attr.aria-busy]="processing()"
       class="checkout-layout grid items-start gap-6"
     >
@@ -79,15 +79,6 @@
             >
               <p>{{ labels.checkout.unavailable }}</p>
             </app-ticket-options>
-            @if (count) {
-              <button
-                class="btn btn-outline mt-3 w-full"
-                type="button"
-                (click)="finishEditing(toggle)"
-              >
-                Listo · {{ amount }}
-              </button>
-            }
           } @loading {
             <p role="status" class="py-4 text-sm text-muted">Cargando las zonas…</p>
           } @error {
@@ -100,10 +91,11 @@
       <fieldset class="buyer min-w-0 grid gap-5 sm:gap-7" [disabled]="processing()">
         <app-buyer-contact-fields
           [contact]="contact()"
-          [errors]="submitted() ? errors() : null"
+          [errors]="contactChecked() || submitted() ? errors() : null"
           (edited)="patchContact($event)"
         />
         <app-checkout-payment-method-selector
+          (focusin)="paymentStarted.set(true)"
           class="border-t border-line pt-6"
           [labels]="labels.checkout"
           [paymentMethod]="paymentMethod()"
@@ -118,12 +110,16 @@
           <h2>Otras simulaciones</h2>
           <button
             type="button"
-            [disabled]="hold.expired() || !count"
+            [disabled]="editing() || hold.expired() || !count"
             (click)="submit('manual_review')"
           >
             {{ labels.checkout.manualReviewCta }}
           </button>
-          <button type="button" [disabled]="hold.expired() || !count" (click)="submit('failed')">
+          <button
+            type="button"
+            [disabled]="editing() || hold.expired() || !count"
+            (click)="submit('failed')"
+          >
             Simular pago rechazado
           </button>
         </div>
@@ -145,6 +141,7 @@
         <div class="payment-bar bottom-bar">
           <app-hold-status [seats]="selection.seats()" />
           <app-checkout-actions
+            [step]="step()"
             [expired]="hold.expired()"
             [labels]="labels.checkout"
             [selectedCount]="count"

@@ -5,6 +5,7 @@ import { appLabels } from '../../../core/content/app-labels';
 @Component({
   selector: 'app-empty-state',
   imports: [RouterLink],
+  host: { '[class.recovery]': 'page()' },
   templateUrl: './empty-state.html',
   styleUrl: './empty-state.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

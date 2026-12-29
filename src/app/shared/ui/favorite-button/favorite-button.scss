@@ -10,8 +10,8 @@ button {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgb(5 7 13 / 84%);
-  border: 1px solid #ffffff52;
+  background: var(--poster-control);
+  border: 1px solid var(--poster-border);
   color: white;
 }
 svg {

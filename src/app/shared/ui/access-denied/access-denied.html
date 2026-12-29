@@ -1,17 +1,17 @@
-<main class="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-  <div class="panel p-8 text-center sm:p-10">
-    <p class="eyebrow text-primary">{{ labels.code }}</p>
-    <h1 class="mt-4 page-title">{{ labels.title }}</h1>
-    <p class="mx-auto mt-4 max-w-xl text-subtle">{{ description() }}</p>
-
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <a class="btn btn-primary" routerLink="/">{{ labels.actions.home }}</a>
-      @if (showEventsAction()) {
-        <a class="btn btn-ghost" routerLink="/events">{{ labels.actions.events }}</a>
-      }
-      @if (showSellAction()) {
-        <a class="btn btn-ghost" routerLink="/sell">{{ labels.actions.sell }}</a>
-      }
-    </div>
-  </div>
+<main class="page max-w-5xl pt-2 pb-10 lg:pt-6">
+  <app-empty-state
+    [page]="true"
+    [eyebrow]="labels.code"
+    [title]="labels.title"
+    [description]="description()"
+    actionLink="/"
+    [actionLabel]="labels.actions.home"
+  >
+    @if (showEventsAction()) {
+      <a class="btn btn-ghost" routerLink="/events">{{ labels.actions.events }}</a>
+    }
+    @if (showSellAction()) {
+      <a class="btn btn-ghost" routerLink="/sell">{{ labels.actions.sell }}</a>
+    }
+  </app-empty-state>
 </main>

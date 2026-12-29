@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { appLabels } from '../../../core/content/app-labels';
+import { profileLabels } from '../../../core/content/profile-labels';
 import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
 import { PaymentChoices } from '../payment-choices/payment-choices';
@@ -26,7 +26,7 @@ export class ProfileEditor {
   private readonly router = inject(Router);
   private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly payment = inject(ActivatedRoute).snapshot.data['payment'] === true;
-  protected readonly labels = appLabels;
+  protected readonly labels = profileLabels;
   private readonly original = computed(() => profileValues(this.auth.currentUser()), {
     equal: sameProfile,
   });
@@ -38,7 +38,7 @@ export class ProfileEditor {
     const draft = this.draft();
     const errors = contactErrors(draft);
     return !errors.email && this.auth.isEmailTaken(draft.email)
-      ? { ...errors, email: this.labels.profile.duplicate }
+      ? { ...errors, email: this.labels.duplicate }
       : errors;
   });
   protected patch(change: Partial<BuyerProfile>) {
@@ -71,7 +71,7 @@ export class ProfileEditor {
         ? new ProfileNotice(persisted, 'Pago preferido actualizado.', {
             paymentMethod: previous.paymentMethod,
           })
-        : new ProfileNotice(persisted, this.labels.profile.saved),
+        : new ProfileNotice(persisted, this.labels.saved),
     );
   }
 }

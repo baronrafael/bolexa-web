@@ -25,7 +25,7 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
   await page.keyboard.press('Escape');
   await expect(profile).toBeFocused();
   await checkPage('/checkout/event-caracas-music-fest?tt-cmf-general=1');
-  const pay = page.getByRole('button', { name: /Simular pago aprobado/ });
+  const pay = page.getByRole('button', { name: /Continuar al pago/ });
   await pay.scrollIntoViewIfNeeded();
   await expect(pay).toBeInViewport({ ratio: 1 });
   expect(
@@ -34,7 +34,7 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
     ),
   ).toBe(true);
   await page.getByRole('button', { name: /Usar referencia/ }).click();
-  await expect(pay).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Simular pago aprobado/ })).toBeEnabled();
 });
 
 test('shared fields expose invalid state, keyboard focus and reduced motion', async ({ page }) => {
@@ -43,7 +43,7 @@ test('shared fields expose invalid state, keyboard focus and reduced motion', as
   const email = page.locator('input[name="buyer-email"]');
   await email.fill('incorrecto');
   await page.getByRole('button', { name: /Usar referencia/ }).click();
-  const pay = page.getByRole('button', { name: /Simular pago aprobado/ });
+  const pay = page.getByRole('button', { name: /Completar mis datos/ });
   await expect(pay).toHaveCSS('transition-duration', '0s');
   await pay.press('Enter');
   await expect(email).toBeFocused();

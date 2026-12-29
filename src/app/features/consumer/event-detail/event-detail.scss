@@ -37,8 +37,8 @@ svg {
   place-items: center;
   color: white;
   border-radius: 50%;
-  background: #05070dd6;
-  border: 1px solid #ffffff52;
+  background: var(--poster-control);
+  border: 1px solid var(--poster-border);
 }
 .back:hover {
   border-color: currentColor;

@@ -1,13 +1,13 @@
 <main class="page max-w-4xl pb-12 pt-1 lg:pt-6">
   @if (loading()) {
-    <app-loading-state [title]="labels.ticketDetail.loadingTitle" [rows]="4" />
+    <app-loading-state [title]="labels.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {
     <app-error-state
       class="block mt-4"
       [page]="true"
       actionLink="/my-tickets"
       actionLabel="Mis entradas"
-      [title]="labels.ticketDetail.errorTitle"
+      [title]="labels.errorTitle"
       [description]="message"
       (retry)="retryLoad()"
     />
@@ -15,7 +15,7 @@
     <div class="bar">
       <a
         routerLink="/my-tickets"
-        [attr.aria-label]="labels.ticketDetail.backToTickets"
+        [attr.aria-label]="labels.backToTickets"
         [queryParams]="{ vista: state() === 'valid' || state() === 'listed' ? null : 'historial' }"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H4m7-7-7 7 7 7" /></svg>
@@ -96,9 +96,9 @@
       [page]="true"
       class="account"
       actionLink="/my-tickets"
-      [actionLabel]="labels.ticketDetail.backToTickets"
-      [title]="labels.ticketDetail.notFoundTitle"
-      [description]="labels.ticketDetail.notFoundDescription"
+      [actionLabel]="labels.backToTickets"
+      [title]="labels.notFoundTitle"
+      [description]="labels.notFoundDescription"
     />
   }
 </main>

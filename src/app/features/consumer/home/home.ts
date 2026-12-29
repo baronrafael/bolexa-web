@@ -12,7 +12,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { injectFocusAfterRender, revealOption } from '../../../shared/ui/focus-after-render';
 import { TicketDate } from '../../../shared/ui/ticket-date';
 import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { EventCollections } from './event-collections';
@@ -119,7 +119,13 @@ export class Home {
         (!this.city() || d.venue.city === this.city()),
     ),
   );
-  protected readonly preview = computed(() => this.results().slice(0, 6));
+  protected readonly preview = computed(() => {
+    if (this.filtering()) return this.results();
+    const featured = new Set(this.featured().map(({ event }) => event.id));
+    return this.results()
+      .filter(({ event }) => !featured.has(event.id))
+      .slice(0, 6);
+  });
   protected readonly suggestions = eventSuggestions(this.results, this.query);
   protected selectPoster(index: number, heading: HTMLElement) {
     this.index.set(index);
@@ -131,16 +137,7 @@ export class Home {
     this.index.update((i) => (i + step + length) % length);
   }
   private readonly focus = injectFocusAfterRender();
-  protected revealCategory(event: FocusEvent) {
-    const strip = event.currentTarget as HTMLElement;
-    const button = event.target as HTMLElement;
-    const bounds = strip.getBoundingClientRect();
-    const { left, right } = button.getBoundingClientRect();
-    // Allow space for the focus ring without moving the page vertically.
-    const start = left - bounds.left - 6;
-    const end = right - bounds.right + 6;
-    if (start < 0 || end > 0) strip.scrollLeft += start < 0 ? start : end;
-  }
+  protected readonly revealOption = revealOption;
   protected chooseCategory(value: EventCategory | 'all') {
     this.selected.set(value);
     this.focus('.scrollable [aria-pressed=true]');

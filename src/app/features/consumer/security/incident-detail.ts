@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../shared/ui/page-states';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { BackLink } from '../back-link';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -27,7 +28,7 @@ const stepLabels = {
 
 @Component({
   selector: 'app-incident-detail',
-  imports: [BackLink, RouterLink, ActivityTimeline, StatusBadge],
+  imports: [EmptyState, BackLink, RouterLink, ActivityTimeline, StatusBadge],
   templateUrl: './incident-detail.html',
   styleUrl: './incident-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

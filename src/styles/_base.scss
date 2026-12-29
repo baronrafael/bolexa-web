@@ -83,6 +83,35 @@
       linear-gradient(0deg, #0a101cf7, #05070d80 42%, transparent 76%),
       linear-gradient(75deg, #05070d60, transparent 75%);
   }
+  // The first paint and the interactive carousel share the same title and crop.
+  .home-cover {
+    --meta-gap: 0.7rem;
+    --meta-size: 0.87rem;
+    display: grid;
+    align-items: end;
+    color: white;
+    min-height: clamp(15rem, 67vw, 24rem);
+    padding: 4.8rem 1.1rem 1.15rem;
+    @media (width < 23rem) {
+      --meta-gap: 0.5rem;
+      --meta-size: 0.8rem;
+      min-height: clamp(12.5rem, 64vw, 15rem);
+      padding: 4.15rem 0.9rem 0.85rem;
+    }
+    @media (width < 20rem) {
+      .poster-title {
+        font-size: 1.85rem;
+      }
+    }
+    @media (min-width: 53rem) {
+      --meta-size: 1rem;
+      min-height: clamp(18rem, 26vw, 24rem);
+      padding: 6rem 2rem 1.5rem;
+      .poster-title {
+        font-size: clamp(3.4rem, 5.6vw, 5.45rem);
+      }
+    }
+  }
   .poster-title {
     font-family: var(--font-poster);
     font-size: clamp(2.55rem, 12.4vw, 5.7rem);

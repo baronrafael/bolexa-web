@@ -1,3 +1,4 @@
+import { sellLabels } from '../../../core/content/sell-labels';
 import { ChangeDetectionStrategy, Component, computed, inject, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DemoNavigation } from '../../../core/auth/demo-navigation';
@@ -33,7 +34,7 @@ export class Sell {
       date: formatDateEsVe(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' }),
     };
   });
-  protected readonly labels = appLabels.sell;
+  protected readonly labels = sellLabels;
   protected readonly payments = paymentOptions.map(
     (method) => appLabels.checkout.paymentMethods[method],
   );

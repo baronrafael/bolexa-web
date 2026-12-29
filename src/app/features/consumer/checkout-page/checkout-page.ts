@@ -77,6 +77,8 @@ export class CheckoutPage {
   protected readonly loading = this.pageState.loading;
   protected readonly processing = signal(false);
   protected readonly submitted = signal(false);
+  protected readonly contactChecked = signal(false);
+  protected readonly paymentStarted = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly hold = inject(SeatHoldService);
   protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
@@ -97,9 +99,37 @@ export class CheckoutPage {
       ? this.labels.checkout.validation.referenceRequired
       : null,
   );
+  private readonly contactInvalid = computed(() => Object.values(this.errors()).some(Boolean));
   protected readonly isFormValid = computed(
-    () => !Object.values(this.errors()).some(Boolean) && !this.paymentReferenceError(),
+    () => !this.contactInvalid() && !this.paymentReferenceError(),
   );
+  protected readonly step = computed(() => {
+    if (this.editing()) return 'selection';
+    if (this.contactInvalid()) return 'contact';
+    if (!this.paymentStarted() && !this.paymentReference().trim()) return 'payment';
+    return this.paymentReferenceError() ? 'reference' : 'approve';
+  });
+
+  protected advance(toggle: HTMLElement) {
+    switch (this.step()) {
+      case 'selection':
+        this.finishEditing(toggle);
+        return;
+      case 'contact':
+        this.contactChecked.set(true);
+        this.focusAfterRender('app-buyer-contact-fields input[aria-invalid=true]');
+        return;
+      case 'payment':
+        this.paymentStarted.set(true);
+        this.focusAfterRender('#checkout-payment');
+        return;
+      case 'reference':
+        this.focusAfterRender('input[name=reference]');
+        return;
+      case 'approve':
+        void this.submit('approved');
+    }
+  }
 
   constructor() {
     effect(() => {
@@ -130,6 +160,7 @@ export class CheckoutPage {
   }
 
   protected updatePaymentMethod(method: PaymentMethod): void {
+    this.paymentStarted.set(true);
     if (method !== this.paymentMethod()) this.paymentReference.set('');
     this.paymentMethod.set(method);
   }
@@ -214,6 +245,8 @@ export class CheckoutPage {
     this.inventoryNotice.set('');
     this.paymentReference.set('');
     this.submitted.set(false);
+    this.paymentStarted.set(false);
+    this.contactChecked.set(false);
     this.selection.reset();
 
     try {

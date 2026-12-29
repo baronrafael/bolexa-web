@@ -1,8 +1,18 @@
-<main class="grid min-h-screen place-items-center bg-base-100 px-5 text-center text-base-content">
-  <section class="max-w-xl panel p-8">
-    <p class="eyebrow text-primary">{{ labels.code }}</p>
-    <h1 class="mt-4 text-4xl font-black text-white">{{ labels.title }}</h1>
-    <p class="mt-4 text-subtle">{{ labels.description }}</p>
-    <a class="btn btn-primary mt-8" routerLink="/">{{ labels.cta }}</a>
-  </section>
+<header class="page max-w-5xl border-b border-line">
+  <a
+    routerLink="/"
+    class="brand-link my-1 lg:my-4"
+    [attr.aria-label]="labels.brand.homeAriaLabel"
+    >{{ labels.brand.name }}</a
+  >
+</header>
+<main class="page max-w-5xl pt-2 pb-10 lg:pt-6">
+  <app-empty-state
+    [page]="true"
+    eyebrow="404"
+    [title]="labels.notFound.title"
+    [description]="labels.notFound.description"
+    actionLink="/"
+    [actionLabel]="labels.notFound.cta"
+  />
 </main>

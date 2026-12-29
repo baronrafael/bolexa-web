@@ -33,7 +33,13 @@ describe('Event discovery', () => {
           { path: '', component: Home },
           { path: 'events', component: EventsList },
         ]),
-        { provide: EventsRepository, useValue: { listEvents: vi.fn().mockResolvedValue(details) } },
+        {
+          provide: EventsRepository,
+          useValue: {
+            paidQuantities: signal(new Map([[details[0].ticketTypes[0].id, 2]])),
+            listEvents: vi.fn().mockResolvedValue(details),
+          },
+        },
       ],
     });
   });
@@ -84,7 +90,7 @@ describe('Event discovery', () => {
     harness.detectChanges();
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toContain('Lecheria 10K');
-    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(details.length - 3);
     auth.switchUser('user-lucia');
     expect(prefs.city()).toBe('');
     auth.switchUser('user-andrea');
@@ -151,11 +157,19 @@ describe('Event discovery', () => {
       ...two,
       ticketTypes: two.ticketTypes.map((t) => ({ ...t, quantitySold: t.quantityTotal })),
     };
-    expect(buildCollections([soldOut], new Set())).toEqual([]);
+    expect(buildCollections([soldOut], new Set(), new Map())).toEqual([]);
     const smaller = { ...two, ticketTypes: [{ ...two.ticketTypes[0], quantitySold: 100 }] };
-    const groups = buildCollections([smaller, one, soldOut], new Set());
+    const quantities = new Map([
+      [one.ticketTypes[0].id, 1],
+      [one.ticketTypes[1].id, 2],
+      [smaller.ticketTypes[0].id, 2],
+    ]);
+    const groups = buildCollections([smaller, one, soldOut, details[6]], new Set(), quantities);
     expect(groups[0].items.map((i) => i.detail)).toEqual([one, smaller]);
-    expect(groups.map((g) => g.id)).toEqual(['popular', 'music', 'sport']);
+    expect(groups[0].id).toBe('popular');
+    expect(
+      buildCollections([smaller, one], new Set(), new Map()).some((g) => g.id === 'popular'),
+    ).toBe(false);
   });
   it('uses the available USD price for budget picks', () => {
     const withPrice = (price: number, currency: 'USD' | 'VES') => ({
@@ -172,12 +186,13 @@ describe('Event discovery', () => {
         withPrice(12, 'USD'),
       ],
       new Set(),
+      new Map(),
     );
     expect(groups.find((g) => g.id === 'budget')?.items.map((i) => i.type.price)).toEqual([
       12, 18.52,
     ]);
   });
-  it('explains related events and restores the ranking after removing the last favorite', async () => {
+  it('restores discovery after the last favorite and keeps a single paid event in the ranking', async () => {
     localStorage.clear();
     const favorites = TestBed.inject(FavoritesRepository);
     const id = details[0].event.id;
@@ -192,8 +207,15 @@ describe('Event discovery', () => {
       expect(section.querySelector('a[href="/events/' + details[0].event.slug + '"]')).toBeNull();
       favorites.toggle(id);
       harness.detectChanges();
-      expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain('Más vendidos');
-      expect(section.querySelectorAll('.rank')).toHaveLength(3);
+      expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain(
+        'Música y fiesta',
+      );
+      Array.from(section.querySelectorAll<HTMLButtonElement>('.choices button'))
+        .find((b) => b.textContent.includes('Más vendidos'))!
+        .click();
+      harness.detectChanges();
+      expect(section.querySelectorAll('.rank')).toHaveLength(1);
+      expect(section.querySelector('ol')!.textContent).toContain(details[0].event.title);
       Array.from(section.querySelectorAll<HTMLButtonElement>('.choices button'))
         .find((b) => b.textContent.includes('Deportes'))!
         .click();
@@ -257,19 +279,22 @@ describe('Event discovery', () => {
       input.dispatchEvent(new Event('input'));
       harness.detectChanges();
     };
+    expect(page.querySelector('app-event-card h3')).toBeTruthy();
     type('lecheria');
+    expect(page.querySelector('app-event-card h2')).toBeTruthy();
     expect(page.querySelectorAll('app-event-card')).toHaveLength(1);
     expect(page.querySelector('app-event-card a')?.getAttribute('href')).toContain(
       '?search=lecheria',
     );
     type('no-matches');
+    expect(page.querySelector('.discovery h2')?.textContent).toContain('No encontramos');
     expect(page.querySelectorAll('app-event-card')).toHaveLength(0);
     Array.from(page.querySelectorAll('button'))
       .find((b) => b.textContent.includes('Limpiar filtros'))!
       .click();
     harness.detectChanges();
     expect(input.value).toBe('');
-    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(details.length - 3);
   });
   it('filters by city, combines with search and clears both controls', async () => {
     const harness = await RouterTestingHarness.create('/');
@@ -293,13 +318,16 @@ describe('Event discovery', () => {
     harness.detectChanges();
     expect(city.value).toBe('');
     expect(input.value).toBe('');
-    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(details.length - 3);
   });
   it('selects a specific featured event without changing the catalog', async () => {
     const harness = await RouterTestingHarness.create('/');
     await harness.fixture.whenStable();
     harness.detectChanges();
     const page = harness.routeNativeElement!;
+    const preview = () =>
+      Array.from(page.querySelectorAll('app-event-card a')).map((a) => a.getAttribute('href'));
+    expect(preview()).toEqual(details.slice(3).map((d) => '/events/' + d.event.slug));
     const posters = page.querySelectorAll<HTMLButtonElement>('.posters button');
     posters[2].click();
     harness.detectChanges();
@@ -307,7 +335,7 @@ describe('Event discovery', () => {
     expect(page.querySelector('.spotlight a')?.getAttribute('href')).toBe(
       '/events/' + details[2].event.slug,
     );
-    expect(page.querySelectorAll('app-event-card')).toHaveLength(6);
+    expect(page.querySelectorAll('app-event-card')).toHaveLength(details.length - 3);
   });
   it('restores catalog filters and resets the URL', async () => {
     const harness = await RouterTestingHarness.create(

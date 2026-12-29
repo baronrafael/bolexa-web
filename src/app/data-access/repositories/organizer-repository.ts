@@ -459,20 +459,7 @@ export class OrganizerRepository {
       return [];
     }
 
-    const paidIds = new Set(
-      state.orders.filter((order) => order.status === 'paid').map((order) => order.id),
-    );
-    const quantities = new Map<string, number>();
-    const revenues = new Map<string, number>();
-    for (const line of state.orderItems) {
-      if (paidIds.has(line.orderId)) {
-        quantities.set(line.ticketTypeId, (quantities.get(line.ticketTypeId) ?? 0) + line.quantity);
-        revenues.set(
-          line.ticketTypeId,
-          (revenues.get(line.ticketTypeId) ?? 0) + line.unitPrice * line.quantity,
-        );
-      }
-    }
+    const { quantities, revenues } = this.database.paidSales();
     return state.events
       .filter((event) => event.organizerId === organizerId)
       .map((event) => {

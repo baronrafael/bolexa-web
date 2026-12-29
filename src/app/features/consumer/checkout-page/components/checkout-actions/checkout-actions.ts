@@ -11,6 +11,7 @@ type CheckoutLabels = typeof appLabels.checkout;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutActions {
+  readonly step = input.required<keyof CheckoutLabels['steps']>();
   readonly labels = input.required<CheckoutLabels>();
   readonly selectedCount = input.required<number>();
   readonly expired = input(false);

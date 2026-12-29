@@ -1,5 +1,5 @@
 import { isOnSale } from '../event-availability';
-import { inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable } from '@angular/core';
 import { Event, EventDetail, EventFilters, TicketType } from '../models';
 import { MockDatabase } from '../mock/mock-database';
 import { clone, mockReadDelay } from '../mock/mock-helpers';
@@ -10,6 +10,10 @@ import { normalizeSearch } from '../../shared/formatting/formatters';
 })
 export class EventsRepository {
   private readonly database = inject(MockDatabase);
+
+  readonly paidQuantities = computed<ReadonlyMap<string, number>>(
+    () => this.database.paidSales().quantities,
+  );
 
   async listEvents(filters: EventFilters = {}): Promise<EventDetail[]> {
     await mockReadDelay();

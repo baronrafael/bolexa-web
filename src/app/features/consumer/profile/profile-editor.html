@@ -13,10 +13,10 @@
     >
       <path d="M20 12H4m7-7-7 7 7 7" />
     </svg>
-    {{ labels.profile.title }}
+    {{ labels.title }}
   </a>
   <h1 id="editor-title" class="page-title">
-    {{ payment ? labels.profile.method : labels.profile.edit }}
+    {{ payment ? labels.method : labels.edit }}
   </h1>
   <p class="mt-2 text-subtle">
     {{
@@ -41,15 +41,15 @@
         (edited)="patch($event)"
       />
     }
-    <p class="text-muted text-sm mt-5">{{ labels.profile.description }}</p>
+    <p class="text-muted text-sm mt-5">{{ labels.description }}</p>
     <div class="actions">
       @if (dirty()) {
         <button type="submit" class="btn btn-primary">
-          {{ payment ? labels.profile.saveMethod : labels.profile.save }}
+          {{ payment ? labels.saveMethod : labels.save }}
         </button>
       }
       <button type="button" class="btn btn-ghost text-link" (click)="back()">
-        {{ labels.profile.cancel }}
+        {{ labels.cancel }}
       </button>
     </div>
   </form>

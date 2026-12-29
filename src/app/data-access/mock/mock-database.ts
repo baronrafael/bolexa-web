@@ -1,5 +1,6 @@
-import { DestroyRef, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, Injectable, signal } from '@angular/core';
 import { MockDatabaseState } from '../models';
+import { paidSalesByType } from '../paid-sales';
 import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-data';
 import { clone } from './mock-helpers';
 
@@ -13,6 +14,7 @@ export class MockDatabase {
   private readonly persisted = signal(true);
   readonly lastSavePersisted = this.persisted.asReadonly();
   readonly state = this.stateSignal.asReadonly();
+  readonly paidSales = computed(() => paidSalesByType(this.state()));
 
   constructor(destroyRef?: DestroyRef) {
     if (!destroyRef || typeof window === 'undefined') return;

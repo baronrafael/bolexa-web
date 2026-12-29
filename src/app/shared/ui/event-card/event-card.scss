@@ -11,6 +11,19 @@
 .event-card:focus-within {
   border-color: var(--color-primary);
 }
+.event-card:not(.compact) {
+  container: card / inline-size;
+}
+@container card (width < 20rem) {
+  .price {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+  }
+  .price > svg {
+    grid-area: 1 / 2 / 3;
+  }
+}
 .event-card a:focus-visible {
   outline-offset: -3px;
   border-radius: var(--radius-box);
@@ -78,7 +91,7 @@
     color: var(--color-link);
     font-weight: 580;
   }
-  h3 {
+  :is(h2, h3) {
     font-size: 1.125rem;
     line-height: 1.2;
     margin-top: 0.25rem;
@@ -108,7 +121,7 @@
     right: 0;
     top: 0.4rem;
   }
-  &:hover h3 {
+  &:hover :is(h2, h3) {
     color: var(--color-link);
   }
 }
@@ -129,7 +142,7 @@
     top: 1.25rem;
     right: 0.5rem;
   }
-  .compact :is(.schedule, h3) {
+  .compact :is(.schedule, h2, h3) {
     padding-right: 0;
   }
 }
@@ -170,7 +183,7 @@
     time {
       color: var(--color-muted);
     }
-    h3 {
+    :is(h2, h3) {
       font-size: 1.35rem;
       padding: 0;
     }

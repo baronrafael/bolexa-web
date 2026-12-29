@@ -1,7 +1,8 @@
+import { actionFeedback } from './action-feedback';
 import { appLabels } from './app-labels';
 
 export const organizerLabels = {
-  actionFeedback: appLabels.actionFeedback,
+  actionFeedback,
   shared: appLabels.shared,
   checkout: appLabels.checkout,
   organizerDashboard: {

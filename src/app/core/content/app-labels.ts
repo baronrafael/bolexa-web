@@ -205,7 +205,13 @@ export const appLabels = {
       manual: 'Puedes simular la aprobación o enviar la orden a revisión sin referencia.',
       card: 'La tarjeta es simulada. No necesitas ingresar datos bancarios.',
     },
-    approvedCta: 'Simular pago aprobado',
+    steps: {
+      contact: 'Completar mis datos',
+      payment: 'Continuar al pago',
+      reference: 'Ingresar referencia',
+      approve: 'Simular pago aprobado',
+      selection: 'Listo',
+    },
     manualReviewCta: 'Enviar a revisión manual',
     processing: 'Procesando orden...',
     noTicketsSelected: 'Elige al menos una entrada para continuar.',
@@ -247,120 +253,10 @@ export const appLabels = {
     errorDescription: 'Vuelve a intentarlo para consultar tus entradas y compras.',
     loadingTitle: 'Cargando tus entradas',
   },
-  ticketDetail: {
-    backToTickets: 'Volver a mis entradas',
-    notFoundTitle: 'Entrada no encontrada',
-    notFoundDescription: 'Comprueba el enlace y la cuenta que estás usando.',
-    errorTitle: 'No pudimos cargar la entrada',
-    errorDescription: 'Vuelve a intentarlo para consultar tu entrada.',
-    loadingTitle: 'Cargando entrada',
-  },
-  profile: {
-    title: 'Mi perfil',
-    description:
-      'Usa datos de prueba. Los cambios se guardan en este navegador y se borran al restablecer la demo.',
-    preferences: 'Preferencias de compra',
-    prefill: 'Autocompletar mis datos',
-    prefillHint: 'Puedes editarlos al comprar sin cambiar tu perfil.',
-    method: 'Pago preferido',
-    edit: 'Editar datos',
-    saveMethod: 'Guardar preferencia',
-    save: 'Guardar cambios',
-    cancel: 'Cancelar',
-    saved: 'Cambios guardados en este navegador.',
-    temporary: 'Los cambios solo se aplicaron a esta sesión. El navegador no permitió guardarlos.',
-    duplicate: 'Este correo ya pertenece a otra cuenta demo.',
-  },
-  sell: {
-    title: 'Vende entradas para tu próximo evento',
-    description:
-      'Publica tu evento, organiza la venta por zonas y controla el acceso con códigos QR.',
-    actions: {
-      createEvent: 'Crear evento',
-      dashboard: 'Ver panel de ventas',
-      exploreEvents: 'Explorar eventos',
-    },
-    demo: 'Vas a usar el perfil de organizador de la demo. Los cambios se guardan en este navegador y los pagos son simulados.',
-    paymentsTitle: 'Métodos de pago de la demo',
-    stepsTitle: 'Del anuncio al día del evento',
-    steps: [
-      {
-        title: 'Publica en la cartelera',
-        description:
-          'Añade una portada, indica el lugar y la fecha, y revisa la vista previa antes de publicar.',
-      },
-      {
-        title: 'Configura tus entradas',
-        description:
-          'Define zonas, precios y cupos. Consulta las ventas y revisa los pagos pendientes desde el panel.',
-      },
-      {
-        title: 'Recibe a tus asistentes',
-        description:
-          'Escanea el QR o busca al titular por nombre. Confirma cada ingreso y consulta cuántas personas faltan.',
-      },
-    ],
-  },
-  actionFeedback: {
-    eventCreated: {
-      title: 'Evento creado',
-      message: 'Ya puedes configurar las entradas del evento.',
-    },
-    eventUpdated: {
-      title: 'Evento actualizado',
-      message: 'Guardamos los cambios del evento.',
-    },
-    ticketTypeCreated: {
-      title: 'Tipo de entrada creado',
-      message: 'El inventario del evento fue actualizado correctamente.',
-    },
-    ticketTypeUpdated: {
-      title: 'Tipo de entrada actualizado',
-      message: 'Guardamos los cambios de la entrada.',
-    },
-    csvExported: {
-      title: 'CSV exportado',
-      message: 'La lista filtrada de asistentes fue descargada como archivo CSV.',
-    },
-    checkInCompleted: {
-      title: 'Ingreso confirmado',
-      message: 'Registramos el ingreso y actualizamos la asistencia.',
-    },
-    saveFailed: {
-      title: 'No pudimos guardar',
-      message: 'Revisa los datos y vuelve a intentarlo.',
-    },
-    exportFailed: {
-      title: 'No pudimos exportar',
-      message: 'Reintenta la descarga o reduce los filtros antes de exportar.',
-    },
-    operationFailed: {
-      title: 'No se completó la operación',
-    },
-    openTicketTypes: 'Configurar entradas',
-  },
   notFound: {
-    code: '404',
-    title: 'Ruta no encontrada',
+    title: 'Página no encontrada',
     description: 'Revisa el enlace o vuelve al inicio para explorar los eventos.',
     cta: 'Volver al inicio',
-  },
-  accessDenied: {
-    code: '403',
-    title: 'No tienes acceso a esta sección',
-    descriptions: {
-      consumer: 'Cambia al perfil de comprador para comprar o ver tus entradas.',
-      organizer: 'Cambia al perfil de organizador para gestionar tus eventos.',
-      scanner: 'El escáner es solo para personal de entrada autorizado en el evento.',
-      admin: 'Esta sección es solo para administradores de la plataforma.',
-      fallback: 'Tu cuenta actual no tiene permiso para ver esta página.',
-    },
-    actions: {
-      home: 'Volver al inicio',
-      events: 'Ver eventos',
-      myTickets: 'Ir a mis entradas',
-      sell: 'Quiero vender eventos',
-    },
   },
   shared: {
     statusBadge: {
@@ -451,28 +347,6 @@ export const appLabels = {
       subtotal: 'Subtotal',
       fees: 'Servicio Bolexa',
       total: 'Total',
-    },
-    qrTicketCard: {
-      official: 'Entrada oficial',
-      holder: 'Titular',
-      ticketType: 'Tipo de entrada',
-      qrCode: 'Código QR',
-      instructions: 'Presenta este código en la entrada. Cada entrada permite un solo ingreso.',
-    },
-    scanResultPanel: {
-      idleTitle: 'Esperando una entrada',
-      idleMessage: 'Escanea el QR o escribe el código de la entrada.',
-      holder: 'Titular',
-      ticketType: 'Tipo de entrada',
-      checkedInAt: 'Ingreso',
-      defaultMessages: {
-        accepted: 'Entrada válida para este evento.',
-        already_used: 'Esta entrada ya se utilizó.',
-        invalid_ticket: 'No encontramos una entrada con ese código QR.',
-        wrong_event: 'Esta entrada pertenece a otro evento.',
-        cancelled: 'Esta entrada fue cancelada.',
-        refunded: 'Esta entrada fue reembolsada.',
-      } satisfies Record<ScanResultStatus, string>,
     },
   },
 } as const;

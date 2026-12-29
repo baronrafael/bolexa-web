@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
-import { verifyRouteRecovery } from './route-recovery.mjs';
+import { verifyHomePreview, verifyRouteRecovery } from './route-recovery.mjs';
 
 // Use a fixed image for repeatable CPU comparisons or measure the original event photos.
 const args = process.argv.slice(2);
@@ -283,7 +283,10 @@ try {
       process.exitCode = 1;
     } else console.log('Rendimiento dentro de los límites.');
   }
-  if (check) await verifyRouteRecovery(browser, root, localUrl);
+  if (check) {
+    await verifyHomePreview(browser, localUrl);
+    await verifyRouteRecovery(browser, root, localUrl);
+  }
   const tasks = [];
   for (let i = 0; i < 3; i++) tasks.push(await scan(browser));
   console.log(

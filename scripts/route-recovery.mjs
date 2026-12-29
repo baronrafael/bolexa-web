@@ -2,6 +2,44 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+// The HTML preview is generated after the production build, outside the dev server.
+export async function verifyHomePreview(browser, localUrl) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  const { promise, resolve } = Promise.withResolvers();
+  try {
+    await page.route('**/main*.js', async (route) => {
+      await promise;
+      await route.continue();
+    });
+    await page.goto(localUrl('/'), { waitUntil: 'commit' });
+    const preview = page.locator('.startup .poster-title');
+    await preview.waitFor({ timeout: 5000 });
+    const src = await page.locator('.startup .poster-art img').evaluate(async (img) => {
+      await Promise.all([img.decode(), document.fonts.ready]);
+      return img.currentSrc;
+    });
+    const title = await preview.textContent();
+    const before = await preview.boundingBox();
+    assert.equal(await page.locator('link[rel="preload"][as="image"]').count(), 1);
+    resolve();
+    const heading = page.locator('.spotlight h1');
+    await heading.waitFor({ timeout: 5000 });
+    assert.equal(await heading.textContent(), title);
+    assert.equal(await page.locator('.spotlight .cover').evaluate((img) => img.currentSrc), src);
+    const after = await heading.boundingBox();
+    for (const key of ['x', 'y', 'width', 'height'])
+      assert.ok(Math.abs(after[key] - before[key]) < 1, 'El título cambió de posición o tamaño');
+    console.log('Portada inicial comprobada antes de cargar la aplicación.');
+  } finally {
+    resolve();
+    await page.close();
+  }
+}
+
 // Block the real, hashed module in a cold browser. A dev-server mock cannot catch
 // the router replacing the original URL when initial navigation fails.
 export async function verifyRouteRecovery(browser, root, localUrl) {

@@ -1,3 +1,4 @@
+import { revealOption } from '../../../shared/ui/focus-after-render';
 import { EventCover } from '../../../shared/ui/event-cover';
 import { PrepareEvent } from '../../../core/navigation/purchase-pages';
 import { DiscoveryPreferences } from '../discovery-preferences';
@@ -13,6 +14,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EventDetail } from '../../../data-access/models';
+import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import { formatDateEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { buildCollections } from './collections';
@@ -27,6 +29,7 @@ import { buildCollections } from './collections';
 export class EventCollections {
   readonly events = input.required<EventDetail[]>();
   readonly cities = input.required<string[]>();
+  protected readonly revealOption = revealOption;
   protected readonly preferences = inject(DiscoveryPreferences);
   protected readonly labels = appLabels.shared.eventCard.categories;
   protected readonly categories = Object.keys(this.labels) as EventCategory[];
@@ -41,11 +44,13 @@ export class EventCollections {
   private showPersonal() {
     if (this.groups().some((g) => g.id === 'personal')) this.selected.set('personal');
   }
+  private readonly sales = inject(EventsRepository).paidQuantities;
   private readonly favorites = inject(FavoritesRepository);
   protected readonly groups = computed(() =>
     buildCollections(
       this.events(),
       this.favorites.ids(),
+      this.sales(),
       this.preferences.interests(),
       this.preferences.city(),
     ),

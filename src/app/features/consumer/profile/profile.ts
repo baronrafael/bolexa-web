@@ -1,3 +1,4 @@
+import { profileLabels } from '../../../core/content/profile-labels';
 import { AccountLink } from '../account-link';
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +20,7 @@ export class Profile {
   private readonly auth = inject(MockAuth);
   private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly labels = appLabels;
+  protected readonly profileLabels = profileLabels;
   protected readonly user = this.auth.currentUser;
   protected readonly initials = this.auth.initials;
   protected readonly area = computed(() => this.auth.defaultRouteForRole(this.user().role));

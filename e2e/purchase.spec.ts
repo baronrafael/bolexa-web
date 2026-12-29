@@ -43,7 +43,7 @@ test('removing the last ticket survives a reload and the buyer can recover', asy
   const edit = page.locator('.booking summary');
   await edit.press('Enter');
   await page.getByRole('button', { name: 'Quitar entrada General' }).click();
-  const pay = page.getByRole('button', { name: /Simular pago aprobado/ });
+  const pay = page.locator('app-checkout-actions button');
   await expect(pay).toBeDisabled();
   await page.reload();
   await expect(page.locator('app-ticket-options output')).toHaveText(['0', '0']);
@@ -54,6 +54,7 @@ test('removing the last ticket survives a reload and the buyer can recover', asy
   await expect(edit).toBeFocused();
   await expect(edit).toContainText('1 entrada · Editar selección');
   await expect(pay).toBeEnabled();
+  await expect(pay).toContainText('Continuar al pago');
   await expect(page).not.toHaveURL(/selection=empty/);
   await page.getByRole('link', { name: /Volver al evento/ }).click();
   await expect(page.locator('app-event-detail app-ticket-options output')).toHaveText(['0', '1']);

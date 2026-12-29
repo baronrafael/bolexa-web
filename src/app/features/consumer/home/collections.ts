@@ -51,6 +51,7 @@ export function featuredEvents(
 export function buildCollections(
   events: EventDetail[],
   favorites: ReadonlySet<string>,
+  paidQuantities: ReadonlyMap<string, number>,
   interests: ReadonlySet<EventCategory> = new Set(),
   city = '',
 ) {
@@ -58,7 +59,10 @@ export function buildCollections(
   const available = events.flatMap((detail) => {
     const type = lowestAvailable(detail.ticketTypes);
     if (!type) return [];
-    const sold = detail.ticketTypes.reduce((total, t) => total + t.quantitySold, 0);
+    const sold = detail.ticketTypes.reduce(
+      (total, t) => total + (paidQuantities.get(t.id) ?? 0),
+      0,
+    );
     return [{ detail, type, sold }];
   });
   const recommendations = available
@@ -85,21 +89,25 @@ export function buildCollections(
       return [{ ...item, score, reason }];
     })
     .sort((a, b) => b.score - a.score);
+  const popular = {
+    id: 'popular',
+    label: 'Más vendidos',
+    items: available
+      .filter((item) => item.sold > 0)
+      .sort((a, b) => b.sold - a.sold)
+      .slice(0, 3),
+  };
+  const collections = themes.map((theme) => ({
+    id: theme.id,
+    label: theme.label,
+    items: available.filter((item) => themeFor(item.detail.event.category) === theme),
+  }));
+  // A single paid event still belongs in the ranking, but a theme offers more choice.
+  if (popular.items.length > 1) collections.unshift(popular);
+  else collections.push(popular);
   return [
     { id: 'personal', label: 'Para ti', items: recommendations.slice(0, 3) },
-    {
-      id: 'popular',
-      label: 'Más vendidos',
-      items: available
-        .filter((item) => item.sold > 0)
-        .sort((a, b) => b.sold - a.sold)
-        .slice(0, 3),
-    },
-    ...themes.map((theme) => ({
-      id: theme.id,
-      label: theme.label,
-      items: available.filter((item) => themeFor(item.detail.event.category) === theme),
-    })),
+    ...collections,
     {
       id: 'budget',
       label: 'Hasta US$20',

@@ -1,12 +1,12 @@
 <main class="page max-w-2xl pb-6 lg:pt-6">
   <div class="heading">
-    <h1 class="page-title">{{ labels.profile.title }}</h1>
+    <h1 class="page-title">{{ profileLabels.title }}</h1>
     @if (user().role === 'consumer') {
       <a class="edit" routerLink="/profile/edit">
         <svg aria-hidden="true" viewBox="0 0 24 24">
           <path d="m14 6 4 4M3 21l5-1 12-12a2.8 2.8 0 0 0-4-4z" />
         </svg>
-        {{ labels.profile.edit }}
+        {{ profileLabels.edit }}
       </a>
     }
   </div>
@@ -45,11 +45,11 @@
       >
     </nav>
     <section aria-labelledby="prefs">
-      <h2 class="section-title" id="prefs">{{ labels.profile.preferences }}</h2>
+      <h2 class="section-title" id="prefs">{{ profileLabels.preferences }}</h2>
       <label class="row">
         <span>
-          <span id="prefill-label">{{ labels.profile.prefill }}</span>
-          <small id="prefill-help">{{ labels.profile.prefillHint }}</small>
+          <span id="prefill-label">{{ profileLabels.prefill }}</span>
+          <small id="prefill-help">{{ profileLabels.prefillHint }}</small>
         </span>
         <input
           #prefill
@@ -68,7 +68,7 @@
         (undo)="undo()"
       />
       <a class="row payment" routerLink="/profile/payment">
-        {{ labels.profile.method }}
+        {{ profileLabels.method }}
         <span class="text-link">{{ labels.checkout.paymentMethods[profile().paymentMethod] }}</span>
       </a>
     </section>

@@ -30,9 +30,15 @@
         <span>{{ categoryLabel() }}</span
         ><time [attr.datetime]="eventDetail().event.startsAt">{{ time() }}</time>
       </div>
-      <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
-        {{ eventDetail().event.title }}
-      </h3>
+      @if (headingLevel() === 2) {
+        <h2 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
+          {{ eventDetail().event.title }}
+        </h2>
+      } @else {
+        <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
+          {{ eventDetail().event.title }}
+        </h3>
+      }
       <p class="venue mt-2 flex items-start gap-1.5 text-sm text-muted">
         <svg
           class="mt-0.5 size-4 shrink-0"

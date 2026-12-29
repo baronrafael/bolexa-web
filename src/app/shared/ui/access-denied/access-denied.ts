@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { EmptyState } from '../page-states';
 import { UserRole } from '../../../data-access/models';
-import { appLabels } from '../../../core/content/app-labels';
+import { accessDeniedLabels } from '../../../core/content/access-denied-labels';
 
 @Component({
   selector: 'app-access-denied',
-  imports: [RouterLink],
+  imports: [RouterLink, EmptyState],
   templateUrl: './access-denied.html',
   styleUrl: './access-denied.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,7 +18,7 @@ export class AccessDenied {
     initialValue: this.route.snapshot.queryParamMap,
   });
 
-  protected readonly labels = appLabels.accessDenied;
+  protected readonly labels = accessDeniedLabels;
 
   protected readonly description = computed(() => {
     const requiredRole = this.queryParams().get('requiredRole') as UserRole | null;

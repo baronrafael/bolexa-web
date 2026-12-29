@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { appLabels } from '../../../core/content/app-labels';
+import { ticketDetailLabels } from '../../../core/content/ticket-detail-labels';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import {
   TicketListItemReadModel,
@@ -61,7 +61,7 @@ export class TicketDetail {
     computation: () => false,
   });
 
-  protected readonly labels = appLabels;
+  protected readonly labels = ticketDetailLabels;
   protected readonly loading = this.pageState.loading;
   protected readonly errorMessage = this.pageState.errorMessage;
   private readonly now = ticketClock();
@@ -124,7 +124,7 @@ export class TicketDetail {
     } catch {
       if (this.pageState.isCurrent(requestId)) {
         this.items.set([]);
-        this.pageState.setError(requestId, this.labels.ticketDetail.errorDescription);
+        this.pageState.setError(requestId, this.labels.errorDescription);
       }
     } finally {
       this.pageState.finish(requestId);

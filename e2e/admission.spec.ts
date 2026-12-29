@@ -125,7 +125,7 @@ test('invalid email blocks payment and orders under review issue no QR', async (
   const email = page.locator('input[name="buyer-email"]');
   await email.fill('incorrecto');
   await page.getByRole('button', { name: /Usar referencia/ }).click();
-  await page.getByRole('button', { name: 'Simular pago aprobado' }).click();
+  await page.getByRole('button', { name: 'Completar mis datos' }).click();
   await expect(page.getByText('Ingresa un correo válido.')).toBeVisible();
   await email.fill('andrea.perez@example.com');
   await page.getByRole('button', { name: /Enviar a revisión/ }).click();

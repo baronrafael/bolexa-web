@@ -2,6 +2,7 @@ import { StateIcon } from '../state-icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { formatDateEsVe } from '../../formatting/formatters';
 import { appLabels } from '../../../core/content/app-labels';
+import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScanResult, ScanResultStatus } from '../../../data-access/models';
 
 @Component({
@@ -15,7 +16,7 @@ export class ScanResultPanel {
   readonly result = input<ScanResult | null>(null);
 
   protected readonly formatDate = formatDateEsVe;
-  protected readonly labels = appLabels.shared.scanResultPanel;
+  protected readonly labels = scannerLabels.scanResultPanel;
   private readonly statusLabels = appLabels.shared.statusBadge.scan;
   protected readonly statusClasses: Record<ScanResultStatus | 'idle', string> = {
     idle: 'border-line bg-base-300/70 text-subtle',

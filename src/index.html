@@ -270,8 +270,10 @@
         background: #111a2b;
       }
       .startup .art {
-        height: clamp(15rem, 67vw, 24rem);
         background: #10192a;
+      }
+      .startup .poster-title {
+        margin-bottom: calc(var(--meta-gap) + 1.5 * var(--meta-size));
       }
       .startup .stub {
         height: 5rem;
@@ -321,11 +323,6 @@
           --startup-gutter: var(--mobile-gutter, 1rem);
         }
       }
-      @media (width < 23rem) {
-        .startup .art {
-          height: clamp(12.5rem, 64vw, 15rem);
-        }
-      }
       @media (width < 20rem) {
         .startup .rail {
           height: calc(6rem + 3px);
@@ -347,9 +344,6 @@
           width: 64%;
           float: left;
           margin-right: 3%;
-        }
-        .startup .art {
-          height: clamp(18rem, 26vw, 24rem);
         }
         .startup .row {
           width: 30%;
@@ -404,7 +398,7 @@
       <div class="home-start" aria-hidden="true">
         <div class="rail"></div>
         <div class="pass">
-          <div class="art poster-art"></div>
+          <div class="art poster-art home-cover"><span class="poster-title"></span></div>
           <div class="stub"></div>
         </div>
         <div class="row"></div>

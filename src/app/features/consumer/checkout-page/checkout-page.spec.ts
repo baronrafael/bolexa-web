@@ -80,7 +80,8 @@ describe('CheckoutPage validation', () => {
 
     emailInput.value = 'invalid-email';
     emailInput.dispatchEvent(new Event('input'));
-    clickButton(fixture, 'Simular pago aprobado');
+    await fixture.whenStable();
+    clickButton(fixture, 'Completar mis datos');
     await fixture.whenStable();
 
     expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
@@ -92,7 +93,8 @@ describe('CheckoutPage validation', () => {
     const phone = fixture.nativeElement.querySelector('input[type=tel]') as HTMLInputElement;
     phone.value = 'abc';
     phone.dispatchEvent(new Event('input'));
-    clickButton(fixture, 'Simular pago aprobado');
+    await fixture.whenStable();
+    clickButton(fixture, 'Completar mis datos');
     await fixture.whenStable();
     expect(document.activeElement).toBe(phone);
     expect(checkoutRepository.createOrder).not.toHaveBeenCalled();

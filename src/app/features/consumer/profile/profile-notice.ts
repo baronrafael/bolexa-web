@@ -1,4 +1,4 @@
-import { appLabels } from '../../../core/content/app-labels';
+import { profileLabels } from '../../../core/content/profile-labels';
 import type { PaymentMethod } from '../../../data-access/models';
 
 // Only the last preference can be undone. Contact details stay out of navigation data.
@@ -10,6 +10,6 @@ export class ProfileNotice {
   ) {}
 
   get text() {
-    return this.persisted ? this.message : appLabels.profile.temporary;
+    return this.persisted ? this.message : profileLabels.temporary;
   }
 }

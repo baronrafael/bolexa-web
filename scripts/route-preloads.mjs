@@ -35,7 +35,7 @@ function page(name, feature = 'consumer', layout = 'public') {
 }
 
 // Only the public, unchanged demo catalog is predictable before Angular has read local preferences.
-function preloadCover(posters, sizes, alternatives) {
+function preloadCover(posters, sizes) {
   const network = navigator.connection;
   if (network?.saveData || network?.effectiveType?.includes('2g')) return;
   const path = location.pathname.replace(/\/$/, '');
@@ -46,26 +46,25 @@ function preloadCover(posters, sizes, alternatives) {
   } catch {
     return;
   }
-  function add(srcset, width, priority) {
+  function add(srcset, width) {
     if (!srcset) return;
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
-    if (priority === 'high') link.dataset.firstCover = '';
+    link.dataset.firstCover = '';
     link.imageSizes = width;
     link.imageSrcset = srcset;
-    link.fetchPriority = priority;
+    link.fetchPriority = 'high';
     document.head.append(link);
   }
   if (path === '/events') {
     const params = new URLSearchParams(location.search);
     if ([...params.keys()].some((key) => key !== 'view')) return;
     const view = params.get('view') || (matchMedia('(max-width:639px)').matches ? 'list' : 'grid');
-    if (view === 'list' || view === 'grid') add(cover[view], sizes[view], 'high');
+    if (view === 'list' || view === 'grid') add(cover[view], sizes[view]);
     return;
   }
-  add(cover, path ? sizes.poster : sizes.hero, 'high');
-  if (!path) for (const next of alternatives) add(next, sizes.featured, 'low');
+  add(cover, path ? sizes.poster : sizes.hero);
 }
 function preload(home, catalog, event, checkout, staff) {
   if (navigator.connection?.saveData) return;
@@ -102,7 +101,7 @@ function preload(home, catalog, event, checkout, staff) {
   }
 }
 
-function preview() {
+function preview(title) {
   const target =
     location.pathname === '/' ? '.startup .poster-art' : '.startup[data-view] .event-grid span';
   const poster = document.querySelector(target);
@@ -111,9 +110,12 @@ function preview() {
   if (!hero?.imageSrcset) return;
   const image = new Image();
   image.alt = '';
+  image.fetchPriority = 'high';
   image.sizes = hero.imageSizes;
   image.srcset = hero.imageSrcset;
   poster.append(image);
+  const caption = poster.querySelector('.poster-title');
+  if (caption && title) caption.textContent = title;
 }
 
 // Count each static dependency once per cold entry, including shared JS and global CSS.
@@ -177,10 +179,8 @@ if (!html.includes('data-route-preloads')) {
       grid: coverImage(first, 'card').srcset,
     };
   }
-  const alternatives = events
-    .slice(1, 3)
-    .map((e) => coverImage(e.coverImageUrl, 'thumbnail').srcset);
-  const covers = JSON.stringify([posters, coverSizes, alternatives]).replaceAll('<', '\\u003c');
+  const title = JSON.stringify(events[0]?.title ?? '').replaceAll('<', '\\u003c');
+  const covers = JSON.stringify([posters, coverSizes]).replaceAll('<', '\\u003c');
   const hint = `<script data-cover-preload>(${preloadCover})(...${covers})</script>`;
   // Share the tiny mark across the initial header and the app without another round trip.
   const mark = readFileSync(join(root, 'browser/bolexa.svg'), 'base64');
@@ -190,6 +190,6 @@ if (!html.includes('data-route-preloads')) {
     html
       .replace('<style>', brand)
       .replace('<link rel="icon"', hint + script + '<link rel="icon"')
-      .replace('</body>', `<script>(${preview})()</script></body>`),
+      .replace('</body>', `<script>(${preview})(${title})</script></body>`),
   );
 }

@@ -7,6 +7,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a small thumbnail and the main poster load before distant cards', async ({ page }) => {
+  // At desktop width the four upcoming cards now share a single row.
+  const { width: screenWidth } = page.viewportSize()!;
+  if (screenWidth >= 1120) await page.setViewportSize({ width: screenWidth, height: 680 });
   await page.goto('/');
   const hero = page.locator('.spotlight .cover');
   const width = (image: HTMLImageElement) => Number(/-(\d+)\.avif$/.exec(image.currentSrc)?.[1]);
@@ -18,6 +21,7 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   expect(await hero.evaluate(width)).toBeGreaterThanOrEqual(384);
   const last = page.locator('app-event-card').last();
   await expect(last).toBeAttached();
+  expect((await last.boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height + 240);
   await expect(last.locator('img')).toHaveCount(0);
   await last.scrollIntoViewIfNeeded();
   await expect(last.locator('img')).toBeVisible();

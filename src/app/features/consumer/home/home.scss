@@ -1,3 +1,8 @@
+@container viewport (width >= 70rem) {
+  .event-grid:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .billboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -12,10 +17,6 @@
 }
 .art {
   flex: 1;
-  display: grid;
-  align-items: end;
-  min-height: clamp(15rem, 67vw, 24rem);
-  padding: 4.8rem 1.1rem 1.15rem;
 }
 .copy {
   min-width: 0;
@@ -32,9 +33,9 @@
 }
 .copy p {
   flex-wrap: wrap;
-  margin-top: 0.7rem;
+  margin-top: var(--meta-gap);
   font-weight: 500;
-  font-size: 0.87rem;
+  font-size: var(--meta-size);
 }
 .copy time {
   white-space: nowrap;
@@ -122,7 +123,7 @@ svg {
   position: absolute;
   top: 0.45rem;
   right: 0.45rem;
-  background: #05070dd6;
+  background: var(--poster-control);
   color: white;
   padding: 0.25rem;
   border-radius: 50%;
@@ -159,16 +160,6 @@ svg {
   .billboard:has(.more) {
     grid-template-columns: minmax(0, 1.92fr) minmax(18rem, 1fr);
     gap: clamp(1.5rem, 2.3vw, 2.25rem);
-  }
-  .art {
-    min-height: clamp(18rem, 26vw, 24rem);
-    padding: 6rem 2rem 1.5rem;
-  }
-  .copy p {
-    font-size: 1rem;
-  }
-  .copy h1 {
-    font-size: clamp(3.4rem, 5.6vw, 5.45rem);
   }
   .booking {
     padding: 1.15rem 2rem;
@@ -226,10 +217,6 @@ svg {
   }
 }
 @container viewport (width < 23rem) {
-  .art {
-    min-height: clamp(12.5rem, 64vw, 15rem);
-    padding: 4.15rem 0.9rem 0.85rem;
-  }
   .billboard {
     gap: 0.7rem;
   }
@@ -239,10 +226,6 @@ svg {
   }
   .posters button {
     gap: 0.4rem;
-  }
-  .copy p {
-    font-size: 0.8rem;
-    margin-top: 0.5rem;
   }
   .booking {
     padding: 0.65rem 0.85rem;
@@ -269,8 +252,5 @@ svg {
   }
   .posters {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .copy h1 {
-    font-size: 1.85rem;
   }
 }

@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+test('the primary action guides the buyer without submitting an incomplete payment', async ({
+  page,
+}) => {
+  await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  const action = page.locator('app-checkout-actions button');
+  await expect(action).toContainText('Continuar al pago');
+  await action.click();
+  await expect(page.getByRole('group', { name: 'Método de pago' })).toBeFocused();
+  await expect(page.locator('input[aria-invalid=true]')).toHaveCount(0);
+  await expect(action).toContainText('Ingresar referencia');
+  await action.press('Enter');
+  const reference = page.getByRole('textbox', { name: 'Referencia de pago' });
+  await expect(reference).toBeFocused();
+  await expect(reference).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('[role=alert]')).toHaveCount(0);
+  await reference.fill('   ');
+  await expect(action).toContainText('Ingresar referencia');
+  await reference.fill('TEST-2026');
+  await expect(action).toContainText('Simular pago aprobado');
+  await page.locator('.booking summary').click();
+  await expect(action).toContainText('Listo');
+  await expect(page.getByRole('button', { name: 'Simular pago rechazado' })).toBeDisabled();
+  await action.click();
+  await expect(page.locator('.booking summary')).toBeFocused();
+  await expect(action).toContainText('Simular pago aprobado');
+  expect(await page.evaluate(() => localStorage.getItem('bolexa.mock-db.v1'))).toBeNull();
+});
+
 test('the full mobile map clears the purchase bar and shares its quantity with the list', async ({
   page,
 }, info) => {

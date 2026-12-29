@@ -24,7 +24,7 @@
     @if (!filtering()) {
       <div class="billboard">
         <section class="spotlight" aria-label="Eventos destacados" aria-roledescription="carrusel">
-          <div class="art poster-art">
+          <div class="art poster-art home-cover">
             <img
               class="cover"
               coverSize="hero"
@@ -132,7 +132,8 @@
         <h2 class="section-title">Próximos eventos</h2>
       }
       <div
-        (focusin)="revealCategory($event)"
+        (focusin)="revealOption($event)"
+        (click)="revealOption($event)"
         class="filter-strip scrollable"
         role="group"
         aria-label="Categorías"
@@ -180,6 +181,7 @@
         <div class="event-grid">
           @for (detail of preview(); track detail.event.id) {
             <app-event-card
+              [headingLevel]="filtering() ? 2 : 3"
               [favorite]="favorites.stateFor(detail.event.id)"
               (favoriteToggle)="favorites.toggle(detail.event.id)"
               (opened)="preferences.remember(query())"
@@ -188,9 +190,9 @@
             />
           }
         </div>
-      } @else {
+      } @else if (filtering()) {
         <div class="border-y border-line py-6">
-          <h3 class="text-xl font-bold">{{ catalog.empty.title }}</h3>
+          <h2 class="text-xl font-bold">{{ catalog.empty.title }}</h2>
           <p class="mt-2 text-muted">{{ catalog.empty.description }}</p>
           <button type="button" class="btn btn-outline mt-5" (click)="reset()">
             Limpiar filtros
@@ -210,7 +212,11 @@
     </section>
   } @else {
     @defer (on immediate) {
-      <app-empty-state [title]="labels.emptyTitle" [description]="labels.emptyDescription" />
+      <app-empty-state
+        [page]="true"
+        [title]="labels.emptyTitle"
+        [description]="labels.emptyDescription"
+      />
     }
   }
   <section

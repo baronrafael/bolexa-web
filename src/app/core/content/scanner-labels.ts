@@ -1,7 +1,23 @@
-import { appLabels } from './app-labels';
+import { actionFeedback } from './action-feedback';
+import type { ScanResultStatus } from '../../data-access/models';
 
 export const scannerLabels = {
-  actionFeedback: appLabels.actionFeedback,
+  actionFeedback,
+  scanResultPanel: {
+    idleTitle: 'Esperando una entrada',
+    idleMessage: 'Escanea el QR o escribe el código de la entrada.',
+    holder: 'Titular',
+    ticketType: 'Tipo de entrada',
+    checkedInAt: 'Ingreso',
+    defaultMessages: {
+      accepted: 'Entrada válida para este evento.',
+      already_used: 'Esta entrada ya se utilizó.',
+      invalid_ticket: 'No encontramos una entrada con ese código QR.',
+      wrong_event: 'Esta entrada pertenece a otro evento.',
+      cancelled: 'Esta entrada fue cancelada.',
+      refunded: 'Esta entrada fue reembolsada.',
+    } satisfies Record<ScanResultStatus, string>,
+  },
   scannerEvents: {
     eyebrow: 'Escáner',
     title: 'Selecciona un evento',
