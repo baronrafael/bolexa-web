@@ -2,11 +2,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createInitialMockDatabase } from '../src/app/data-access/mock/mock-data.ts';
+import { appLabels } from '../src/app/core/content/app-labels.ts';
 import { isOnSale } from '../src/app/data-access/event-availability.ts';
 import { coverImage, coverSizes } from '../src/app/shared/ui/cover-sources.ts';
 
-// Angular preloads the static graph for main. Start the requested page
-// alongside it without evaluating the route, fetching its data or bypassing guards.
+// Derive the main module and requested page dependencies from Angular's build.
+// Preloading a module does not evaluate the route, fetch its data or bypass guards.
 const root = process.argv[2] ?? 'dist/bolexa-web';
 const index = join(root, 'browser/index.html');
 const html = readFileSync(index, 'utf8');
@@ -46,12 +47,12 @@ function preloadCover(posters, sizes) {
   } catch {
     return;
   }
-  function add(srcset, width) {
+  function add(srcset, width, title) {
     if (!srcset) return;
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
-    link.dataset.firstCover = '';
+    link.dataset.firstCover = title ?? '';
     link.imageSizes = width;
     link.imageSrcset = srcset;
     link.fetchPriority = 'high';
@@ -64,9 +65,19 @@ function preloadCover(posters, sizes) {
     if (view === 'list' || view === 'grid') add(cover[view], sizes[view]);
     return;
   }
-  add(cover, path ? sizes.poster : sizes.hero);
+  add(cover.srcset, path ? sizes.poster : sizes.hero, cover.title);
 }
-function preload(home, catalog, event, checkout, staff) {
+function preload(core, home, catalog, event, checkout, staff) {
+  function add(href, priority) {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = href;
+    link.fetchPriority = priority;
+    document.head.append(link);
+  }
+  // Queue Angular after the fonts and first cover so the preload scanner
+  // doesn't put the entire JS graph ahead of the responsive image.
+  for (const href of core) add(href, 'auto');
   if (navigator.connection?.saveData) return;
   const paths = location.pathname.split('/').filter(Boolean);
   let files;
@@ -91,31 +102,47 @@ function preload(home, catalog, event, checkout, staff) {
     }
   } else return;
 
-  // Queue the requested page during parsing, leaving fonts, CSS and main at normal priority.
-  for (const href of files) {
-    const link = document.createElement('link');
-    link.rel = 'modulepreload';
-    link.href = href;
-    link.fetchPriority = 'low';
-    document.head.append(link);
-  }
+  for (const href of files) add(href, 'low');
 }
 
-function preview(title) {
-  const target =
-    location.pathname === '/' ? '.startup .poster-art' : '.startup[data-view] .event-grid span';
-  const poster = document.querySelector(target);
-  if (!poster) return;
+function preview(checkout) {
+  const start = document.querySelector('.startup');
+  if (!start) return;
+  if (start.dataset.page === 'checkout') {
+    const id = /^\/checkout\/([^/]+)\/?$/.exec(location.pathname)?.[1];
+    if (!checkout.ids.includes(id)) return;
+    try {
+      if (
+        localStorage.getItem('bolexa.mock-db.v1') ||
+        localStorage.getItem('bolexa.current-user-id.v1')
+      )
+        return;
+    } catch {
+      return;
+    }
+    const header = start.querySelector('.purchase-start');
+    header.querySelector('.page-title').textContent = checkout.title;
+    header.querySelector('p').textContent = checkout.description;
+    header.hidden = false;
+    return;
+  }
   const hero = document.querySelector('link[data-first-cover]');
   if (!hero?.imageSrcset) return;
-  const image = new Image();
-  image.alt = '';
+  const detail = start.dataset.page === 'events';
+  const selector = detail ? '.detail-start' : start.dataset.view ? '.catalog-start' : '.home-start';
+  const section = start.querySelector(selector);
+  const image = section.querySelector('img');
+  image.onerror = () => (image.hidden = true);
   image.fetchPriority = 'high';
   image.sizes = hero.imageSizes;
   image.srcset = hero.imageSrcset;
-  poster.append(image);
-  const caption = poster.querySelector('.poster-title');
-  if (caption && title) caption.textContent = title;
+  image.hidden = false;
+  const caption = section.querySelector('.poster-title');
+  if (caption) caption.textContent = hero.dataset.firstCover;
+  if (detail) {
+    start.querySelector('.work-start').hidden = true;
+    section.hidden = false;
+  }
 }
 
 // Count each static dependency once per cold entry, including shared JS and global CSS.
@@ -123,7 +150,7 @@ const budgets = {
   home: { kb: 140, requests: 32 },
   'events-list': { kb: 140, requests: 32 },
   'event-detail': { kb: 147, requests: 35 },
-  'checkout-page': { kb: 141, requests: 36 },
+  'checkout-page': { kb: 139, requests: 33 },
 };
 const sizes = new Map();
 function gzipSize(file) {
@@ -162,34 +189,51 @@ const staff = {
   'scan/events': page('events', 'scanner', 'scanner'),
   'scan/scanner': page('scanner-page', 'scanner', 'scanner'),
 };
-const args = JSON.stringify([...routes, staff]).replaceAll('<', '\\u003c');
+const core = [...initial].filter((file) => outputs[file].entryPoint !== 'src/main.ts');
+const args = JSON.stringify([core, ...routes, staff]).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
   const events = createInitialMockDatabase()
     .events.filter(isOnSale)
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const posters = Object.fromEntries(
-    events.map((e) => ['/events/' + e.slug, coverImage(e.coverImageUrl, 'poster').srcset]),
+    events.map((event) => [
+      '/events/' + event.slug,
+      { title: event.title, srcset: coverImage(event.coverImageUrl, 'poster').srcset },
+    ]),
   );
   if (events.length) {
     const first = events[0].coverImageUrl;
-    posters[''] = coverImage(first, 'hero').srcset;
+    posters[''] = { title: events[0].title, srcset: coverImage(first, 'hero').srcset };
     posters['/events'] = {
       list: coverImage(first, 'thumbnail').srcset,
       grid: coverImage(first, 'card').srcset,
     };
   }
-  const title = JSON.stringify(events[0]?.title ?? '').replaceAll('<', '\\u003c');
+  const { title, description } = appLabels.checkout;
+  const checkout = JSON.stringify({ title, description, ids: events.map((e) => e.id) }).replaceAll(
+    '<',
+    '\\u003c',
+  );
   const covers = JSON.stringify([posters, coverSizes]).replaceAll('<', '\\u003c');
   const hint = `<script data-cover-preload>(${preloadCover})(...${covers})</script>`;
-  // Share the tiny mark across the initial header and the app without another round trip.
-  const mark = readFileSync(join(root, 'browser/bolexa.svg'), 'base64');
-  const brand = '<style>html{--brand-mark:url(data:image/svg+xml;base64,' + mark + ')}';
+  // Reuse the header mark for the tab icon so it doesn't compete with checkout modules.
+  const mark =
+    'data:image/svg+xml;base64,' + readFileSync(join(root, 'browser/bolexa.svg'), 'base64');
+  const brand = '<style>html{--brand-mark:url(' + mark + ')}';
+  // Angular inlines the startup CSS. Fetch the rest immediately, but only block
+  // the application on it. Even on a slow connection the preview can paint first.
+  const sheet = html.match(/<link rel="stylesheet" href="([^"]+)"[^>]*>/);
+  if (!sheet) throw new Error('Global stylesheet not found in index.html');
+  const preloadStyle = `<link rel="preload" as="style" href="${sheet[1]}">`;
+  const applyStyle = `<link rel="stylesheet" href="${sheet[1]}">`;
   writeFileSync(
     index,
     html
       .replace('<style>', brand)
+      .replace('href="bolexa.svg"', 'href="' + mark + '"')
       .replace('<link rel="icon"', hint + script + '<link rel="icon"')
-      .replace('</body>', `<script>(${preview})(${title})</script></body>`),
+      .replace(sheet[0], preloadStyle)
+      .replace('</body>', `<script>(${preview})(${checkout})</script>${applyStyle}</body>`),
   );
 }

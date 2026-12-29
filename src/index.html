@@ -34,7 +34,8 @@
       body {
         margin: 0;
       }
-      app-root:has(router-outlet + *):not(:has(app-home > main[aria-busy='true'])) + .startup {
+      /* Keep the preview while the first route still displays its loading state. */
+      app-root:has(router-outlet + *):not(:has(main[aria-busy='true'])) + .startup {
         display: none;
       }
       #load-title {
@@ -52,6 +53,8 @@
         max-width: 80rem;
         margin: auto;
         --startup-gutter: var(--page-gutter, 1rem);
+        /* The full theme may still be in flight on the first frame. */
+        --preview-surface: var(--color-base-300, #111a2b);
         padding-inline: var(--startup-gutter);
       }
       .startup header {
@@ -92,13 +95,13 @@
       .work-start span {
         width: min(100%, 32rem);
         height: 3rem;
-        border-radius: var(--radius-field);
-        background: var(--color-base-200);
+        border-radius: var(--radius-field, 0.75rem);
+        background: var(--color-base-200, #0a101c);
       }
       .work-start span:first-child {
         width: min(70%, 16rem);
         height: 1.875rem;
-        background: var(--color-base-300);
+        background: var(--preview-surface);
       }
       .work-start span:last-child {
         width: min(45%, 14rem);
@@ -123,13 +126,32 @@
       }
       .startup[data-page] .work-start span:nth-child(2) {
         height: 7rem;
-        border-radius: var(--radius-box);
+        border-radius: var(--radius-box, 1rem);
       }
       .startup[data-page] .work-start span:last-child {
         height: 3.5rem;
       }
       .startup[data-page='profile'] .work-start {
         max-width: 38rem;
+      }
+      .purchase-start {
+        margin: auto;
+        max-width: 68rem;
+        padding-top: calc(0.5rem + var(--target));
+      }
+      .startup .purchase-start:not([hidden]) + .work-start {
+        padding-top: 1.25rem;
+      }
+      .purchase-start:not([hidden]) + .work-start span:first-child {
+        display: none;
+      }
+      @media (width >= 40rem) {
+        .purchase-start {
+          padding-top: calc(2rem + var(--target));
+        }
+        .startup .purchase-start:not([hidden]) + .work-start {
+          padding-top: 1.75rem;
+        }
       }
       .startup[data-page='checkout'] .work-start {
         padding-top: 3.5rem;
@@ -157,7 +179,7 @@
           column-gap: 2.5rem;
         }
         .startup[data-page='checkout'] .work-start span:nth-child(2) {
-          grid-area: 2 / 2 / 4;
+          grid-area: 1 / 2 / 3;
         }
         .startup[data-page='checkout'] .work-start span:last-child {
           grid-area: 2 / 1;
@@ -192,8 +214,8 @@
       .catalog-start .search,
       .catalog-start .filters span,
       .catalog-start .event-grid span {
-        border-radius: var(--radius-field);
-        background: var(--color-base-300);
+        border-radius: var(--radius-field, 0.75rem);
+        background: var(--preview-surface);
       }
       .catalog-start .search {
         height: var(--control-height);
@@ -208,6 +230,11 @@
       .catalog-start .event-grid span {
         position: relative;
         aspect-ratio: 16/9;
+      }
+      .startup[data-view='grid'] .event-grid span {
+        box-sizing: content-box;
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-box, 1rem);
       }
       .catalog-start .event-grid img {
         position: absolute;
@@ -234,10 +261,10 @@
         width: min(30vw, 12rem);
         height: 0.75rem;
         border-radius: 0.25rem;
-        background: var(--color-base-300);
+        background: var(--preview-surface);
         box-shadow:
-          0.25rem 1.55rem 0 0.2rem var(--color-base-300),
-          0 3.05rem var(--color-base-300);
+          0.25rem 1.55rem 0 0.2rem var(--preview-surface),
+          0 3.05rem var(--preview-surface);
       }
       @media (min-width: 48rem) {
         .catalog-start .filters {
@@ -267,13 +294,42 @@
       .startup .pass {
         border-radius: 1rem;
         overflow: hidden;
-        background: #111a2b;
+        background: var(--preview-surface);
       }
       .startup .art {
         background: #10192a;
       }
-      .startup .poster-title {
+      .startup .home-cover .poster-title {
         margin-bottom: calc(var(--meta-gap) + 1.5 * var(--meta-size));
+      }
+      .detail-start {
+        padding-top: 0.75rem;
+      }
+      .startup .detail-start .stub {
+        justify-content: start;
+        gap: 1rem;
+        height: 5.25rem;
+      }
+      .startup .detail-start .stub::before {
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+      .startup .detail-start .stub::after {
+        height: 0.9rem;
+        width: min(55%, 14rem);
+        margin-bottom: 1.5rem;
+        box-shadow: 0 1.5rem #19253a;
+      }
+      @media (width < 64rem) {
+        .detail-start {
+          margin-top: var(--target);
+        }
+      }
+      @media (min-width: 64rem) {
+        .detail-start {
+          padding-top: 1.5rem;
+          margin-right: calc(clamp(24rem, 35vw, 28rem) + 2rem);
+        }
       }
       .startup .stub {
         height: 5rem;
@@ -315,7 +371,7 @@
         content: '';
         width: 37%;
         height: 1rem;
-        background: #111a2b;
+        background: var(--preview-surface);
         border-radius: 0.45rem;
       }
       @media (width < 40rem) {
@@ -340,7 +396,7 @@
         }
       }
       @media (min-width: 53rem) {
-        .startup .pass {
+        .startup .home-start .pass {
           width: 64%;
           float: left;
           margin-right: 3%;
@@ -386,19 +442,35 @@
           start.dataset.page = rootSection;
         }
       </script>
+      <div class="purchase-start" hidden aria-hidden="true">
+        <div class="page-title"></div>
+        <p class="mt-1 text-sm text-muted"></p>
+      </div>
       <div class="work-start" aria-hidden="true"><span></span><span></span><span></span></div>
-      <div class="catalog-start pt-5 lg:pt-10" aria-hidden="true">
+      <div class="detail-start" hidden aria-hidden="true">
+        <div class="pass">
+          <div class="poster-art detail-cover">
+            <img hidden alt="" /><span class="poster-title"></span>
+          </div>
+          <div class="stub"></div>
+        </div>
+      </div>
+      <div class="catalog-start catalog-list pt-5 lg:pt-10" aria-hidden="true">
         <div class="grid items-center gap-3 lg:grid-cols-[1fr_40%]">
           <div class="page-title">Explorar</div>
           <div class="search"></div>
         </div>
         <div class="filters"><span></span><span></span><span></span><span></span></div>
-        <div class="event-grid"><span></span><span></span><span></span></div>
+        <div class="event-grid">
+          <span><img hidden alt="" /></span><span></span><span></span>
+        </div>
       </div>
       <div class="home-start" aria-hidden="true">
         <div class="rail"></div>
         <div class="pass">
-          <div class="art poster-art home-cover"><span class="poster-title"></span></div>
+          <div class="art poster-art home-cover">
+            <img hidden alt="" /><span class="poster-title"></span>
+          </div>
           <div class="stub"></div>
         </div>
         <div class="row"></div>
@@ -462,12 +534,9 @@
         window.addEventListener(
           'error',
           ({ target }) => {
-            if (
-              target instanceof HTMLScriptElement &&
-              target.type === 'module' &&
-              document.querySelector('.startup')
-            )
-              recover();
+            if (!document.querySelector('.startup')) return;
+            if (target instanceof HTMLScriptElement && target.type === 'module') recover();
+            if (target instanceof HTMLLinkElement && target.rel === 'stylesheet') recover();
           },
           true,
         );

@@ -19,11 +19,6 @@ svg {
   overflow: hidden;
   background: var(--color-base-300);
 }
-.photo {
-  display: grid;
-  align-items: end;
-  min-height: clamp(10rem, 49vw, 20rem);
-}
 .stub {
   height: 5rem;
 }
@@ -42,10 +37,6 @@ svg {
 }
 .back:hover {
   border-color: currentColor;
-}
-h1 {
-  padding: 4.25rem clamp(1rem, 3vw, 2.5rem) clamp(1rem, 2vw, 1.75rem);
-  font-size: clamp(2.25rem, 11vw, 4.7rem);
 }
 .schedule {
   display: flex;
@@ -115,9 +106,6 @@ time span {
     &:has(app-zone-map) {
       grid-template-rows: auto auto 1fr;
     }
-  }
-  .photo {
-    min-height: clamp(18rem, 26vw, 24rem);
   }
   .purchase {
     grid-column: 2;
@@ -227,9 +215,6 @@ time span {
   }
   app-ticket-date {
     display: none;
-  }
-  h1 {
-    font-size: 1.5rem;
   }
   .actions .btn {
     width: 100%;

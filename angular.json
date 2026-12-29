@@ -53,7 +53,7 @@
           },
           "configurations": {
             "production": {
-              "optimization": { "styles": { "inlineCritical": false } },
+              "index": { "input": "src/index.html", "preloadInitial": false },
               "budgets": [
                 {
                   "type": "initial",

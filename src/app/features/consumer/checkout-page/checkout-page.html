@@ -1,13 +1,12 @@
-<main class="page max-w-6xl pt-1 sm:pt-5 pb-36 lg:pb-16">
+<main class="page max-w-6xl pt-1 sm:pt-5 pb-36 lg:pb-16" [attr.aria-busy]="loading()">
   @if (loading()) {
-    <div class="skeleton mt-3 h-4 w-36" aria-hidden="true"></div>
-    <div class="skeleton mt-7 mb-7 h-12 w-2/3" aria-hidden="true"></div>
-    <div class="checkout-layout grid items-start gap-6">
-      <app-loading-state [title]="labels.checkout.loadingTitle" [rows]="3" />
-      <div class="panel panel-body hidden gap-5 lg:grid" aria-hidden="true">
-        <div class="skeleton h-5 w-3/4"></div>
-        <div class="skeleton h-24"></div>
-        <div class="skeleton h-12"></div>
+    <p role="status" class="sr-only">{{ labels.checkout.loadingTitle }}</p>
+    <div aria-hidden="true">
+      <div class="skeleton mt-3 h-4 w-36"></div>
+      <div class="skeleton mt-7 mb-7 h-12 w-2/3"></div>
+      <div class="checkout-layout grid gap-6">
+        <div class="skeleton h-72"></div>
+        <div class="skeleton hidden h-52 lg:block"></div>
       </div>
     </div>
   } @else if (eventDetail(); as detail) {
@@ -151,23 +150,35 @@
         </div>
       </aside>
     </form>
-  } @else if (loadError(); as message) {
-    <app-error-state
-      class="block mt-4"
-      [page]="true"
-      actionLink="/events"
-      actionLabel="Explorar eventos"
-      title="No pudimos cargar la compra"
-      [description]="message"
-      (retry)="retry()"
-    />
   } @else {
-    <app-empty-state
-      [page]="true"
-      actionLink="/events"
-      [actionLabel]="labels.confirmation.keepBrowsing"
-      [title]="labels.checkout.notFoundTitle"
-      [description]="labels.checkout.notFoundDescription"
-    />
+    @defer (on immediate) {
+      @if (loadError(); as message) {
+        <app-error-state
+          class="block mt-4"
+          [page]="true"
+          actionLink="/events"
+          [actionLabel]="labels.confirmation.keepBrowsing"
+          title="No pudimos cargar la compra"
+          [description]="message"
+          (retry)="retry()"
+        />
+      } @else {
+        <app-empty-state
+          [page]="true"
+          actionLink="/events"
+          [actionLabel]="labels.confirmation.keepBrowsing"
+          [title]="labels.checkout.notFoundTitle"
+          [description]="labels.checkout.notFoundDescription"
+        />
+      }
+    } @placeholder {
+      <p role="status" class="mt-4 text-muted">{{ labels.checkout.loadingTitle }}</p>
+    } @error {
+      <section role="alert" class="panel panel-body">
+        <h1 class="section-title">No pudimos abrir esta página</h1>
+        <button type="button" class="btn btn-primary" (click)="reloadPage()">Reintentar</button>
+        <a class="btn btn-ghost" href="/events">{{ labels.confirmation.keepBrowsing }}</a>
+      </section>
+    }
   }
 </main>

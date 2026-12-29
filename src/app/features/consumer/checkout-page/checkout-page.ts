@@ -29,7 +29,7 @@ import { CheckoutRepository } from '../../../data-access/repositories/checkout-r
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
-import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
+import { EmptyState, ErrorState } from '../../../shared/ui/page-states';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 import { CheckoutActions } from './components/checkout-actions/checkout-actions';
 import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
@@ -49,7 +49,6 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
     CheckoutPaymentMethodSelector,
     EmptyState,
     ErrorState,
-    LoadingState,
     OrderSummary,
     RouterLink,
   ],
@@ -169,6 +168,11 @@ export class CheckoutPage {
 
   protected patchContact(change: Partial<BuyerContact>) {
     this.contact.update((contact) => ({ ...contact, ...change }));
+  }
+
+  // A failed dynamic import can remain cached for the lifetime of the document.
+  protected reloadPage(): void {
+    window.location.reload();
   }
 
   protected retry(): void {

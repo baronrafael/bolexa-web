@@ -2,40 +2,146 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// The HTML preview is generated after the production build, outside the dev server.
-export async function verifyHomePreview(browser, localUrl) {
-  const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    deviceScaleFactor: 2,
-  });
-  const { promise, resolve } = Promise.withResolvers();
+// Exercise the generated HTML, including the first frame before the full CSS arrives.
+export async function verifyStartupPreviews(browser, localUrl) {
+  const checkout = '/checkout/event-caracas-music-fest?tt-cmf-general=1';
+  const cases = [
+    ['/', '.home-cover .poster-title', '.spotlight h1', 390],
+    ['/events/caracas-music-fest', '.detail-start .poster-title', '.poster h1', 320],
+    [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 390],
+    [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 768],
+  ];
+  for (const [path, initial, interactive, width] of cases) {
+    const page = await browser.newPage({
+      viewport: { width, height: 844 },
+      isMobile: true,
+      deviceScaleFactor: 2,
+    });
+    const { promise, resolve } = Promise.withResolvers();
+    try {
+      page.setDefaultTimeout(6000);
+      await page.route('**/styles*.css', async (route) => {
+        await promise;
+        await route.continue();
+      });
+      await page.goto(localUrl(path), { waitUntil: 'commit' });
+      const preview = page.locator('.startup ' + initial);
+      await preview.waitFor();
+      await page.waitForFunction(
+        () => performance.getEntriesByName('first-contentful-paint').length > 0,
+      );
+      await page.evaluate(() => document.fonts.ready);
+      const title = await preview.textContent();
+      const before = await preview.boundingBox();
+      assert.ok(title && before, path);
+      assert.equal(await page.locator('app-root main').count(), 0);
+      const hasPoster = path !== checkout;
+      assert.equal(
+        await page.locator('link[rel="preload"][as="image"]').count(),
+        hasPoster ? 1 : 0,
+      );
+      const src =
+        hasPoster &&
+        (await page.locator('.startup img:visible').evaluate(async (img) => {
+          await img.decode();
+          return img.currentSrc;
+        }));
+      // The preview must not disappear for a frame of Angular placeholders.
+      await page.evaluate(() => {
+        function checkFrame() {
+          if (document.querySelector('.startup')?.clientHeight) requestAnimationFrame(checkFrame);
+          else window.firstPageReady = !!document.querySelector('app-root main[aria-busy="false"]');
+        }
+        checkFrame();
+      });
+      resolve();
+      const heading = page.locator(interactive);
+      await heading.waitFor();
+      await page.waitForFunction(() => window.firstPageReady !== undefined);
+      assert.ok(
+        await page.evaluate(() => window.firstPageReady),
+        'Se interrumpió la vista inicial de ' + path,
+      );
+      assert.equal(await heading.textContent(), title);
+      if (hasPoster) {
+        const image = page.locator('app-root .poster-art > img').first();
+        assert.equal(await image.evaluate((img) => img.currentSrc), src);
+      }
+      const after = await heading.boundingBox();
+      for (const key of ['x', 'y', 'width', 'height'])
+        assert.ok(Math.abs(after[key] - before[key]) < 1, path + ' · ' + width + 'px · ' + key);
+    } finally {
+      resolve();
+      await page.close();
+    }
+  }
+  console.log('Portada, evento y compra comprobados antes y después de cargar los estilos.');
+
+  // Inspect only the static preview. The app may legitimately select a different
+  // cover or redirect the visitor once it has read the stored account.
+  const event = '/events/caracas-music-fest';
+  for (const [path, init] of [
+    [event, () => Object.defineProperty(navigator, 'connection', { value: { saveData: true } })],
+    [event, () => localStorage.setItem('bolexa.mock-db.v1', '{}')],
+    ['/events/unknown'],
+    ['/events?city=Caracas'],
+    [checkout, () => localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada')],
+    ['/checkout/event-caracas-music-fest/confirmation/order-1001'],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+    try {
+      if (init) await page.addInitScript(init);
+      await page.route('**/main*.js', (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: '' }),
+      );
+      await page.goto(localUrl(path));
+      assert.equal(await page.locator('.startup').isVisible(), true, path);
+      assert.equal(
+        await page
+          .locator('link[data-first-cover], .startup img:visible, .purchase-start:visible')
+          .count(),
+        0,
+        path,
+      );
+    } finally {
+      await page.close();
+    }
+  }
+  console.log(
+    'Se omiten las vistas previas con datos guardados, ahorro de datos o rutas no elegibles.',
+  );
+}
+
+// A normal checkout needs neither the empty nor the error view. If their
+// module fails for a missing event, reloading must keep the original URL.
+async function verifyCheckoutFallback(browser, outputs, localUrl) {
+  const states = Object.keys(outputs).find(
+    (file) => outputs[file].inputs['src/app/shared/ui/empty-state/empty-state.ts'],
+  );
+  assert.ok(states);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
   try {
-    await page.route('**/main*.js', async (route) => {
-      await promise;
-      await route.continue();
+    page.setDefaultTimeout(6000);
+    const pattern = '**/' + states;
+    let requested = false;
+    await page.route(pattern, (route) => {
+      requested = true;
+      return route.abort();
     });
-    await page.goto(localUrl('/'), { waitUntil: 'commit' });
-    const preview = page.locator('.startup .poster-title');
-    await preview.waitFor({ timeout: 5000 });
-    const src = await page.locator('.startup .poster-art img').evaluate(async (img) => {
-      await Promise.all([img.decode(), document.fonts.ready]);
-      return img.currentSrc;
-    });
-    const title = await preview.textContent();
-    const before = await preview.boundingBox();
-    assert.equal(await page.locator('link[rel="preload"][as="image"]').count(), 1);
-    resolve();
-    const heading = page.locator('.spotlight h1');
-    await heading.waitFor({ timeout: 5000 });
-    assert.equal(await heading.textContent(), title);
-    assert.equal(await page.locator('.spotlight .cover').evaluate((img) => img.currentSrc), src);
-    const after = await heading.boundingBox();
-    for (const key of ['x', 'y', 'width', 'height'])
-      assert.ok(Math.abs(after[key] - before[key]) < 1, 'El título cambió de posición o tamaño');
-    console.log('Portada inicial comprobada antes de cargar la aplicación.');
+    await page.goto(localUrl('/checkout/event-caracas-music-fest?tt-cmf-general=2'));
+    await page.locator('app-checkout-actions button').first().waitFor();
+    assert.equal(requested, false, 'Se cargaron los estados de error al comprar');
+    const missing = localUrl('/checkout/event-inexistente?tt-cmf-general=2#selection');
+    await page.goto(missing);
+    const retry = page.getByRole('button', { name: 'Reintentar', exact: true });
+    await retry.waitFor();
+    assert.ok(requested);
+    await page.unroute(pattern);
+    await retry.click();
+    await page.locator('app-empty-state h1').waitFor();
+    assert.equal(page.url(), missing);
+    assert.equal(await page.evaluate(() => localStorage.getItem('bolexa.mock-db.v1')), null);
   } finally {
-    resolve();
     await page.close();
   }
 }
@@ -47,6 +153,7 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
   const checkout = '/checkout/event-caracas-music-fest';
   const profile = '/profile';
   const cases = [
+    ['styles', profile],
     ['main', profile],
     ['profile/profile', profile],
     ['checkout-page/checkout-page', checkout + '?tt-cmf-general=1#selection'],
@@ -65,7 +172,9 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
   ];
   for (const [moduleName, path, user = 'user-andrea', from] of cases) {
     const file = Object.keys(outputs).find((key) =>
-      outputs[key].entryPoint?.endsWith('/' + moduleName + '.ts'),
+      moduleName === 'styles'
+        ? outputs[key].entryPoint === 'angular:styles/global:styles'
+        : outputs[key].entryPoint?.endsWith('/' + moduleName + '.ts'),
     );
     assert.ok(file, moduleName);
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
@@ -105,5 +214,6 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
       await page.close();
     }
   }
-  console.log('Recuperación de rutas comprobada en ' + cases.length + ' escenarios.');
+  await verifyCheckoutFallback(browser, outputs, localUrl);
+  console.log('Recuperación de rutas comprobada en ' + (cases.length + 1) + ' escenarios.');
 }

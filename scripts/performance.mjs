@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
-import { verifyHomePreview, verifyRouteRecovery } from './route-recovery.mjs';
+import { verifyStartupPreviews, verifyRouteRecovery } from './route-recovery.mjs';
 
 // Use a fixed image for repeatable CPU comparisons or measure the original event photos.
 const args = process.argv.slice(2);
@@ -135,10 +135,16 @@ async function measure(browser, path, selector, userId, expectCover = true) {
       const files = performance
         .getEntriesByType('resource')
         .filter((r) => /\.(js|css)$/.test(r.name));
+      const navigation = performance.getEntriesByType('navigation')[0];
+      const fcp = performance.getEntriesByName('first-contentful-paint')[0].startTime;
       return {
-        'FCP (ms)': Math.round(performance.getEntriesByName('first-contentful-paint')[0].startTime),
+        'HTML (kB gzip)': +(navigation.encodedBodySize / 1000).toFixed(1),
+        'TTFB (ms)': Math.round(navigation.responseStart),
+        'FCP (ms)': Math.round(fcp),
+        'FCP − TTFB (ms)': Math.round(fcp - navigation.responseStart),
         'LCP (ms)': Math.round(window.metrics.lcp),
         'Vista (ms)': Math.round(window.metrics.ready),
+        'Vista − TTFB (ms)': Math.round(window.metrics.ready - navigation.responseStart),
         Desplazamiento: +window.metrics.shift.toFixed(3),
         'JS + CSS (kB gzip)': +(files.reduce((n, f) => n + f.encodedBodySize, 0) / 1000).toFixed(1),
         'Peticiones JS + CSS': files.length,
@@ -284,7 +290,7 @@ try {
     } else console.log('Rendimiento dentro de los límites.');
   }
   if (check) {
-    await verifyHomePreview(browser, localUrl);
+    await verifyStartupPreviews(browser, localUrl);
     await verifyRouteRecovery(browser, root, localUrl);
   }
   const tasks = [];

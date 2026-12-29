@@ -122,6 +122,21 @@
     line-height: 1.03;
     text-wrap: balance;
   }
+  .detail-cover {
+    display: grid;
+    align-items: end;
+    min-height: clamp(10rem, 49vw, 20rem);
+    @media (min-width: 64rem) {
+      min-height: clamp(18rem, 26vw, 24rem);
+    }
+    .poster-title {
+      padding: 4.25rem clamp(1rem, 3vw, 2.5rem) clamp(1rem, 2vw, 1.75rem);
+      font-size: clamp(2.25rem, 11vw, 4.7rem);
+      @media (width < 20rem) {
+        font-size: 1.5rem;
+      }
+    }
+  }
   .page {
     width: 100%;
     margin-inline: auto;
@@ -205,8 +220,7 @@
     min-width: 0;
   }
   // Match the preview, loading state and rendered rows at every text size.
-  .catalog-list,
-  .startup[data-view='list'] .event-grid {
+  .catalog-list {
     --list-width: 5.75rem;
     --list-ratio: 4/5;
     --list-padding: 1rem;
