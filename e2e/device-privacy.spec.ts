@@ -93,3 +93,31 @@ test('a temporarily unavailable key keeps the sealed snapshot and hides seed pas
   await page.reload();
   await expect(page.getByText(example)).toBeVisible();
 });
+
+for (const invalid of ['{"v":2,', '{"v":3,"data":"future"}']) {
+  test(
+    'an unreadable ' +
+      (invalid.endsWith(',') ? 'partial' : 'newer') +
+      ' snapshot never restores demo QR codes',
+    async ({ page }) => {
+      await page.goto('/');
+      await page.evaluate(({ key, invalid }) => localStorage.setItem(key, invalid), {
+        key: snapshotKey,
+        invalid,
+      });
+      await page.goto('/my-tickets/ticket-1001');
+      await expect(
+        page.locator('app-empty-state').or(page.getByAltText('Código QR de tu entrada')),
+      ).toBeVisible();
+      await expect(page.getByAltText('Código QR de tu entrada')).toHaveCount(0);
+      await expect(page.getByText(/No se pudieron abrir los datos guardados/)).toBeVisible();
+      expect(await raw(page)).toBe(invalid);
+      await page.getByRole('button', { name: 'Demo', exact: true }).click();
+      await page.getByRole('button', { name: 'Reiniciar demo' }).click();
+      await page.getByRole('button', { name: 'Confirmar reinicio' }).click();
+      await expect.poll(() => raw(page)).toBeNull();
+      await page.goto('/my-tickets/ticket-1001');
+      await expect(page.getByAltText('Código QR de tu entrada')).toBeVisible();
+    },
+  );
+}

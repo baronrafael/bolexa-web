@@ -43,10 +43,10 @@ describe('Event discovery', () => {
       ],
     });
   });
-  it('keeps the five latest confirmed queries and interests isolated by buyer', () => {
+  it('keeps the five latest confirmed queries and interests isolated by buyer', async () => {
     const prefs = TestBed.inject(DiscoveryPreferences);
     const auth = TestBed.inject(MockAuth);
-    prefs.toggle('concert');
+    await prefs.toggle('concert');
     for (const query of [
       'A',
       'Caracas',
@@ -57,14 +57,14 @@ describe('Event discovery', () => {
       'festival',
       '  lecheria  ',
     ])
-      prefs.remember(query);
+      await prefs.remember(query);
     expect(prefs.recent()).toEqual(['lecheria', 'festival', '10K', 'Música', 'Teatro']);
     auth.switchUser('user-lucia');
     expect(prefs.recent()).toEqual([]);
     expect(prefs.interests().size).toBe(0);
     auth.switchUser('user-andrea');
     expect(prefs.interests().has('concert')).toBe(true);
-    prefs.clear();
+    await prefs.clear();
     expect(prefs.recent()).toEqual([]);
   });
   it('shows the chosen category in Para ti and allows deselection', async () => {
@@ -74,10 +74,12 @@ describe('Event discovery', () => {
     const page = harness.routeNativeElement!;
     const option = page.querySelector<HTMLButtonElement>('[aria-label="Mis intereses"] button')!;
     option.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(option.getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelector('app-event-collections ol')?.textContent).toContain('Tu interés');
     option.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(option.getAttribute('aria-pressed')).toBe('false');
   });
@@ -86,7 +88,7 @@ describe('Event discovery', () => {
     const auth = TestBed.inject(MockAuth);
     const harness = await RouterTestingHarness.create('/');
     await harness.fixture.whenStable();
-    prefs.preferCity('Lecheria');
+    await prefs.preferCity('Lecheria');
     harness.detectChanges();
     const page = harness.routeNativeElement!;
     expect(page.querySelector('h1')?.textContent).toContain('Lecheria 10K');
@@ -95,7 +97,7 @@ describe('Event discovery', () => {
     expect(prefs.city()).toBe('');
     auth.switchUser('user-andrea');
     expect(prefs.city()).toBe('Lecheria');
-    prefs.preferCity('');
+    await prefs.preferCity('');
     harness.detectChanges();
     expect(page.querySelector('h1')?.textContent).toContain(details[0].event.title);
   });
@@ -140,7 +142,7 @@ describe('Event discovery', () => {
     const prefs = TestBed.inject(DiscoveryPreferences);
     expect(prefs.recent()).toEqual([]);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(prefs.recent()).toEqual(['Caracas']);
+    await vi.waitFor(() => expect(prefs.recent()).toEqual(['Caracas']));
     await harness.navigateByUrl('/');
     await harness.fixture.whenStable();
     harness.detectChanges();
@@ -196,7 +198,7 @@ describe('Event discovery', () => {
     localStorage.clear();
     const favorites = TestBed.inject(FavoritesRepository);
     const id = details[0].event.id;
-    favorites.toggle(id);
+    await favorites.toggle(id);
     try {
       const harness = await RouterTestingHarness.create('/');
       await harness.fixture.whenStable();
@@ -205,7 +207,7 @@ describe('Event discovery', () => {
       expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain('Para ti');
       expect(section.querySelector('.caption')?.textContent).toContain(details[0].event.title);
       expect(section.querySelector('a[href="/events/' + details[0].event.slug + '"]')).toBeNull();
-      favorites.toggle(id);
+      await favorites.toggle(id);
       harness.detectChanges();
       expect(section.querySelector('[aria-pressed=true]')?.textContent).toContain(
         'Música y fiesta',

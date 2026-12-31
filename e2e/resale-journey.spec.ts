@@ -48,7 +48,7 @@ test('separates eligible passes from offers and preserves event and position whi
 test('keeps both receipts after reload without exposing buyer details or a previous QR', async ({
   page,
 }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 320, height: 680 });
   const main = page.getByRole('main');
   const button = (name: string) => main.getByRole('button', { name });
   const link = (name: RegExp) => main.getByRole('link', { name });
@@ -104,7 +104,7 @@ test('keeps both receipts after reload without exposing buyer details or a previ
 test('keeps resale readable at double text size and never offers the seller their own ticket', async ({
   page,
 }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 320, height: 680 });
   const main = page.getByRole('main');
   await page.goto('/resale?vista=vender');
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));

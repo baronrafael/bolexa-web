@@ -13,11 +13,11 @@ describe('Buyer navigation and favorites', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
   afterEach(() => vi.restoreAllMocks());
-  it('persists the selection per buyer and clears it when the demo resets', () => {
+  it('persists the selection per buyer and clears it when the demo resets', async () => {
     const auth = TestBed.inject(MockAuth),
       db = TestBed.inject(MockDatabase),
       repo = TestBed.inject(FavoritesRepository);
-    repo.toggle(id);
+    await repo.toggle(id);
     expect(
       TestBed.inject(MockDatabase)
         .state()
@@ -25,7 +25,7 @@ describe('Buyer navigation and favorites', () => {
     ).toEqual([id]);
     auth.switchRole('organizer');
     expect(repo.ids().size).toBe(0);
-    repo.toggle(id);
+    await repo.toggle(id);
     auth.switchRole('consumer');
     expect(repo.ids().has(id)).toBe(true);
     db.reset();
@@ -46,6 +46,7 @@ describe('Buyer navigation and favorites', () => {
     await wait(heart);
     expect(page.querySelectorAll('.dock-nav a')).toHaveLength(5);
     page.querySelector<HTMLButtonElement>(heart)!.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(TestBed.inject(Router).url).toBe('/events');
     expect(page.querySelector(heart)?.getAttribute('aria-pressed')).toBe('true');
@@ -54,9 +55,11 @@ describe('Buyer navigation and favorites', () => {
     const url = page.querySelector('main article a')!.getAttribute('href')!;
     expect(url).toContain('from=favorites');
     page.querySelector<HTMLButtonElement>(heart)!.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(page.querySelector('main article')).toBeNull();
     page.querySelector<HTMLButtonElement>('.undo')!.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(page.querySelectorAll('main article')).toHaveLength(1);
     await harness.navigateByUrl(url);
@@ -87,7 +90,7 @@ describe('Buyer navigation and favorites', () => {
   }, 10000);
   it('keeps an unavailable offer saved and drops undo when the account changes', async () => {
     const db = TestBed.inject(MockDatabase);
-    TestBed.inject(FavoritesRepository).toggle(id);
+    await TestBed.inject(FavoritesRepository).toggle(id);
     db.update((state) => {
       for (const type of state.ticketTypes.filter((type) => type.eventId === id))
         type.status = 'paused';
@@ -100,6 +103,7 @@ describe('Buyer navigation and favorites', () => {
     });
     expect(page.querySelector('main article')?.textContent).not.toContain('Desde');
     page.querySelector<HTMLButtonElement>('main app-favorite-button button')!.click();
+    await harness.fixture.whenStable();
     harness.detectChanges();
     expect(page.querySelector('.undo')).toBeTruthy();
     TestBed.inject(MockAuth).switchUser('user-lucia');

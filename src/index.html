@@ -562,7 +562,7 @@
           }
           view.querySelector('h1').focus();
         }
-        window.addEventListener('bolexa:load-error', (event) => recover(event.detail));
+        document.addEventListener('bolexa:load-error', (event) => recover(event.detail));
         window.addEventListener(
           'error',
           ({ target }) => {

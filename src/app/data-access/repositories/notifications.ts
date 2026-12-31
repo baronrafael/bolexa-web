@@ -117,14 +117,13 @@ export class Notifications {
   });
   readonly unread = this.index.unread;
   markRead(id?: string) {
-    this.db.refreshFromStorage();
     const userId = this.auth.currentUser().id;
     const items = this.items();
     if (!items.some((n) => !n.read && (id === undefined || n.id === id))) return;
-    this.db.update((state) => {
-      (state.readNotices ??= {})[userId] = items
-        .filter((n) => n.read || id === undefined || id === n.id)
-        .map((n) => n.id);
+    const read = items.filter((n) => id === undefined || id === n.id).map((n) => n.id);
+    return this.db.modify((state) => {
+      const notices = (state.readNotices ??= {});
+      notices[userId] = [...new Set([...(notices[userId] ?? []), ...read])];
     });
   }
 }

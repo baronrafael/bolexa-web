@@ -1,15 +1,28 @@
 import { expireSeatReviews, nextReviewDeadline } from '../payment-review';
-import { computed, DestroyRef, effect, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  PendingTasks,
+  signal,
+} from '@angular/core';
 import { MockDatabaseState } from '../models';
 import { paidSalesByType } from '../paid-sales';
 import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-data';
 import { deviceStore, initialDemo, releaseDevice, snapshotKey } from './demo-storage';
 import { clone } from './mock-helpers';
 
+type Change = (state: MockDatabaseState) => void;
+export type UpdateDraft = (change?: Change) => MockDatabaseState;
+
 @Injectable({
   providedIn: 'root',
 })
 export class MockDatabase {
+  private readonly tasks = inject(PendingTasks);
+  private serial = Promise.resolve();
   private pending = Promise.resolve();
   private generation = 0;
   private readonly persisted = signal(initialDemo.available);
@@ -30,8 +43,8 @@ export class MockDatabase {
     // Recheck under the same lock as payment and approval, including after a suspended tab wakes.
     const expire = () => {
       if (nextReviewDeadline(this.state()) > Date.now()) return;
-      void this.transaction(() => {
-        if (nextReviewDeadline(this.state()) <= Date.now()) this.update();
+      void this.transaction((update) => {
+        if (nextReviewDeadline(this.state()) <= Date.now()) update();
       });
     };
     effect((onCleanup) => {
@@ -49,13 +62,16 @@ export class MockDatabase {
     });
   }
 
-  async refreshFromStorage() {
+  async refreshFromStorage(forWrite = false) {
     // Synchronous callers may start another update while the read is waiting.
     // Never let an earlier snapshot replace a newer change.
     const revision = this.pending;
     await revision;
     if (revision !== this.pending || !this.lastSavePersisted() || typeof window === 'undefined')
       return;
+    if (forWrite && typeof indexedDB !== 'undefined') {
+      await (await deviceStore()).waitForLatest(snapshotKey);
+    }
     try {
       const raw = localStorage.getItem(snapshotKey);
       if (!raw) return;
@@ -69,26 +85,63 @@ export class MockDatabase {
   }
 
   // Include the durable write in the lock so two tabs cannot sell the same inventory.
-  async transaction<T>(commit: () => T): Promise<T> {
+  async transaction<T>(commit: (update: UpdateDraft) => T): Promise<T> {
     const run = async () => {
-      await this.refreshFromStorage();
-      const result = commit();
-      await this.pending;
+      await this.refreshFromStorage(true);
+      const generation = this.generation;
+      let draft: MockDatabaseState | undefined;
+      const result = commit((change) => {
+        draft ??= this.draft();
+        change?.(draft);
+        return clone(draft);
+      });
+      // Never display a changed owner, an admission or a deactivated QR
+      // while the previous snapshot is still the one a reload would read.
+      if (draft) {
+        this.persist(draft);
+        await this.pending;
+        if (generation === this.generation) this.stateSignal.set(draft);
+      }
       return result;
     };
-    return typeof navigator !== 'undefined' && navigator.locks
-      ? navigator.locks.request('bolexa-demo-inventory', run)
-      : run();
+    const done = this.tasks.add();
+    try {
+      if (typeof navigator !== 'undefined' && navigator.locks)
+        return await navigator.locks.request('bolexa-demo-inventory', run);
+      // Without Web Locks we can still prevent two actions in this page
+      // from spending the same ticket while the first write is pending.
+      const result = this.serial.then(run);
+      this.serial = result.then(
+        () => undefined,
+        () => undefined,
+      );
+      return await result;
+    } finally {
+      done();
+    }
+  }
+
+  // Even a profile edit or a favorite writes the whole snapshot. Read the latest
+  // copy inside the inventory lock before applying any such change.
+  modify(mutator: Change) {
+    return this.transaction((update) => {
+      update(mutator);
+    });
   }
 
   snapshot(): MockDatabaseState {
     return clone(this.stateSignal());
   }
 
-  update(mutator?: (state: MockDatabaseState) => void): MockDatabaseState {
-    const nextState = this.snapshot();
+  private draft() {
+    const state = this.snapshot();
+    expireSeatReviews(state, Date.now());
+    return state;
+  }
 
-    expireSeatReviews(nextState, Date.now());
+  // Synchronous seeding for isolated fixtures. Application writes use modify or transaction.
+  update(mutator?: Change): MockDatabaseState {
+    const nextState = this.draft();
     mutator?.(nextState);
     this.stateSignal.set(nextState);
     this.persist(nextState);
@@ -182,7 +235,8 @@ export class MockDatabase {
         } finally {
           window.removeEventListener('beforeunload', guard);
         }
-        if (generation === this.generation) localStorage.setItem(snapshotKey, raw);
+        if (generation !== this.generation) return;
+        await (await deviceStore()).publish(snapshotKey, raw);
       })
       .catch(() => this.persisted.set(false));
   }

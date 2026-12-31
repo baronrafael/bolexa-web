@@ -10,26 +10,20 @@ export const initialDemo: { state: MockDatabaseState | null; available: boolean;
   { state: null, available: true, locked: false };
 
 export async function releaseDevice(clear: boolean) {
-  const old = store;
+  const old = store ?? (clear && typeof indexedDB !== 'undefined' ? deviceStore() : undefined);
   store = undefined;
   if (clear && old) await (await old).forget();
 }
 
 // Only returning visitors need to wait for the device store before bootstrap.
 export async function restoreDemo() {
-  let encrypted = false;
+  let existing = false;
   try {
     const raw = localStorage.getItem(snapshotKey);
-    if (!raw) return;
-    let data;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      localStorage.removeItem(snapshotKey);
-      return;
-    }
+    if (raw === null) return;
+    existing = true;
+    const data = JSON.parse(raw);
     if (data?.v === 2) {
-      encrypted = true;
       initialDemo.state = await (await deviceStore()).restore(raw);
       if (!initialDemo.state && localStorage.getItem(snapshotKey) === raw) {
         localStorage.removeItem(snapshotKey);
@@ -37,9 +31,8 @@ export async function restoreDemo() {
       }
       return;
     }
-    // Remove the plaintext copy even when storage is blocked or the migration fails.
-    localStorage.removeItem(snapshotKey);
     if (
+      data?.v === undefined &&
       [
         'users',
         'orders',
@@ -55,13 +48,18 @@ export async function restoreDemo() {
       data.users.some((u: { role?: string }) => u?.role === 'consumer') &&
       data.users.every((u: { email?: string }) => typeof u?.email === 'string')
     ) {
+      // Only remove a recognized legacy copy, even if its migration later fails.
+      localStorage.removeItem(snapshotKey);
+      existing = false;
       initialDemo.state = data;
-      const protectedData = await (await deviceStore()).seal(data);
-      if (!localStorage.getItem(snapshotKey)) localStorage.setItem(snapshotKey, protectedData);
-    }
+      const device = await deviceStore();
+      const protectedData = await device.seal(data);
+      if (!localStorage.getItem(snapshotKey)) await device.publish(snapshotKey, protectedData);
+    } else throw new Error('Unknown demo data');
   } catch {
-    // Preserve an existing encrypted snapshot if key access is temporarily unavailable.
+    // A truncated or newer snapshot may contain revoked tickets. Leave it
+    // untouched until the user can recover it or explicitly resets the demo.
     initialDemo.available = false;
-    initialDemo.locked = encrypted;
+    initialDemo.locked = existing;
   }
 }

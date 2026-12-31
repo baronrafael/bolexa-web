@@ -16,27 +16,28 @@ describe('Buyer notices', () => {
     inbox = TestBed.inject(Notifications);
     auth = TestBed.inject(MockAuth);
   });
-  it('filters the list and persists individual and bulk reads', () => {
+  it('filters the list and persists individual and bulk reads', async () => {
     const fixture = TestBed.createComponent(NotificationCenter);
     const page: HTMLElement = fixture.nativeElement;
-    const click = (label: string) => {
+    const click = async (label: string) => {
       Array.from(page.querySelectorAll('button'))
         .find((b) => b.textContent?.includes(label))!
         .click();
+      await fixture.whenStable();
       fixture.detectChanges();
     };
     fixture.detectChanges();
-    click('Sin leer');
-    click('Marcar como leída');
+    await click('Sin leer');
+    await click('Marcar como leída');
     expect(page.querySelectorAll('article')).toHaveLength(1);
-    click('Marcar todas');
+    await click('Marcar todas');
     expect(page.textContent).toContain('Estás al día');
     expect(TestBed.inject(MockDatabase).state().readNotices?.['user-andrea']).toHaveLength(2);
-    click('Ver todas');
+    await click('Ver todas');
     expect(page.querySelectorAll('article')).toHaveLength(2);
   });
-  it('keeps payment changes private and makes a new status unread', () => {
-    inbox.markRead();
+  it('keeps payment changes private and makes a new status unread', async () => {
+    await inbox.markRead();
     db.update((s) => {
       s.orders[0].status = 'refunded';
     });
@@ -47,14 +48,14 @@ describe('Buyer notices', () => {
     auth.switchUser('user-andrea');
     expect(inbox.unread()).toBe(1);
   });
-  it('replaces pending invitations with a response only for the sender', () => {
+  it('replaces pending invitations with a response only for the sender', async () => {
     const transfers = TestBed.inject(Transfers);
-    inbox.markRead();
-    transfers.invite('ticket-1001', 'user-lucia');
+    await inbox.markRead();
+    await transfers.invite('ticket-1001', 'user-lucia');
     auth.switchUser('user-lucia');
     expect(inbox.items().map((n) => n.action)).toEqual(['Responder']);
-    inbox.markRead();
-    transfers.respond('ticket-1001', transfers.incoming()[0].invite, 'accept');
+    await inbox.markRead();
+    await transfers.respond('ticket-1001', transfers.incoming()[0].invite, 'accept');
     expect(inbox.items()).toEqual([]);
     auth.switchUser('user-andrea');
     expect(
@@ -64,8 +65,8 @@ describe('Buyer notices', () => {
         .map((n) => n.title),
     ).toEqual(['Invitación aceptada']);
   });
-  it('sends one change per holder, ignoring unrelated edits', () => {
-    inbox.markRead();
+  it('sends one change per holder, ignoring unrelated edits', async () => {
+    await inbox.markRead();
     db.update((state) => {
       const event = state.events.find((e) => e.id === 'event-caracas-music-fest')!;
       notifyEventChanges(state, event, {

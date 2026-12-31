@@ -4,27 +4,18 @@ import type { MockDatabaseState } from '../models';
 // with access to the same browser profile. This is only for simulated data.
 export function createDeviceStore() {
   let key: Promise<CryptoKey> | undefined;
-  async function openKey() {
-    const candidate = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
-      'encrypt',
-      'decrypt',
-    ]);
-    return new Promise<CryptoKey>((resolve, reject) => {
+  function access<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+    return new Promise<T>((resolve, reject) => {
       const request = indexedDB.open('bolexa-demo-device', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('keys');
       request.onerror = request.onblocked = () => reject(new Error('Device storage unavailable'));
       request.onsuccess = () => {
         const db = request.result;
         try {
-          // Keep the read and optional creation in the same transaction across tabs.
-          const tx = db.transaction('keys', 'readwrite');
-          const keys = tx.objectStore('keys');
-          const stored = keys.get('demo');
-          stored.onsuccess = () => {
-            if (!stored.result) keys.add(candidate, 'demo');
-          };
+          const tx = db.transaction('keys', mode);
+          const operation = action(tx.objectStore('keys'));
           tx.onabort = () => reject(tx.error);
-          tx.oncomplete = () => resolve(stored.result ?? candidate);
+          tx.oncomplete = () => resolve(operation.result);
         } catch (error) {
           reject(error);
         } finally {
@@ -33,6 +24,44 @@ export function createDeviceStore() {
       };
     });
   }
+  async function openKey(): Promise<CryptoKey> {
+    const candidate = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    // Keep the read and optional creation in the same transaction across tabs.
+    const saved = await access('readwrite', (keys) => {
+      const stored = keys.get('demo');
+      stored.onsuccess = () => {
+        if (!stored.result) keys.add(candidate, 'demo');
+      };
+      return stored;
+    });
+    return saved ?? candidate;
+  }
+
+  // Web Locks serialize callbacks, but another browser process may still
+  // have a stale localStorage mirror. Keep just the last envelope identifier
+  // alongside the device key so the next writer can verify its starting point.
+  async function publish(storageKey: string, raw: string) {
+    const revision = JSON.parse(raw).iv;
+    localStorage.setItem(storageKey, raw);
+    await access('readwrite', (store) => store.put(revision, 'revision'));
+  }
+
+  async function waitForLatest(storageKey: string) {
+    const revision = await access<string | undefined>('readonly', (store) =>
+      store.get('revision'),
+    ).catch(() => undefined);
+    if (!revision) return;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const raw = localStorage.getItem(storageKey);
+      if (raw && JSON.parse(raw).iv === revision) return;
+      await new Promise((resolve) => setTimeout(resolve, 20 * (attempt + 1)));
+    }
+    throw new Error('Los datos de otra pestaña aún no se han sincronizado. Recarga la página.');
+  }
+
   function ready() {
     return (key ??= openKey());
   }
@@ -70,5 +99,5 @@ export function createDeviceStore() {
       request.onblocked = request.onerror = () => reject(new Error('Device store not cleared'));
     });
   }
-  return { ready, seal, restore, forget };
+  return { ready, seal, restore, forget, publish, waitForLatest };
 }

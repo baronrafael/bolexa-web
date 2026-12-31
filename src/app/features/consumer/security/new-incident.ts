@@ -35,10 +35,8 @@ export class NewIncident {
   protected readonly exposures = Object.keys(exposureLabels) as Report['exposure'][];
   protected readonly official = appLabels.brand.demoDomain;
   protected readonly address = signal('');
-  protected readonly addressTouched = signal(false);
-  protected readonly invalidAddress = computed(
-    () => !this.domain() && (this.attempted() || (this.addressTouched() && !!this.address())),
-  );
+  // A new paragraph on blur can move Submit between pointerdown and click.
+  protected readonly invalidAddress = computed(() => this.attempted() && !this.domain());
   protected readonly domain = computed(() => reportedDomain(this.address()));
   protected readonly description = signal('');
   protected readonly kind = signal<Kind>('ticket');

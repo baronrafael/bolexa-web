@@ -13,11 +13,17 @@ Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused o
 
 Use fictitious data only. The demo shares one device store across its sample accounts. Changing the selected account changes the view. It does not isolate their data. Server authorization, inventory, payment confirmation, QR revocation and admission still require the [sale contract](docs/venta-segura.md).
 
-On the first visit after an update, the browser migrates the previous cleartext snapshot. Web Crypto encrypts each save with AES-GCM and a fresh random IV. IndexedDB stores a non-exportable key. Local storage keeps the sealed snapshot and the selected demo user ID. A script running in the same origin or another person using the same browser profile can still operate the demo. Choose **Demo → Reiniciar demo → Confirmar reinicio** to erase saved changes. A snapshot also expires on the first visit after 30 days without writes. If the key is unavailable, an existing encrypted copy stays intact and the wallet withholds the initial sample passes. If durable storage is unavailable, keep the tab open for any new changes.
+On the first visit after an update, the browser migrates the previous cleartext snapshot. Web Crypto encrypts each save with AES-GCM and a fresh random IV. IndexedDB stores a non-exportable key and the latest snapshot identifier. Before writing, each tab checks for that version while holding the shared inventory lock. Without Web Locks, only operations within a single page are serialized. Local storage keeps the sealed snapshot and the selected demo user ID. A script running in the same origin or another person using the same browser profile can still operate the demo. Choose **Demo → Reiniciar demo → Confirmar reinicio** to erase saved changes. A snapshot also expires on the first visit after 30 days without writes. If the key is unavailable or the saved format cannot be read, the browser preserves the existing copy and the wallet withholds the initial sample passes. If durable storage is unavailable, keep the tab open for any new changes.
 
 Order and attendee downloads omit contact details, order and ticket identifiers, payment references, admission codes and exact times. Cover URLs must use an approved Unsplash photo path. Bundled images remain local. Publishing to Netlify requires the complete output of `npm run build`. The postbuild step generates the security headers and inline script hashes from the trusted shell for that particular build. Keep HTML rewriting disabled after the build to preserve those hashes.
 
 Run `npm run test:dependencies` with registry access. After building, run `npm run test:security`, `npm run test:ssr` and `npm run test:offline` against the generated local files. The security check uses a simulated camera. The browser tests for device retention and cross-tab resets live in [device-privacy.spec.ts](e2e/device-privacy.spec.ts).
+
+## Production browser tests
+
+Run `npx playwright install chromium firefox webkit` once, then `npm run build` and `npm run test:production`. This serves the compiled site with its generated headers on loopback. It runs Chromium at mobile, tablet and desktop sizes, touch WebKit at mobile size and desktop Firefox. Set `BROWSER_CHANNEL=chrome` to use installed Chrome for Chromium projects. Screen sizes and touch input are emulated. The suite does not require physical phones.
+
+Use `npm run test:production -- tab-recovery` to repeat the delayed cross-tab tests or add `--project=webkit-mobile` for a single browser. Rebuild after changing app code. The tests use isolated demo data and do not target Netlify.
 
 ## Commands
 

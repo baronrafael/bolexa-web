@@ -185,6 +185,10 @@
     color: var(--color-muted);
     opacity: 1;
   }
+  .select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   :is(.input, .textarea, .select, .search-field):hover {
     border-color: var(--color-control-hover);
   }

@@ -26,11 +26,14 @@
       @if (!persisted()) {
         <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
       }
-      <a
-        class="btn btn-primary"
-        [routerLink]="['/checkout', order.eventId, 'confirmation', order.id]"
-        >Ver mi compra</a
-      >
+      <!-- A failed dynamic import may remain cached for this document. A saved
+           receipt can reopen in a fresh document. Temporary orders must stay in this tab. -->
+      @let receipt = ['/checkout', order.eventId, 'confirmation', order.id];
+      @if (persisted()) {
+        <a class="btn btn-primary" [href]="receipt.join('/')">Ver mi compra</a>
+      } @else {
+        <a class="btn btn-primary" [routerLink]="receipt">Ver mi compra</a>
+      }
       <a
         class="btn btn-ghost text-link"
         routerLink="/my-tickets"

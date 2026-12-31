@@ -92,7 +92,7 @@ export class QueueRepository {
 
   async act(eventId: string, action: QueueAction) {
     const userId = this.auth.currentUser().id;
-    return this.db.transaction(() => {
+    return this.db.transaction((update) => {
       if (!this.auth.hasRole('consumer') || this.auth.currentUser().id !== userId)
         throw new Error('Comprueba tu cuenta de comprador.');
       if (navigator.onLine === false) throw new Error('Espera a recuperar la conexión.');
@@ -112,7 +112,7 @@ export class QueueRepository {
           Math.max(opensAt, now) + simulatedWait,
           ...waiting.map((e) => e.readyAt + step),
         );
-        this.db.update((s) => {
+        update((s) => {
           s.queuePasses = s.queuePasses?.filter((p) => !own(p) || !!p.orderId);
           // Keep used grants for manual review while the next visit waits.
           s.queuePasses?.forEach((p) => {
@@ -122,7 +122,7 @@ export class QueueRepository {
           s.queueEntries.push({ eventId, userId, joinedAt: now, opensAt, readyAt });
         });
       } else if (action === 'claim' && status.phase === 'ready') {
-        this.db.update((s) => {
+        update((s) => {
           s.queueEntries = s.queueEntries?.filter((e) => !own(e));
           (s.queuePasses ??= []).push({
             id: createMockId('pass'),
@@ -132,7 +132,7 @@ export class QueueRepository {
           });
         });
       } else if (action === 'cancelPending' && status.phase === 'interrupted') {
-        this.db.update((s) => {
+        update((s) => {
           const order = s.orders.find((o) => o.id === status.orderId && own(o));
           if (order?.status !== 'pending') return;
           order.status = 'cancelled';
@@ -140,7 +140,7 @@ export class QueueRepository {
           releaseUnpaidTurn(s, order);
         });
       } else if (action === 'leave' && ['lobby', 'line', 'ready'].includes(status.phase)) {
-        this.db.update((s) => {
+        update((s) => {
           s.queueEntries = s.queueEntries?.filter((e) => !own(e));
         });
       }

@@ -73,7 +73,7 @@ test('combined filters apply to the same tier and survive suggestion navigation'
 }, testInfo) => {
   await page.goto('/events');
   const filters = page.getByRole('button', { name: /^Filtros/ });
-  if (testInfo.project.name === 'mobile') await filters.click();
+  if (testInfo.project.name.endsWith('mobile')) await filters.click();
   const limit = page.getByLabel('Precio por entrada');
   await limit.selectOption('20');
   await page.getByLabel('Con butacas numeradas').check();
@@ -93,7 +93,7 @@ test('combined filters apply to the same tier and survive suggestion navigation'
   await page.getByRole('link', { name: 'Volver a eventos' }).click();
   await expect(page).toHaveURL(/budget=40&seated=1/);
   await expect(card).toHaveCount(1);
-  if (testInfo.project.name === 'mobile') {
+  if (testInfo.project.name.endsWith('mobile')) {
     await page.getByRole('button', { name: 'Quitar filtro Butacas numeradas' }).click();
     await expect(page).not.toHaveURL(/seated=1/);
     await expect(card).toContainText('19,44');

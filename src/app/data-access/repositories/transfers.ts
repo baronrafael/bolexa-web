@@ -41,7 +41,7 @@ export class Transfers {
       .orders.some((o) => o.id === ticket.orderId && o.userId === this.auth.currentUser().id);
   }
   invite(ticketId: string, recipientId: string) {
-    this.change(ticketId, (ticket, state, actor) => {
+    return this.change(ticketId, (ticket, state, actor) => {
       if (
         ticket.userId !== actor ||
         ticket.invitation ||
@@ -53,7 +53,7 @@ export class Transfers {
     });
   }
   respond(ticketId: string, invitationId: string, action: 'accept' | 'decline' | 'cancel') {
-    this.change(ticketId, (ticket, state, actor) => {
+    return this.change(ticketId, (ticket, state, actor) => {
       const senderId = ticket.userId;
       const invitation = ticket.invitation;
       if (
@@ -83,9 +83,10 @@ export class Transfers {
     });
   }
   private change(id: string, update: (t: Ticket, s: MockDatabaseState, user: string) => void) {
-    this.db.refreshFromStorage();
-    const actor = this.auth.currentUser();
-    this.db.update((state) => {
+    const userId = this.auth.currentUser().id;
+    return this.db.modify((state) => {
+      const actor = this.auth.currentUser();
+      if (actor.id !== userId) throw new Error('La cuenta cambió. Revisa tus entradas.');
       const ticket = state.tickets.find((t) => t.id === id);
       if (actor.role !== 'consumer' || !ticket || !transferable(state, ticket))
         throw new Error('Solo se pueden transferir entradas pagadas, vigentes y sin usar.');

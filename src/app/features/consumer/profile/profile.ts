@@ -72,15 +72,10 @@ export class Profile {
     message: string,
     undo?: ProfileNotice['undo'],
   ) {
-    const { prefillContact, paymentMethod } = this.profile();
     const id = this.user().id;
     this.tasks.run(async () => {
-      const persisted = await this.auth.saveBuyerProfile(this.user(), {
-        prefillContact,
-        paymentMethod,
-        ...change,
-      });
-      if (!this.destroyRef.destroyed && this.user().id === id)
+      const persisted = await this.auth.saveBuyerProfile(() => ({ ...this.profile(), ...change }));
+      if (persisted !== null && !this.destroyRef.destroyed && this.user().id === id)
         this.notice.set(new ProfileNotice(persisted, message, undo));
     });
   }

@@ -68,7 +68,8 @@ test('keeps the saved price and restores a removed favorite in place', async ({ 
 test('buyer pages align with the profile and reflow at double text size', async ({
   page,
 }, testInfo) => {
-  if (testInfo.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (testInfo.project.name.endsWith('mobile'))
+    await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/events');
   await page
     .getByRole('main')
@@ -86,7 +87,7 @@ test('buyer pages align with the profile and reflow at double text size', async 
     await page.goto(url);
     await expect(page.locator('main h2').first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    if (testInfo.project.name === 'mobile') {
+    if (testInfo.project.name.endsWith('mobile')) {
       const offsets = await page.evaluate(() =>
         ['.brand-link', 'main h1', 'main nav,main article'].map(
           (s) => document.querySelector(s)?.getBoundingClientRect().left,

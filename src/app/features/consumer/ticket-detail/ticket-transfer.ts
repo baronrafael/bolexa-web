@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  viewChild,
   computed,
   inject,
   input,
@@ -24,7 +26,9 @@ export class TicketTransfer {
   readonly position = input<TicketPosition | null>(null);
   readonly changed = output<'invite' | 'cancel'>();
   protected readonly transfers = inject(Transfers);
+  protected readonly triggerButton = viewChild('trigger', { read: ElementRef<HTMLButtonElement> });
   protected readonly chosen = signal('');
+  protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly pending = computed(() =>
     this.transfers
@@ -37,22 +41,29 @@ export class TicketTransfer {
     this.error.set('');
     dialog.showModal();
   }
-  protected invite(dialog: HTMLDialogElement) {
-    if (!this.chosen()) return;
+  protected async invite(dialog: HTMLDialogElement) {
+    if (!this.chosen() || this.busy()) return;
+    this.busy.set(true);
     try {
-      this.transfers.invite(this.item().ticket.id, this.chosen());
+      await this.transfers.invite(this.item().ticket.id, this.chosen());
       dialog.close();
       this.changed.emit('invite');
     } catch (error) {
       this.failed(error);
+    } finally {
+      this.busy.set(false);
     }
   }
-  protected cancel(inviteId: string) {
+  protected async cancel(inviteId: string) {
+    if (this.busy()) return;
+    this.busy.set(true);
     try {
-      this.transfers.respond(this.item().ticket.id, inviteId, 'cancel');
+      await this.transfers.respond(this.item().ticket.id, inviteId, 'cancel');
       this.changed.emit('cancel');
     } catch (error) {
       this.failed(error);
+    } finally {
+      this.busy.set(false);
     }
   }
   private failed(error: unknown) {

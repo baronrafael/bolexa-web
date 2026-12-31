@@ -16,12 +16,13 @@ export class FavoritesRepository {
   toggle(id: string) {
     const user = this.auth.currentUser();
     if (user.role !== 'consumer') return;
-    this.db.update((state) => {
+    const adding = !this.ids().has(id);
+    return this.db.modify((state) => {
       const buyer = state.users.find((u) => u.id === user.id && u.role === 'consumer');
       if (!buyer) return;
       const ids = new Set(buyer.favoriteEventIds);
-      if (ids.has(id)) ids.delete(id);
-      else ids.add(id);
+      if (adding) ids.add(id);
+      else ids.delete(id);
       buyer.favoriteEventIds = [...ids];
     });
   }

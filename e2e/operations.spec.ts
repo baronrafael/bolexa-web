@@ -119,6 +119,10 @@ test.describe('admission desk', () => {
   });
 
   test('camera reads a QR, stops capture and waits for the operator', async ({ page }) => {
+    test.skip(
+      !(await page.evaluate(() => typeof HTMLCanvasElement.prototype.captureStream === 'function')),
+      'This runtime cannot supply a camera stream from a canvas.',
+    );
     const qr = qrcode(0, 'M');
     qr.addData(code);
     qr.make();
@@ -137,13 +141,13 @@ test.describe('admission desk', () => {
               canvas.height = portrait ? 640 : 360;
               // Publish each scene explicitly. A timed stream can drop the second
               // drawing when the QR is presented immediately after the first frame.
-              const stream = canvas.captureStream(0);
+              const stream = canvas.captureStream(12);
               const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
               Object.defineProperty(document, 'testCameraState', { get: () => track.readyState });
               const ctx = canvas.getContext('2d')!;
               ctx.fillStyle = '#666';
               ctx.fillRect(0, 0, canvas.width, canvas.height);
-              track.requestFrame();
+              track.requestFrame?.();
               document.addEventListener(
                 'show-test-qr',
                 () => {
@@ -152,7 +156,7 @@ test.describe('admission desk', () => {
                     (canvas.width - image.width) / 2,
                     (canvas.height - image.height) / 2,
                   );
-                  track.requestFrame();
+                  track.requestFrame?.();
                 },
                 { once: true },
               );

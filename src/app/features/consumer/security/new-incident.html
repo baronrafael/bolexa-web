@@ -22,7 +22,6 @@
           placeholder="ejemplo.com"
           [value]="address()"
           (input)="address.set(url.value)"
-          (blur)="addressTouched.set(true)"
           [attr.aria-invalid]="invalidAddress() ? 'true' : null"
           [attr.aria-describedby]="invalidAddress() ? 'domain-error domain-note' : 'domain-note'"
         />

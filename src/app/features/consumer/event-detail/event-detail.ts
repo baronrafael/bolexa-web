@@ -14,6 +14,7 @@ import {
   effect,
   inject,
   input,
+  PendingTasks,
   untracked,
   signal,
 } from '@angular/core';
@@ -92,12 +93,13 @@ export class EventDetail {
     ...this.filters(),
     ...this.selection.params(),
   }));
+  private readonly tasks = inject(PendingTasks);
   constructor() {
     effect(() => {
       const slug = this.routeParams()?.get('eventSlug');
 
       if (slug) {
-        void untracked(() => this.loadEvent(slug));
+        untracked(() => this.tasks.run(() => this.loadEvent(slug)));
       }
     });
   }
@@ -108,8 +110,8 @@ export class EventDetail {
     grid?.focus({ preventScroll: true });
     grid?.scrollIntoView?.({ block: 'start' });
   }
-  protected updateSelection(change: TicketChange) {
-    if (this.canPurchase() && this.selection.update(change)) this.syncSelection();
+  protected async updateSelection(change: TicketChange) {
+    if (this.canPurchase() && (await this.selection.update(change))) this.syncSelection();
   }
   protected goToTickets(heading: HTMLElement) {
     this.showingBreakdown.set(false);
@@ -117,7 +119,7 @@ export class EventDetail {
     heading.scrollIntoView?.({ block: 'start' });
   }
   protected clearSelection(focusTarget: HTMLElement) {
-    this.hold.reserve({});
+    void this.hold.reserve({});
     this.selection.reset();
     this.syncSelection();
     this.goToTickets(focusTarget);
@@ -175,7 +177,7 @@ export class EventDetail {
       }
       this.eventDetail.set(eventDetail);
       if (eventDetail && this.canPurchase())
-        this.selection.restore(this.route.snapshot.queryParamMap);
+        await this.selection.restore(this.route.snapshot.queryParamMap);
       this.pageState.setNotFound(requestId, !eventDetail);
     } catch {
       if (this.pageState.isCurrent(requestId)) {

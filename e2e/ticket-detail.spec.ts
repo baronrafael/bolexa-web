@@ -85,7 +85,7 @@ test('only shows an empty wallet after the last invitation is declined', async (
 test('keeps the QR clear of navigation and fits both dialogs with enlarged text', async ({
   page,
 }, testInfo) => {
-  const mobile = testInfo.project.name === 'mobile';
+  const mobile = testInfo.project.name.endsWith('mobile');
   if (mobile) await page.setViewportSize({ width: 320, height: 680 });
   await page.evaluate(() => document.fonts.ready);
   const qr = page.getByAltText('Código QR de tu entrada');

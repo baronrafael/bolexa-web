@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Attendee, ScanResult, ScannerEventSummary } from '../models';
 import { attendeeTicket, ticketState } from '../ticket-state';
-import { MockDatabase } from '../mock/mock-database';
+import { MockDatabase, type UpdateDraft } from '../mock/mock-database';
 import { clone, mockDelay, mockReadDelay, nowIso, createMockId } from '../mock/mock-helpers';
 
 @Injectable({
@@ -36,7 +36,7 @@ export class ScannerRepository {
   async validateTicket(eventId: string, qrCode: string): Promise<ScanResult> {
     await mockDelay(120);
 
-    this.database.refreshFromStorage();
+    await this.database.refreshFromStorage();
     return this.validateTicketSync(eventId, qrCode);
   }
 
@@ -71,9 +71,16 @@ export class ScannerRepository {
   async checkIn(eventId: string, qrCode: string, scannerUserId: string): Promise<ScanResult> {
     await mockDelay(120);
 
-    return this.database.transaction(() => this.commitCheckIn(eventId, qrCode, scannerUserId));
+    return this.database.transaction((update) =>
+      this.commitCheckIn(update, eventId, qrCode, scannerUserId),
+    );
   }
-  private commitCheckIn(eventId: string, qrCode: string, scannerUserId: string): ScanResult {
+  private commitCheckIn(
+    update: UpdateDraft,
+    eventId: string,
+    qrCode: string,
+    scannerUserId: string,
+  ): ScanResult {
     if (
       !this.database
         .state()
@@ -89,7 +96,7 @@ export class ScannerRepository {
 
     const now = nowIso();
 
-    this.database.update((state) => {
+    update((state) => {
       const ticket = state.tickets.find((candidate) => candidate.id === validation.ticket?.id);
 
       if (!ticket || ticket.status !== 'valid') {

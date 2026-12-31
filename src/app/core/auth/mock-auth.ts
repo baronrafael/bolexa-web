@@ -44,22 +44,32 @@ export class MockAuth {
     return DEFAULT_ROUTE_BY_ROLE[role];
   }
 
-  saveBuyerProfile(
-    contact: Pick<User, 'name' | 'email' | 'phone'>,
-    preferences: NonNullable<User['purchasePreferences']>,
-  ): Promise<boolean> {
-    const current = this.currentUser();
-    if (current.role !== 'consumer') throw new Error('Solo el comprador puede editar este perfil.');
-    this.database.update((state) => {
-      const buyer = state.users.find((u) => u.id === current.id && u.role === 'consumer');
-      if (!buyer) throw new Error('No encontramos la cuenta del comprador.');
-      buyer.name = contact.name.trim();
-      buyer.email = contact.email.trim();
-      buyer.phone = contact.phone?.trim() || undefined;
-      buyer.purchasePreferences = { ...preferences };
-      buyer.updatedAt = new Date().toISOString();
+  async saveBuyerProfile(
+    readDraft: () =>
+      | (Pick<User, 'name' | 'email' | 'phone'> & NonNullable<User['purchasePreferences']>)
+      | null,
+  ): Promise<boolean | null> {
+    const id = this.currentUser().id;
+    // Resolve the draft against the refreshed profile. A conflicting field
+    // leaves the editor open so the buyer can choose which value to keep.
+    const saved = await this.database.transaction((update) => {
+      if (this.currentUser().id !== id || !this.hasRole('consumer')) return false;
+      const draft = readDraft();
+      if (!draft || this.isEmailTaken(draft.email)) return false;
+      update((state) => {
+        const buyer = state.users.find((u) => u.id === id)!;
+        buyer.name = draft.name.trim();
+        buyer.email = draft.email.trim();
+        buyer.phone = draft.phone?.trim() || undefined;
+        buyer.purchasePreferences = {
+          prefillContact: draft.prefillContact,
+          paymentMethod: draft.paymentMethod,
+        };
+        buyer.updatedAt = new Date().toISOString();
+      });
+      return true;
     });
-    return this.database.whenSaved();
+    return saved ? this.database.lastSavePersisted() : null;
   }
 
   isEmailTaken(email: string): boolean {

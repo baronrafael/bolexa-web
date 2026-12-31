@@ -113,13 +113,12 @@ export class ProfileEditor {
       return;
     }
     const previous = this.original();
-    const { prefillContact, paymentMethod, ...contact } = this.draft();
     this.tasks.run(async () => {
-      const persisted = await this.auth.saveBuyerProfile(contact, {
-        prefillContact,
-        paymentMethod,
-      });
-      if (this.destroyRef.destroyed) return;
+      const persisted = await this.auth.saveBuyerProfile(() =>
+        this.destroyRef.destroyed || this.conflict() ? null : this.draft(),
+      );
+      if (persisted === null || this.destroyRef.destroyed || previous.id !== this.accountId())
+        return;
       this.edits.set({ before: {}, values: {} });
       this.back(
         this.payment

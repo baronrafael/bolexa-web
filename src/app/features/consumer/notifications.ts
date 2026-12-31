@@ -42,8 +42,8 @@ export class NotificationCenter {
     this.onlyUnread.set(false);
     this.focus('.filters [aria-pressed=true]');
   }
-  protected markRead(id?: string, index = 0) {
-    this.inbox.markRead(id);
+  protected async markRead(id?: string, index = 0) {
+    await this.inbox.markRead(id);
     const count = this.visible().length;
     if (!count) {
       this.focus('.show-all');

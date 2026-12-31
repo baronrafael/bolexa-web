@@ -33,12 +33,12 @@ export class EventCollections {
   protected readonly preferences = inject(DiscoveryPreferences);
   protected readonly labels = appLabels.shared.eventCard.categories;
   protected readonly categories = Object.keys(this.labels) as EventCategory[];
-  protected toggle(category: EventCategory) {
-    this.preferences.toggle(category);
+  protected async toggle(category: EventCategory) {
+    await this.preferences.toggle(category);
     this.showPersonal();
   }
-  protected setCity(city: string) {
-    this.preferences.preferCity(city);
+  protected async setCity(city: string) {
+    await this.preferences.preferCity(city);
     this.showPersonal();
   }
   private showPersonal() {

@@ -60,16 +60,16 @@ export class Favorites {
   });
   protected readonly count = computed(() => this.rows().filter((row) => !row.removed).length);
 
-  protected remove(event: Event) {
+  protected async remove(event: Event) {
     if (!this.favorites.ids().has(event.id)) return;
-    this.favorites.toggle(event.id);
+    await this.favorites.toggle(event.id);
     this.removed.set(event);
     this.focus('.undo');
   }
-  protected undo() {
+  protected async undo() {
     const event = this.removed();
     if (!event) return;
-    if (!this.favorites.ids().has(event.id)) this.favorites.toggle(event.id);
+    if (!this.favorites.ids().has(event.id)) await this.favorites.toggle(event.id);
     this.removed.set(null);
     const index = this.rows().findIndex(({ detail }) => detail.event.id === event.id);
     this.focus('app-favorite-button button', index);

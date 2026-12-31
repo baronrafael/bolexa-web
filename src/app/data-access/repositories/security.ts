@@ -187,10 +187,10 @@ export class Security {
 
   private commit(change: (state: MockDatabaseState, userId: string) => string) {
     const userId = this.userId();
-    return this.db.transaction(() => {
+    return this.db.transaction((update) => {
       if (!userId || userId !== this.userId()) throw new Error('Necesitas un perfil de comprador.');
       let id = '';
-      this.db.update((state) => {
+      update((state) => {
         id = change(state, userId);
       });
       return id;

@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 
 test('navigation and purchase controls reflow with 200% text', async ({ page }, testInfo) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
-  if (testInfo.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (testInfo.project.name.endsWith('mobile'))
+    await page.setViewportSize({ width: 320, height: 680 });
   const checkPage = async (path: string) => {
     await page.goto(path);
     await page.addStyleTag({ content: 'html {font-size: 200% !important;}' });

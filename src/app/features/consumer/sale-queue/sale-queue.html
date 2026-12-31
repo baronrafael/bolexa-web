@@ -200,7 +200,12 @@
                 </button>
               </div>
             } @else {
-              <button type="button" class="btn btn-ghost text-link" (click)="leaving.set(true)">
+              <button
+                type="button"
+                class="btn btn-ghost text-link"
+                [disabled]="busy()"
+                (click)="leaving.set(true)"
+              >
                 Salir de la fila
               </button>
             }

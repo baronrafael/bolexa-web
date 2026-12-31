@@ -113,7 +113,11 @@ describe('Buyer profile', () => {
     await openScreen('edit');
     await set('buyer-name', 'Julieta Prueba');
     await set('buyer-email', 'julieta@example.com');
-    auth.saveBuyerProfile(auth.currentUser(), { prefillContact: false, paymentMethod: 'card' });
+    await auth.saveBuyerProfile(() => ({
+      ...auth.currentUser(),
+      prefillContact: false,
+      paymentMethod: 'card',
+    }));
     await settle();
     expect(field('buyer-name').value).toBe('Julieta Prueba');
     expect(field('buyer-email').value).toBe('julieta@example.com');
@@ -130,12 +134,20 @@ describe('Buyer profile', () => {
     await openScreen('edit');
     await set('buyer-name', 'Julieta Prueba');
     const preferences = { prefillContact: false, paymentMethod: 'card' } as const;
-    auth.saveBuyerProfile({ ...auth.currentUser(), name: 'Otra Persona' }, preferences);
+    await auth.saveBuyerProfile(() => ({
+      ...auth.currentUser(),
+      name: 'Otra Persona',
+      ...preferences,
+    }));
     await settle();
     expect(save().disabled).toBe(true);
     page().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     await settle();
-    auth.saveBuyerProfile({ ...auth.currentUser(), email: 'cambio@example.com' }, preferences);
+    await auth.saveBuyerProfile(() => ({
+      ...auth.currentUser(),
+      email: 'cambio@example.com',
+      ...preferences,
+    }));
     await settle();
     expect(field('buyer-email').value).toBe('cambio@example.com');
     await set('buyer-email', 'julieta@example.com');

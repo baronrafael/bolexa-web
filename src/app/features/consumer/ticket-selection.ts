@@ -68,18 +68,21 @@ export function createTicketSelection(
     selected().map(({ type, quantity, seats }) => ({ ticketTypeId: type.id, quantity, seats })),
   );
 
+  let revision = 0;
   function reset() {
+    revision++;
     general.set({});
     seats.set({});
   }
 
-  function update({ id, value }: TicketChange): boolean {
+  async function update({ id, value }: TicketChange) {
     const type = detail()?.ticketTypes.find((type) => type.id === id);
     if (!type || type.status !== 'active') return false;
     if (Array.isArray(value)) {
       if (!canSelectSeats(type, value)) return false;
       const next = { ...seats(), [id]: value };
-      if (!hold.reserve(next)) return false;
+      const request = ++revision;
+      if (!(await hold.reserve(next)) || revision !== request) return false;
       seats.set(next);
     } else {
       if (
@@ -94,7 +97,8 @@ export function createTicketSelection(
     return true;
   }
 
-  function restore(query: ParamMap) {
+  async function restore(query: ParamMap) {
+    const request = ++revision;
     const event = detail();
     if (!event) return;
     const tickets: Record<string, number> = {};
@@ -112,7 +116,8 @@ export function createTicketSelection(
       }
     }
     general.set(tickets);
-    seats.set(hold.open(event.event.id, numbered));
+    const restored = await hold.open(event.event.id, numbered);
+    if (revision === request) seats.set(restored);
   }
 
   return {

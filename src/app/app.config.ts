@@ -1,5 +1,7 @@
 import {
   ApplicationConfig,
+  DOCUMENT,
+  inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -20,7 +22,9 @@ export const appConfig: ApplicationConfig = {
       routes,
       withEnabledBlockingInitialNavigation(),
       withNavigationErrorHandler(({ url }) => {
-        window.dispatchEvent(new CustomEvent('bolexa:load-error', { detail: url }));
+        // A canceled import from the previous page can reject after a new
+        // document has taken over the tab. Notify only the app that started it.
+        inject(DOCUMENT).dispatchEvent(new CustomEvent('bolexa:load-error', { detail: url }));
       }),
     ),
   ],

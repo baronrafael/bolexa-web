@@ -34,13 +34,13 @@ test('the primary action guides the buyer without submitting an incomplete payme
 test('the full mobile map clears the purchase bar and shares its quantity with the list', async ({
   page,
 }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/events/caracas-music-fest');
   await enterSale(page);
   const zone = page.getByRole('region', { name: 'Elige tu zona' });
   await expect(zone).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  if (info.project.name !== 'desktop') {
+  if (!info.project.name.endsWith('desktop')) {
     const box = await zone.boundingBox();
     const bar = await page.locator('.summary.bottom-bar').boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
@@ -86,7 +86,7 @@ test('shows adjacent seats before committing and preserves them in the editor', 
 test('payment options reflow at double text size and clear the reference when changed', async ({
   page,
 }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
   await enterSale(page);
   await page.addStyleTag({ content: 'html{font-size:200%!important}' });

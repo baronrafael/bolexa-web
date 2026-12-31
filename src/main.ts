@@ -4,6 +4,7 @@ import { App } from './app/app';
 
 import { restoreDemo } from './app/data-access/mock/demo-storage';
 
+const startupDocument = document;
 restoreDemo()
   .then(() => bootstrapApplication(App, appConfig))
   .then(async (app) => {
@@ -12,5 +13,5 @@ restoreDemo()
   })
   .catch((err) => {
     console.error(err);
-    window.dispatchEvent(new Event('bolexa:load-error'));
+    startupDocument.dispatchEvent(new Event('bolexa:load-error'));
   });

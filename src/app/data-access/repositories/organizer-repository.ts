@@ -182,8 +182,8 @@ export class OrganizerRepository {
     await mockDelay();
     const now = nowIso();
     const id = eventId ?? 'event-' + crypto.randomUUID();
-    const result = await this.database.transaction(() =>
-      this.database.update((state) => {
+    const result = await this.database.transaction((update) =>
+      update((state) => {
         const previous = state.events.find((e) => e.id === id && e.organizerId === organizerId);
         if (!state.organizers.some((o) => o.id === organizerId) || (eventId && !previous))
           throw new Error('No se encontró el evento para esta cuenta.');
@@ -301,7 +301,7 @@ export class OrganizerRepository {
       updatedAt: now,
     };
 
-    this.database.update((state) => {
+    await this.database.modify((state) => {
       if (state.ticketTypes.some((t) => t.eventId === eventId && t.currency !== input.currency))
         throw new Error('Usa la misma moneda para todas las entradas del evento.');
       const event = state.events.find((e) => e.id === eventId);
@@ -330,8 +330,8 @@ export class OrganizerRepository {
       return null;
     }
 
-    await this.database.transaction(() =>
-      this.database.update((state) => {
+    await this.database.transaction((update) =>
+      update((state) => {
         const ticketType = state.ticketTypes.find(
           (candidate) => candidate.id === ticketTypeId && candidate.eventId === eventId,
         );
@@ -432,13 +432,13 @@ export class OrganizerRepository {
     if (this.auth.currentOrganizerId() !== organizerId) return null;
     await mockDelay();
     let applied = false;
-    const authorized = await this.database.transaction(() => {
+    const authorized = await this.database.transaction((update) => {
       if (
         this.auth.currentOrganizerId() !== organizerId ||
         !this.eventBelongsToOrganizer(organizerId, eventId)
       )
         return false;
-      this.database.update((state) => {
+      update((state) => {
         const order = state.orders.find((o) => o.id === orderId && o.eventId === eventId);
         if (!order) return;
         if (

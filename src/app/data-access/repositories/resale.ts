@@ -245,9 +245,9 @@ export class ResaleRepository {
     apply: (state: MockDatabaseState, ticket: Ticket, user: User) => string,
   ) {
     const accountId = this.auth.currentUser().id;
-    return this.db.transaction(() => {
+    return this.db.transaction((update) => {
       let result = '';
-      this.db.update((state) => {
+      update((state) => {
         const actor = this.auth.currentUser();
         const ticket = state.tickets.find(match);
         if (!ticket || actor.role !== 'consumer' || accountId !== actor.id)

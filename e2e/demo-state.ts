@@ -34,10 +34,10 @@ export async function savedState(page: Page) {
 export async function saveState(page: Page, state: MockDatabaseState) {
   const store = await fixtureStore(page);
   try {
-    await store.evaluate(
-      async (s, { key, state }) => localStorage.setItem(key, await s.seal(state)),
-      { key: snapshotKey, state },
-    );
+    await store.evaluate(async (s, { key, state }) => s.publish(key, await s.seal(state)), {
+      key: snapshotKey,
+      state,
+    });
   } finally {
     await store.dispose();
   }

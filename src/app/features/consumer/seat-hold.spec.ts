@@ -14,22 +14,22 @@ describe('Seat suggestions and temporary holds', () => {
     vi.useRealTimers();
     localStorage.clear();
   });
-  it('only ticks while this event has an active seat hold', () => {
+  it('only ticks while this event has an active seat hold', async () => {
     vi.useFakeTimers();
     const service = TestBed.inject(SeatHoldService);
     const start = vi.spyOn(globalThis, 'setInterval');
     const stop = vi.spyOn(globalThis, 'clearInterval');
-    service.open('event-caracas-music-fest', {});
+    await service.open('event-caracas-music-fest', {});
     TestBed.tick();
     expect(start).not.toHaveBeenCalled();
-    service.open('event-noches-stand-up', { 'tt-standup-platea': ['B1'] });
+    await service.open('event-noches-stand-up', { 'tt-standup-platea': ['B1'] });
     TestBed.tick();
     expect(start).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(1000);
     TestBed.tick();
     expect(service.time()).toBe('9:59');
     expect(start).toHaveBeenCalledOnce();
-    service.reserve({});
+    await service.reserve({});
     TestBed.tick();
     expect(stop).toHaveBeenCalledWith(start.mock.results[0].value);
   });
@@ -44,18 +44,18 @@ describe('Seat suggestions and temporary holds', () => {
     }
     for (const code of ['A0', '1', 'a5', 'C04', 'AA']) expect(seatPosition(code)).toBeNull();
   });
-  it('persists a fixed deadline, rechecks it on submit and releases the block on expiry', () => {
+  it('persists a fixed deadline, rechecks it on submit and releases the block on expiry', async () => {
     vi.useFakeTimers();
     const service = TestBed.inject(SeatHoldService),
       db = TestBed.inject(MockDatabase);
     const id = 'event-noches-stand-up',
       type = 'tt-standup-platea',
       seats = { [type]: ['B1', 'B2'] };
-    service.open(id, seats);
+    await service.open(id, seats);
     expect(service.time()).toBe('10:00');
     vi.advanceTimersByTime(90000);
-    service.reserve({ [type]: ['B1'] });
-    service.open(id, seats);
+    await service.reserve({ [type]: ['B1'] });
+    await service.open(id, seats);
     expect(service.time()).toBe('8:30');
     const items = [{ ticketTypeId: type, quantity: 2, seats: ['B1', 'B2'] }];
     const submit = () => validateSelection(db.snapshot(), id, items, 'user-andrea', service.id());
@@ -66,26 +66,26 @@ describe('Seat suggestions and temporary holds', () => {
     vi.advanceTimersByTime(510000);
     expect(service.canPay()).toBe(false);
     expect(submit).toThrow('reserva');
-    service.open(id, seats);
+    await service.open(id, seats);
     expect(service.expired()).toBe(true);
-    expect(service.reserve(seats)).toBe(true);
+    expect(await service.reserve(seats)).toBe(true);
     expect(submit).not.toThrow();
     expect(service.time()).toBe('10:00');
-    service.reserve({});
+    await service.reserve({});
     expect(db.state().seatHolds).toEqual([]);
   });
-  it('does not lock seats for a gated event without a turn', () => {
+  it('does not lock seats for a gated event without a turn', async () => {
     const db = TestBed.inject(MockDatabase);
     const service = TestBed.inject(SeatHoldService);
     const eventId = 'event-noches-stand-up';
     db.update((s) => {
       s.events.find((e) => e.id === eventId)!.requiresQueue = true;
     });
-    expect(service.open(eventId, { 'tt-standup-platea': ['B1'] })).toEqual({});
+    expect(await service.open(eventId, { 'tt-standup-platea': ['B1'] })).toEqual({});
     expect(service.notice()).toContain('turno');
     expect(db.state().seatHolds ?? []).toEqual([]);
   });
-  it('blocks another session until its reservation expires', () => {
+  it('blocks another session until its reservation expires', async () => {
     const service = TestBed.inject(SeatHoldService),
       db = TestBed.inject(MockDatabase);
     const id = 'event-noches-stand-up',
@@ -95,7 +95,7 @@ describe('Seat suggestions and temporary holds', () => {
         { eventId: id, userId: 'other', id: 'another', seats, expires: Date.now() + 10000 },
       ];
     });
-    expect(service.open(id, seats)).toEqual({});
+    expect(await service.open(id, seats)).toEqual({});
     expect(service.blocked()).toEqual(seats);
     expect(service.notice()).toContain('disponible');
   });

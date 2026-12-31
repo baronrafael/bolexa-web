@@ -224,12 +224,14 @@ test('mobile gutters and touch targets hold up at the smallest widths', async ({
       }),
     );
     expect(boxes.length).toBeGreaterThan(2);
-    for (const [w, h] of boxes) expect(Math.min(w, h)).toBeGreaterThanOrEqual(44);
+    // Firefox can report a 44px layout as 43.99997 CSS pixels.
+    for (const [w, h] of boxes)
+      expect(Number(Math.min(w, h).toFixed(3))).toBeGreaterThanOrEqual(44);
     await page.goto('/events/noches-de-stand-up');
     const seats = page.locator('.seats').first();
     const seat = seats.locator('button:enabled').last();
     const box = await seat.boundingBox();
-    expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+    expect(Number(Math.min(box!.width, box!.height).toFixed(3))).toBeGreaterThanOrEqual(44);
     await seat.click();
     await expect(seats.locator('[aria-pressed="true"]')).toHaveCount(1);
     await expect(seat).toHaveAttribute('aria-pressed', 'true');

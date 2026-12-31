@@ -14,7 +14,7 @@ test('keeps the profile shortcuts aligned and usable at large text sizes', async
   const main = page.getByRole('main');
   await expect(main.locator('form')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
-  if (testInfo.project.name === 'mobile') {
+  if (testInfo.project.name.endsWith('mobile')) {
     for (const [width, gutter] of [
       [320, 16],
       [360, 16],
@@ -90,7 +90,8 @@ test('protects the draft, validates contact details and saves for the next purch
 test('undoes preferences and applies the final selection in checkout', async ({
   page,
 }, testInfo) => {
-  if (testInfo.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (testInfo.project.name.endsWith('mobile'))
+    await page.setViewportSize({ width: 320, height: 680 });
   const main = page.getByRole('main');
   const prefill = main.getByRole('switch', { name: 'Autocompletar mis datos' });
   const undo = main.getByRole('button', { name: 'Deshacer' });

@@ -110,8 +110,12 @@ export class TicketDetail {
   }
 
   protected onTransfer(id: string, action: 'invite' | 'cancel') {
-    this.focusTransferId = id;
+    if (this.routeParams()?.get('ticketId') !== id) return;
     this.cancelled.set(action === 'cancel');
+    // Storage may finish before or after the wallet has refreshed its items.
+    const alreadyUpdated = !!this.current()?.ticket.invitation === (action === 'invite');
+    if (this.loading() || !alreadyUpdated) this.focusTransferId = id;
+    else this.focus('[data-transfer-focus]');
   }
 
   protected retryLoad(): void {

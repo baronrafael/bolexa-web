@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
+if (import.meta.main) staticServer().listen(4355, '127.0.0.1');
+
 // Serve the prerendered routes and the neutral application shell as in the static deployment.
 export function staticServer(root = 'dist/bolexa-web/browser') {
   const mime = {

@@ -105,7 +105,7 @@ test('compares a pasted domain locally and ties each validation message to its f
 });
 
 test('keeps account margins and usable controls at 200% text', async ({ page }, info) => {
-  if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
+  if (info.project.name.endsWith('mobile')) await page.setViewportSize({ width: 320, height: 680 });
   for (const route of [
     paid,
     '/notifications',
@@ -118,7 +118,7 @@ test('keeps account margins and usable controls at 200% text', async ({ page }, 
     const title = page.locator('main h1');
     await expect(title).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    if (info.project.name === 'mobile') {
+    if (info.project.name.endsWith('mobile')) {
       const mark = await page.locator('.shell-header .brand-link').boundingBox();
       expect((await title.boundingBox())!.x).toBeCloseTo(mark!.x, 0);
     }

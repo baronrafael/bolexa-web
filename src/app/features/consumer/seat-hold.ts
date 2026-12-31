@@ -1,5 +1,5 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { MockDatabase } from '../../data-access/mock/mock-database';
+import { MockDatabase, type UpdateDraft } from '../../data-access/mock/mock-database';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { queuePassFor } from '../../data-access/event-availability';
 import type { Seats } from '../../data-access/seating';
@@ -59,18 +59,23 @@ export class SeatHoldService {
       onCleanup(() => clearInterval(timer));
     });
   }
-  open(eventId: string, seats: Seats) {
+  async open(eventId: string, seats: Seats) {
     this.eventId.set(eventId);
     this.expected.set(false);
     this.notice.set('');
     if (!Object.values(seats).some((list) => list?.length)) {
-      this.reserve({});
+      if (this.mine()) await this.reserve({});
       return {};
     }
-    return this.reserve(seats, true) ? seats : {};
+    return (await this.reserve(seats, true)) ? seats : {};
   }
   reserve(seats: Seats, restoring = false) {
-    this.db.refreshFromStorage();
+    const id = this.id();
+    return this.db.transaction(
+      (update) => id === this.id() && this.commit(update, seats, restoring),
+    );
+  }
+  private commit(update: UpdateDraft, seats: Seats, restoring: boolean) {
     const now = Date.now();
     this.now.set(now);
     this.notice.set('');
@@ -101,7 +106,7 @@ export class SeatHoldService {
     };
     this.expected.set(active.length > 0);
     if (!previous && !active.length) return true;
-    this.db.update((state) => {
+    update((state) => {
       state.seatHolds = (state.seatHolds ?? []).filter((h) => h.id !== hold.id && h.expires > now);
       if (active.length) state.seatHolds.push(hold);
     });

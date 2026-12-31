@@ -14,6 +14,7 @@ import {
   effect,
   inject,
   input,
+  PendingTasks,
   untracked,
   signal,
 } from '@angular/core';
@@ -137,20 +138,21 @@ export class CheckoutPage {
     }
   }
 
+  private readonly tasks = inject(PendingTasks);
   constructor() {
     effect(() => {
       const eventId = this.routeParams()?.get('eventId');
       const queryParams = this.routeQueryParams();
 
       if (eventId && queryParams) {
-        void untracked(() => this.loadCheckout(eventId, queryParams));
+        untracked(() => this.tasks.run(() => this.loadCheckout(eventId, queryParams)));
       }
     });
   }
 
-  protected updateSelection(change: TicketChange): void {
+  protected async updateSelection(change: TicketChange) {
     const id = this.eventDetail()?.event.id;
-    if (!id || !this.selection.update(change)) return;
+    if (!id || !(await this.selection.update(change))) return;
     // An explicitly emptied cart must survive reloads. A direct link has its own default.
     const queryParams = this.selection.count()
       ? this.returnParams()
@@ -304,7 +306,8 @@ export class CheckoutPage {
         return;
       }
 
-      this.selection.restore(queryParams);
+      await this.selection.restore(queryParams);
+      if (!this.pageState.isCurrent(requestId)) return;
       if (queryParams.get('selection') === 'empty' && !this.selection.count()) {
         this.editing.set(true);
         return;
@@ -333,7 +336,7 @@ export class CheckoutPage {
       }
       const first = eventDetail.ticketTypes.find((type) => availableQuantity(type) > 0);
       if (first && !first.seatsPerRow) {
-        this.selection.update({ id: first.id, value: 1 });
+        await this.selection.update({ id: first.id, value: 1 });
       } else {
         this.editing.set(true);
       }

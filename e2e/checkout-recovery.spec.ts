@@ -84,7 +84,10 @@ test('back, reload and a fresh checkout with the same reference cannot issue twi
   const first = page.url();
   await page.goBack();
   await expect(page.getByRole('link', { name: 'Ver mi compra', exact: true })).toBeVisible();
-  await page.reload();
+  // On Firefox the automation reload can create a fresh history entry after
+  // Back. Exercise a browser reload here, then a new direct visit below.
+  await Promise.all([page.waitForEvent('load'), page.evaluate(() => location.reload())]);
+  await expect(page.getByRole('heading', { name: 'Compra confirmada' })).toBeVisible();
   await expect(approve(page)).toHaveCount(0);
   await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
   await expect(page).toHaveURL(first);
@@ -126,12 +129,39 @@ test('a second queue turn allows a new purchase but never reuses the first refer
 test('two tabs cannot claim one payment reference', async ({ page, context }) => {
   const tabs = [page, await context.newPage()];
   await Promise.all(tabs.map((p) => enter(p)));
-  await Promise.all(tabs.map((p) => approve(p).click()));
+  // Queue both actions before releasing the lock. Sequential clicks alone
+  // can mask a stale cross-process storage read on the second tab.
+  const release = await page.evaluateHandle(
+    () =>
+      new Promise<() => void>((resolve) => {
+        void navigator.locks.request(
+          'bolexa-demo-inventory',
+          () => new Promise<void>((unlock) => resolve(unlock)),
+        );
+      }),
+  );
+  try {
+    await Promise.all(tabs.map((p) => approve(p).click()));
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () =>
+            (await navigator.locks.query()).pending?.filter(
+              (lock) => lock.name === 'bolexa-demo-inventory',
+            ).length,
+        ),
+      )
+      .toBe(2);
+  } finally {
+    await release.evaluate((unlock) => unlock());
+    await release.dispose();
+  }
   await Promise.all(
     tabs.map((p) =>
       expect(receipt(p).or(p.getByText(/referencia ya está registrada/))).toBeVisible(),
     ),
   );
+  expect((await Promise.all(tabs.map((p) => receipt(p).count()))).sort()).toEqual([0, 1]);
   const [order] = await orders(page);
   expect(order?.status).toBe('paid');
   expect(await orders(page)).toHaveLength(1);

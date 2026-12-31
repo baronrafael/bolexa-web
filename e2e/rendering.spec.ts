@@ -7,6 +7,30 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+// The Windows WebKit port can lack an AVIF decoder. Check a real bundled
+// cover independently of the component and still require a working local poster.
+async function supportsAvif(page: Page) {
+  const sources = await page
+    .locator('link[rel="preload"][as="image"][fetchpriority="high"]')
+    .getAttribute('imagesrcset');
+  const first = sources?.split(' ')[0];
+  expect(first).toMatch(/^\/covers\/.+\.avif$/);
+  const response = await page.request.get(first!);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/avif');
+  return page.evaluate(
+    async (data) => {
+      const test = new Image();
+      test.src = 'data:image/avif;base64,' + data;
+      return test.decode().then(
+        () => true,
+        () => false,
+      );
+    },
+    (await response.body()).toString('base64'),
+  );
+}
+
 test('a small thumbnail and the main poster load before distant cards', async ({ page }) => {
   // At desktop width the four upcoming cards now share a single row.
   const { width: screenWidth } = page.viewportSize()!;
@@ -17,9 +41,12 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   await expect(hero).toBeVisible();
   await hero.evaluate((img: HTMLImageElement) => img.decode());
   const preload = page.locator('link[rel="preload"][as="image"][fetchpriority="high"]');
-  await expect(preload).toHaveAttribute('imagesrcset', (await hero.getAttribute('srcset'))!);
+  const avif = await supportsAvif(page);
+  if (avif)
+    await expect(preload).toHaveAttribute('imagesrcset', (await hero.getAttribute('srcset'))!);
+  else await expect(hero).toHaveAttribute('src', '/event-cover.svg');
   await expect(preload).toHaveAttribute('imagesizes', (await hero.getAttribute('sizes'))!);
-  expect(await hero.evaluate(width)).toBeGreaterThanOrEqual(384);
+  if (avif) expect(await hero.evaluate(width)).toBeGreaterThanOrEqual(384);
   const last = page.locator('app-event-card').last();
   await expect(last).toBeAttached();
   expect((await last.boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height + 240);
@@ -30,6 +57,10 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   const thumbnail = page.locator('app-checkout-page app-event-summary img');
   await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
   await expect(preload).toHaveCount(0);
+  if (!avif) {
+    await expect(thumbnail).toHaveAttribute('src', '/event-cover.svg');
+    return;
+  }
   const size = await thumbnail.evaluate(width);
   expect(size).toBeGreaterThan(0);
   // At 144 CSS pixels a 2x tablet needs the 320px variant. Phones still use 160px.
@@ -79,7 +110,10 @@ test('account, checkout and staff screens start with a stable brand and no home 
       await expect(header).toHaveText(brand);
       await expect(page.locator('.startup .work-start')).toBeVisible();
       await expect(page.locator('.startup .art')).toBeHidden();
-      await page.evaluate(() => document.fonts.ready);
+      // The deliberately paused module prevents full document readiness in some engines.
+      await page.evaluate(async () => {
+        await document.fonts.load('810 20px Outfit');
+      });
       return header.boundingBox();
     });
     await expect(page.locator('main h1')).toBeVisible();
@@ -119,7 +153,9 @@ test('the initial header persists while the application loads and gives way to t
   await expect(poster).toBeVisible();
   await expect(startup).toBeHidden();
   const preload = page.locator('link[rel="preload"][as="image"][fetchpriority="high"]');
-  await expect(preload).toHaveAttribute('imagesrcset', (await poster.getAttribute('srcset'))!);
+  if (await supportsAvif(page))
+    await expect(preload).toHaveAttribute('imagesrcset', (await poster.getAttribute('srcset'))!);
+  else await expect(poster).toHaveAttribute('src', '/event-cover.svg');
   await expect(preload).toHaveAttribute('imagesizes', (await poster.getAttribute('sizes'))!);
 });
 
@@ -143,12 +179,14 @@ test('the mobile billboard uses local fonts and photos from the first view', asy
   expect(fonts).toEqual(expect.arrayContaining(['Anton', 'Outfit']));
   const photos = page.locator('.billboard img:visible');
   await expect(photos).toHaveCount(3);
+  const avif = await supportsAvif(page);
   for (const img of await photos.all()) {
     const source = await img.evaluate(async (el: HTMLImageElement) => {
       await el.decode();
       return new URL(el.currentSrc).pathname;
     });
-    expect(source).toMatch(/^\/covers\/.+\.avif$/);
+    if (avif) expect(source).toMatch(/^\/covers\/.+\.avif$/);
+    else expect(source).toBe('/event-cover.svg');
   }
   expect(external).toEqual([]);
 });
@@ -231,7 +269,8 @@ test('page motion follows navigation, keeps focus and respects reduced motion', 
   await expect(add).toBeEnabled();
   await expect(page.locator('main')).toBeFocused();
   await expect(root).toHaveAttribute('data-pages', '1');
-  await add.click();
+  // A pointer tap does not focus a button on WebKit. Exercise keyboard focus explicitly.
+  await add.press('Enter');
   await page.waitForURL(/tt-cmf-general=1/);
   await expect(add).toBeFocused();
   await expect(root).toHaveAttribute('data-pages', '1');

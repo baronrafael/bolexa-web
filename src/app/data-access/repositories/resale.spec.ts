@@ -34,7 +34,7 @@ describe('Local resale', () => {
     expect(market.event('unknown')).toBeUndefined();
     expect(inventory('other')).toEqual([]);
     expect(inventory(eventId).map((t) => t.id)).toEqual([id, 'ticket-1002']);
-    transfers.invite('ticket-1002', buyer);
+    await transfers.invite('ticket-1002', buyer);
     const listing = await market.publish(id);
     expect(inventory()).toMatchObject([{ id, price: 35, listed: true }]);
     expect(inventory()[0]).not.toHaveProperty('qrCode');
@@ -64,11 +64,11 @@ describe('Local resale', () => {
       /Andrea|Lucía|@example|BLX-|order-1001|user-andrea/,
     );
     expect(market.receipt('unknown', Date.now())).toBeUndefined();
-    transfers.invite(id, owner);
+    await transfers.invite(id, owner);
     const invitation = ticket().invitation!.id;
     auth.switchUser(owner);
     expect(receipt()).toMatchObject({ buyer: false, state: 'transferred' });
-    transfers.respond(id, invitation, 'accept');
+    await transfers.respond(id, invitation, 'accept');
     db.update((state) => {
       state.orderItems[0].unitPrice = 17;
     });
@@ -95,7 +95,7 @@ describe('Local resale', () => {
       status: 'listed',
       qrCode: '',
     });
-    expect(() => transfers.invite(id, buyer)).toThrow();
+    await expect(transfers.invite(id, buyer)).rejects.toThrow();
     await expect(market.publish(id)).rejects.toThrow();
     await expect(market.simulatePurchase(offer, 'approved')).rejects.toThrow();
     await market.withdraw(offer);
@@ -183,9 +183,9 @@ describe('Local resale', () => {
     auth.switchUser('user-carlos-entrada');
     await expect(market.publish(id)).rejects.toThrow();
     auth.switchUser(owner);
-    transfers.invite(id, buyer);
+    await transfers.invite(id, buyer);
     await expect(market.publish(id)).rejects.toThrow();
-    transfers.respond(id, ticket().invitation!.id, 'cancel');
+    await transfers.respond(id, ticket().invitation!.id, 'cancel');
     db.update((s) => {
       s.orders[0].status = 'refunded';
     });

@@ -167,11 +167,11 @@ describe('Local security center', () => {
 
   it('blocks renewal during invitations and after handover, without revealing the new code or contacts', async () => {
     const caseId = await reviewTicket();
-    transfers.invite(id, buyer);
+    await transfers.invite(id, buyer);
     await expect(security.update(caseId, 2, { kind: 'renewed' })).rejects.toThrow();
     expect(history()?.movements).toHaveLength(1);
     auth.switchUser(buyer);
-    transfers.respond(id, ticket().invitation!.id, 'accept');
+    await transfers.respond(id, ticket().invitation!.id, 'accept');
     expect(history()?.movements.at(-1)?.label).toBe('Aceptaste una invitación');
     const { qrCode, holderEmail } = ticket();
     auth.switchUser(owner);
@@ -219,9 +219,9 @@ describe('Local security center', () => {
     const offer = await market.publish(id);
     auth.switchUser(buyer);
     await market.simulatePurchase(offer, 'approved');
-    transfers.invite(id, guest);
+    await transfers.invite(id, guest);
     auth.switchUser(guest);
-    transfers.respond(id, ticket().invitation!.id, 'accept');
+    await transfers.respond(id, ticket().invitation!.id, 'accept');
     const movements = history()!.movements;
     expect(movements.map((movement) => movement.label)).toEqual([
       'Entrada emitida',

@@ -67,11 +67,11 @@ export class CheckoutRepository {
   ): Promise<T> {
     const userId = this.auth.currentUser().id;
     const actions = await loadOrderActions();
-    return this.database.transaction(() => {
+    return this.database.transaction((update) => {
       if (!this.auth.hasRole('consumer') || this.auth.currentUser().id !== userId)
         throw new Error('Comprueba tu cuenta de comprador.');
       let result!: T;
-      this.database.update((state) => {
+      update((state) => {
         result = apply(actions, state, userId);
       });
       return clone(result);
