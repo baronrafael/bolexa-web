@@ -5,10 +5,26 @@ Bolexa usa compradores ficticios, almacenamiento del navegador y pagos simulados
 ## Lo que se exige en la demo
 
 - La cuenta activa debe ser la compradora al empezar una operación y al escribirla. Solo puede pagar o recuperar sus propias órdenes. El recibo conserva una referencia a las entradas transferidas y omite el QR y el contacto de quien las recibió.
-- Si el evento tiene `requiresQueue`, el almacén debe tener un turno vigente para la cuenta y el evento. Se comprueba antes de bloquear butacas y al crear la orden. Ese turno queda ligado a una sola orden. La comprobación se repite al pagar y antes de aprobar una revisión. Las pruebas aportan los turnos de ejemplo. Todos los eventos de la demo siguen abiertos sin fila.
+- Si el evento tiene `requiresQueue`, el almacén debe tener un turno vigente para la cuenta y el evento. Se comprueba antes de bloquear butacas y al crear la orden. Ese turno queda ligado a una sola orden. La comprobación se repite al pagar y antes de aprobar una revisión.
 - En localidades numeradas, la selección debe coincidir exactamente con una reserva vigente de la misma cuenta y evento. Al pagar se comprueban de nuevo el plazo original, la disponibilidad, la moneda, las cantidades y las posiciones. Otra reserva con el mismo identificador de pestaña y un plazo nuevo no reabre la anterior.
 - Al enviar un pago a revisión se separa la reserva de la pestaña y se mantiene su vencimiento. Solo el organizador del evento puede aceptar o rechazar. Si el plazo venció, el intento de aprobación no emite entradas. El organizador puede rechazar el caso y liberar la reserva. Un pago rechazado en la simulación permite reintentar con la reserva vigente.
 - Una orden pagada devuelve el resultado previo ante reintentos. Las escrituras que emiten entradas usan la misma sección crítica de la demo. Web Locks depende del navegador y del almacenamiento compartido.
+
+## Cómo probar la sala de espera
+
+En la portada, abre **Caracas Music Fest** y elige **Unirme a la fila**. También puedes abrir la ficha en `/events/caracas-music-fest` o la compra con dos entradas en `/checkout/event-caracas-music-fest?tt-cmf-general=2` en la aplicación. El enlace conserva la selección. Abrirlo no genera un turno. Los otros eventos mantienen la compra directa y los comprobantes anteriores se pueden consultar en cualquier momento.
+
+| Etapa          | Comportamiento en esta demo                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sala de espera | El primer comprador inicia una cuenta regresiva de 10 segundos. Quienes llegan durante la cuenta comparten la apertura.                                           |
+| Fila           | El primer comprador espera unos 24 segundos. El puesto y el tiempo estimado se calculan con un avance simulado cada 2 segundos. Salir exige confirmación.         |
+| Invitación     | Hay 2 minutos para elegir **Entrar a la venta**. Si vence la invitación se puede volver al final de la fila.                                                      |
+| Compra         | Hay 10 minutos desde la aceptación para elegir y pagar. Un turno no garantiza existencias. Un rechazo permite reintentar dentro del plazo original.               |
+| Interrupción   | Si la orden de prueba sigue pendiente después de 10 segundos, el comprador puede cancelarla y reintentar. Una orden pagada o en revisión conserva su comprobante. |
+
+Abre la ficha en dos pestañas del mismo navegador con la misma cuenta. Ambas comparten el puesto y el plazo. Recargar, cambiar de pestaña o recuperar la conexión vuelve a calcular el tiempo restante. Una desconexión impide las acciones y el reloj sigue avanzando. Si el navegador no puede guardar los datos, la pantalla avisa al comprador. Para probar una pausa o el agotamiento, cambia la disponibilidad de todos los tipos de entrada en el panel del organizador en otra pestaña.
+
+Estos tiempos permiten recorrer la demo rápidamente. La posición, la conexión y el reloj provienen del navegador. Antes de vender entradas reales, el servidor debe decidir el orden de acceso, la caducidad, las reservas y la emisión. Si una operación real queda en duda, hay que conciliar el estado con la pasarela antes de ofrecer un nuevo intento.
 
 ## Contrato para el servicio de venta y el BFF
 

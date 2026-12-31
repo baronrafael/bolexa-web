@@ -1,3 +1,4 @@
+import { enterSale } from './enter-sale.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -141,6 +142,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(7500);
     await page.goto(base + event.path + '?from=private-parameter');
+    await enterSale(page);
     await page.locator('app-ticket-options').waitFor();
     assert.equal(await page.title(), event.title + ' | Bolexa');
     assert.equal(

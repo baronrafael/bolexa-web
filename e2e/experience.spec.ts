@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test('blocked covers keep a poster, ticket selection and keyboard access', async ({
@@ -14,7 +15,8 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
-  await hero.getByRole('link', { name: /Ver entradas/ }).click();
+  await hero.getByRole('link', { name: /Ver fila virtual/ }).click();
+  await enterSale(page);
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   if (hasTouch) {
     await page.getByRole('button', { name: 'Elegir entradas' }).tap();
@@ -41,6 +43,7 @@ test('ticket selection remains available when recommendations load on scroll', a
 }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
   await page.goto('/events/caracas-music-fest');
+  await enterSale(page);
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   await expect(add).toBeEnabled();
   if (isMobile) await expect(page.locator('app-related-events')).toHaveCount(0);

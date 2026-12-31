@@ -1,13 +1,13 @@
 <main class="page max-w-5xl pb-10 pt-1 lg:pt-6">
   @if (loading()) {
-    <app-loading-state [title]="labels.confirmation.loadingTitle" [rows]="4" />
+    <app-loading-state [title]="confirmation.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {
     <app-error-state
       class="block mt-4"
       [page]="true"
       actionLink="/my-tickets"
       actionLabel="Mis entradas"
-      [title]="labels.confirmation.errorTitle"
+      [title]="confirmation.errorTitle"
       [description]="message"
       (retry)="retryLoad()"
     />
@@ -20,9 +20,9 @@
           [status]="currentOrder.status"
           [label]="
             isPaid()
-              ? labels.confirmation.paidEyebrow
+              ? confirmation.paidEyebrow
               : currentOrder.status === 'manual_review'
-                ? labels.confirmation.manualReviewEyebrow
+                ? confirmation.manualReviewEyebrow
                 : undefined
           "
         />
@@ -63,14 +63,12 @@
                 >
               }
             } @empty {
-              <p class="tear panel-body text-muted">{{ labels.confirmation.noTickets }}</p>
+              <p class="tear panel-body text-muted">{{ confirmation.noTickets }}</p>
             }
           }
         </div>
         @if (isPaid()) {
-          <a appAccountLink="tickets" routerLink="/my-tickets">{{
-            labels.confirmation.viewTickets
-          }}</a>
+          <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
         } @else if (eventDetail(); as detail) {
           @if (currentOrder.status === 'expired' || currentOrder.status === 'failed') {
             <a class="btn btn-outline mt-4" [routerLink]="['/events', detail.event.slug]"
@@ -84,7 +82,7 @@
         <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
         <dl class="numeric">
           <div>
-            <dt>{{ labels.confirmation.paymentMethod }}</dt>
+            <dt>{{ confirmation.paymentMethod }}</dt>
             <dd>{{ paymentMethodLabel() }}</dd>
           </div>
           <div>
@@ -96,7 +94,7 @@
             </dd>
           </div>
           <div>
-            <dt>{{ labels.confirmation.orderNumber }}</dt>
+            <dt>{{ confirmation.orderNumber }}</dt>
             <dd class="select-all">{{ currentOrder.id }}</dd>
           </div>
         </dl>
@@ -108,7 +106,7 @@
         >
       </aside>
       <a class="explore" routerLink="/events"
-        >{{ labels.confirmation.keepBrowsing }} <span aria-hidden="true">→</span></a
+        >{{ labels.navigation.actions.viewMarketplace }} <span aria-hidden="true">→</span></a
       >
     </div>
   } @else if (notFound()) {
@@ -116,9 +114,9 @@
       [page]="true"
       class="account"
       actionLink="/events"
-      [actionLabel]="labels.confirmation.keepBrowsing"
-      [title]="labels.confirmation.notFoundTitle"
-      [description]="labels.confirmation.notFoundDescription"
+      [actionLabel]="labels.navigation.actions.viewMarketplace"
+      [title]="confirmation.notFoundTitle"
+      [description]="confirmation.notFoundDescription"
     />
   }
 </main>

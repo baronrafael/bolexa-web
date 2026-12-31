@@ -16,6 +16,10 @@ describe('OrganizerRepository', () => {
     database = TestBed.inject(MockDatabase);
     repository = TestBed.inject(OrganizerRepository);
     database.reset();
+    // Exercise unrestricted inventory and payment rules independently of the queue.
+    database.update((s) => {
+      s.events.find((e) => e.id === 'event-caracas-music-fest')!.requiresQueue = false;
+    });
   });
 
   it('approves manual-review orders and issues valid tickets once', async () => {

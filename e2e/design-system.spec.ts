@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test('navigation and purchase controls reflow with 200% text', async ({ page }, testInfo) => {
@@ -25,6 +26,7 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
   await page.keyboard.press('Escape');
   await expect(profile).toBeFocused();
   await checkPage('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   const pay = page.getByRole('button', { name: /Continuar al pago/ });
   await pay.scrollIntoViewIfNeeded();
   await expect(pay).toBeInViewport({ ratio: 1 });
@@ -40,6 +42,7 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
 test('shared fields expose invalid state, keyboard focus and reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   const email = page.locator('input[name="buyer-email"]');
   await email.fill('incorrecto');
   await page.getByRole('button', { name: /Usar referencia/ }).click();

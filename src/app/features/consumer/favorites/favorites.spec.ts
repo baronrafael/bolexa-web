@@ -12,6 +12,7 @@ describe('Buyer navigation and favorites', () => {
     localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
+  afterEach(() => vi.restoreAllMocks());
   it('persists the selection per buyer and clears it when the demo resets', () => {
     const auth = TestBed.inject(MockAuth),
       db = TestBed.inject(MockDatabase),
@@ -61,6 +62,13 @@ describe('Buyer navigation and favorites', () => {
     await wait('main .back');
     expect(page.querySelector('.back')?.getAttribute('href')).toBe('/favorites');
     expect(page.querySelector('.dock-nav')).toBeNull();
+    await wait('[data-phase="welcome"]');
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    TestBed.inject(MockDatabase).update((state) => {
+      state.queuePasses = [
+        { id: 'demo-turn', eventId: id, userId: 'user-andrea', expires: Date.now() + 600000 },
+      ];
+    });
     const add = 'button[aria-label^="Agregar entrada"]:not([disabled])';
     await wait(add);
     page.querySelector<HTMLButtonElement>(add)!.click();

@@ -1,0 +1,34 @@
+@let detail = eventDetail();
+
+<div class="photo poster-art detail-cover">
+  <a
+    class="back"
+    [routerLink]="fromFavorites() ? '/favorites' : '/events'"
+    [queryParams]="fromFavorites() ? null : filters()"
+    [attr.aria-label]="fromFavorites() ? 'Volver a favoritos' : labels.eventDetail.backToEvents"
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7" /></svg>
+  </a>
+  <app-favorite-button
+    [title]="detail.event.title"
+    [saved]="favorites.stateFor(detail.event.id)"
+    (toggleRequested)="favorites.toggle(detail.event.id)"
+  />
+  <img
+    [appEventCover]="detail.event.coverImageUrl"
+    [sizes]="posterSizes"
+    alt=""
+    fetchpriority="high"
+  />
+  <h1 class="poster-title">{{ detail.event.title }}</h1>
+  <p class="sr-only">{{ categoryLabel() }}</p>
+</div>
+<div class="schedule tear">
+  <app-ticket-date [start]="detail.event.startsAt" aria-hidden="true" />
+  <div>
+    <time [attr.datetime]="detail.event.startsAt"
+      >{{ eventDate() }} <span>· {{ eventTime() }}</span></time
+    >
+    <p>{{ detail.venue.name }} · {{ detail.venue.city }}</p>
+  </div>
+</div>

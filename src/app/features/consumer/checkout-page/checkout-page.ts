@@ -5,18 +5,16 @@ import { type BuyerContact, checkoutDefaults, contactErrors } from '../buyer-det
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
-import {
-  catalogFilters,
-  createTicketSelection,
-  ticketCurrencyError,
-  type TicketChange,
-} from '../ticket-selection';
+import { catalogFilters } from '../../../core/navigation/purchase-pages';
+import { createTicketSelection, ticketCurrencyError, type TicketChange } from '../ticket-selection';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  input,
+  untracked,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -57,6 +55,9 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutPage {
+  // The queue already has this view. Read it on navigation only, so inventory changes
+  // in another tab cannot reset the buyer's selection or form.
+  readonly initialDetail = input<EventDetail | null>(null);
   private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly editing = signal(false);
   protected readonly inventoryNotice = signal('');
@@ -136,7 +137,7 @@ export class CheckoutPage {
       const queryParams = this.routeQueryParams();
 
       if (eventId && queryParams) {
-        void this.loadCheckout(eventId, queryParams);
+        void untracked(() => this.loadCheckout(eventId, queryParams));
       }
     });
   }
@@ -254,7 +255,11 @@ export class CheckoutPage {
     this.selection.reset();
 
     try {
-      const detail = await this.eventsRepository.getEventById(eventId);
+      const snapshot = this.initialDetail();
+      const detail =
+        snapshot?.event.id === eventId
+          ? snapshot
+          : await this.eventsRepository.getEventById(eventId);
       const eventDetail = detail && isOnSale(detail.event) ? detail : null;
 
       if (!this.pageState.isCurrent(requestId)) {

@@ -23,25 +23,6 @@ export function ticketCurrencyError(types: TicketType[]): string | null {
     : null;
 }
 
-export function catalogFilters(params: ParamMap | undefined): Params {
-  const result: Params = {};
-  for (const key of [
-    'search',
-    'category',
-    'date',
-    'city',
-    'available',
-    'budget',
-    'seated',
-    'sort',
-    'view',
-  ]) {
-    if (params?.has(key)) result[key] = params.get(key);
-  }
-  if (params?.get('from') === 'favorites') result['from'] = 'favorites';
-  return result;
-}
-
 function canSelectSeats(type: TicketType, codes: string[]): boolean {
   return (
     !!type.seatsPerRow &&

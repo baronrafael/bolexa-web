@@ -93,10 +93,9 @@ export class MockDatabase {
       if (!state.users.some((u) => u.id === guest.id || u.email.toLowerCase() === guest.email))
         state.users.push(guest);
       // Older demos displayed this layout directly in the event page.
-      const festival = state.events.find(
-        (e) => e.id === 'event-caracas-music-fest' && e.venueId === 'venue-terraza-ccct',
-      );
-      if (festival && festival.zoneOrder === undefined)
+      const festival = state.events.find((e) => e.id === 'event-caracas-music-fest');
+      if (festival) festival.requiresQueue ??= true;
+      if (festival?.venueId === 'venue-terraza-ccct' && festival.zoneOrder === undefined)
         festival.zoneOrder = ['tt-cmf-vip', 'tt-cmf-general'];
       return state;
     } catch {

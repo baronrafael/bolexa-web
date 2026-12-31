@@ -1,3 +1,4 @@
+import { waitForTurn } from './enter-sale.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
@@ -10,15 +11,16 @@ import { verifyStartupPreviews, verifyRouteRecovery } from './route-recovery.mjs
 const args = process.argv.slice(2);
 const realImages = args.includes('--real-images');
 const check = args.includes('--check');
-const photoLimits = { Portada: 100, Explorar: 100, Evento: 60, Compra: 20 };
+const photoLimits = { Portada: 100, Explorar: 100, Evento: 60, Fila: 60, Compra: 20 };
 const root = args.find((arg) => !arg.startsWith('--')) ?? 'dist/bolexa-web/browser';
 const scannerPath = '/scan/events/event-caracas-music-fest/scanner';
 const scannerUser = 'user-carlos-entrada';
 const fixtures = [
   ['Portada', '/', '.spotlight h1'],
   ['Explorar', '/events', 'app-event-card'],
-  ['Evento', '/events/caracas-music-fest', 'app-ticket-options'],
-  ['Compra', '/checkout/event-caracas-music-fest?tt-cmf-general=1', 'app-checkout-actions'],
+  ['Fila', '/events/caracas-music-fest', 'app-sale-queue .gate'],
+  ['Evento', '/events/final-de-temporada', 'app-ticket-options'],
+  ['Compra', '/checkout/event-final-temporada?tt-final-general=1', 'app-checkout-actions'],
 ];
 if (args.includes('--operations')) {
   const organizer = 'user-producciones-avila';
@@ -211,13 +213,18 @@ async function journey(browser) {
       await page.waitForFunction(() => window.arrival !== null, undefined, { timeout: 10000 });
       return page.evaluate(() => Math.round(window.arrival));
     };
-    const event = await step(page.locator('.spotlight a').first(), 'app-ticket-options');
+    const queue = await step(page.locator('.spotlight a').first(), 'app-sale-queue .gate');
+    const event = await step(await waitForTurn(page), 'app-ticket-options');
     await page.getByRole('button', { name: 'Agregar entrada General' }).click();
     const checkout = await step(
       page.getByRole('link', { name: 'Continuar' }),
       'app-checkout-actions',
     );
-    return { 'Portada a evento (ms)': event, 'Evento a compra (ms)': checkout };
+    return {
+      'Portada a fila (ms)': queue,
+      'Turno a evento (ms)': event,
+      'Evento a compra (ms)': checkout,
+    };
   } finally {
     await page.close();
   }

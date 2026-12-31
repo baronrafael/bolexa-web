@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
@@ -49,6 +50,7 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
     return { code, buffer };
   };
   await page.goto('/events/caracas-music-fest');
+  await enterSale(page);
   await button('Agregar entrada General').click();
   await fits();
   await page.getByRole('link', { name: 'Continuar' }).click();
@@ -122,6 +124,7 @@ test('image scans still work if the browser blocks workers', async ({ page }) =>
 
 test('invalid email blocks payment and orders under review issue no QR', async ({ page }) => {
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   const email = page.locator('input[name="buyer-email"]');
   await email.fill('incorrecto');
   await page.getByRole('button', { name: /Usar referencia/ }).click();

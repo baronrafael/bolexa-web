@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { MockDatabase } from '../../../data-access/mock/mock-database';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { createInitialMockDatabase } from '../../../data-access/mock/mock-data';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -51,7 +52,11 @@ describe('Event ticket selection', () => {
       ],
     });
     TestBed.inject(MockAuth).switchRole('consumer');
+    TestBed.inject(MockDatabase).update((s) => {
+      s.events[0].requiresQueue = false;
+    });
   });
+  afterEach(() => localStorage.clear());
   it('finds adjacent seats and keeps the same hold when entering checkout', async () => {
     Object.assign(detail.ticketTypes[1], {
       quantityTotal: 12,

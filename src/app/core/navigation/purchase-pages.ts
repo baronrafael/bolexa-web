@@ -1,7 +1,28 @@
-import { Directive } from '@angular/core';
+import { Directive, input } from '@angular/core';
+import type { ParamMap, Params } from '@angular/router';
+
+export function catalogFilters(params: ParamMap | undefined): Params {
+  const result: Params = {};
+  for (const key of [
+    'search',
+    'category',
+    'date',
+    'city',
+    'available',
+    'budget',
+    'seated',
+    'sort',
+    'view',
+  ]) {
+    if (params?.has(key)) result[key] = params.get(key);
+  }
+  if (params?.get('from') === 'favorites') result['from'] = 'favorites';
+  return result;
+}
 
 // Use the same dynamic imports for intent and for actual router activation.
 export const purchasePages = {
+  queue: () => import('../../features/consumer/sale-queue/sale-queue').then((m) => m.SaleQueue),
   event: () =>
     import('../../features/consumer/event-detail/event-detail').then((m) => m.EventDetail),
   checkout: () =>
@@ -36,7 +57,8 @@ export function preparePage(page: Page) {
   },
 })
 export class PrepareEvent {
+  readonly queued = input<boolean | undefined>(false, { alias: 'appPrepareEvent' });
   protected prepare() {
-    preparePage('event');
+    preparePage(this.queued() ? 'queue' : 'event');
   }
 }

@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -81,6 +82,7 @@ test('protects the draft, validates contact details and saves for the next purch
   await expect(main).toContainText('ana@example.com');
   await expect(main.getByText(/Cambios guardados/)).toHaveCount(0);
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   await expect(buyer).toHaveValue('Ana Demo');
   await expect(email).toHaveValue('ana@example.com');
 });
@@ -115,6 +117,7 @@ test('undoes preferences and applies the final selection in checkout', async ({
   await expect(payment).toContainText('Transferencia bancaria');
   await expect(undo).toHaveCount(0);
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   await expect(page.locator('[name=buyer-name]')).toHaveValue('');
   await expect(page.locator('input[name=payment]:checked')).toHaveValue('bank_transfer');
 });

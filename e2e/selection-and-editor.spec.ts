@@ -1,9 +1,11 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test('editing a purchase keeps quantities, totals and filters after reload and back', async ({
   page,
 }) => {
   await page.goto('/events/caracas-music-fest?city=Caracas');
+  await enterSale(page);
   const add = (name: string) => page.getByRole('button', { name: 'Agregar entrada ' + name });
   await add('General').click();
   await add('VIP').click();

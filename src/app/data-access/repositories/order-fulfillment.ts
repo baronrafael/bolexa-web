@@ -3,6 +3,7 @@ import { appLabels } from '../../core/content/app-labels';
 import { calculateOrderTotals } from '../pricing/checkout-pricing';
 import { validSeats } from '../seating';
 import { CreateOrderInput, MockDatabaseState, Order, PayOrderInput, Ticket } from '../models';
+import { releaseUnpaidTurn } from './queue-retry';
 import { isOnSale, availableQuantity, queuePassFor } from '../event-availability';
 import { createMockId, nowIso } from '../mock/mock-helpers';
 
@@ -186,6 +187,7 @@ export function applyDemoPayment(state: MockDatabaseState, userId: string, input
     }
   }
   order.status = input.result;
+  if (input.result === 'failed') releaseUnpaidTurn(state, order);
   order.updatedAt = nowIso();
   return { order, tickets: [] };
 }

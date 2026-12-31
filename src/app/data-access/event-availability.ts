@@ -28,7 +28,7 @@ export function queuePassFor(
       p.userId === userId &&
       Number.isFinite(p.expires) &&
       p.expires > now &&
-      (order ? p.id === order.queuePassId && p.orderId === order.id : !p.orderId),
+      (order ? p.id === order.queuePassId && p.orderId === order.id : !p.orderId && !p.archived),
   );
   if (!pass) throw new Error('Necesitas un turno vigente de la fila para este evento.');
   return pass;

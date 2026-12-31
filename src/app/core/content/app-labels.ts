@@ -71,7 +71,7 @@ export const appLabels = {
     openScannerWithQr: 'Escanear QR',
     happyPathTitle: 'Recorrido de prueba',
     happyPath:
-      'Los accesos cambian de rol automáticamente. Usa el QR de prueba o copia el código de una entrada nueva.',
+      'Prueba la fila en Caracas Music Fest o elige otro evento para comprar directamente.',
     reset: 'Reiniciar demo',
     links: {
       event: 'Comprar entrada',
@@ -141,10 +141,6 @@ export const appLabels = {
   },
   eventDetail: {
     backToEvents: 'Volver a eventos',
-    category: 'Categoría',
-    date: 'Fecha y hora',
-    venue: 'Lugar',
-    organizer: 'Organizador',
     description: 'Sobre el evento',
     tickets: 'Elige tus entradas',
     noTicketsSelected: 'Elige al menos una entrada para continuar.',
@@ -162,14 +158,11 @@ export const appLabels = {
   },
   checkout: {
     backToEvent: 'Volver al evento',
-    eyebrow: 'Checkout',
     title: 'Completa tu compra',
     description: 'Compra de prueba sin cargos reales.',
-    eventSummary: 'Resumen del evento',
     buyerInfo: 'Tus datos',
     tickets: 'Entradas',
     payment: 'Método de pago',
-    paymentInstructions: 'Instrucciones de pago',
     fields: {
       name: 'Nombre completo',
       email: 'Correo electrónico',
@@ -220,30 +213,6 @@ export const appLabels = {
     notFoundDescription: 'No encontramos el evento para esta compra.',
     errorTitle: 'No pudimos procesar la orden',
     loadingTitle: 'Preparando tu compra',
-  },
-  confirmation: {
-    paidEyebrow: 'Compra confirmada',
-    manualReviewEyebrow: 'Pago en revisión',
-    paidTitle: 'Tus entradas están listas',
-    manualReviewTitle: 'Recibimos tu orden',
-    paidDescription: 'En el acceso, muestra un código QR por persona.',
-    manualReviewDescription:
-      'El pago está en revisión. Si se aprueba, verás las entradas en Mis entradas.',
-    orderNumber: 'Orden',
-    orderStatus: 'Estado',
-    event: 'Evento',
-    tickets: 'Entradas',
-    noTickets: 'Todavía no hay entradas emitidas para esta orden.',
-    total: 'Total pagado',
-    paymentMethod: 'Método de pago',
-    viewTickets: 'Ver mis entradas',
-    keepBrowsing: 'Explorar eventos',
-    notFoundTitle: 'Orden no encontrada',
-    notFoundDescription: 'Comprueba el enlace y la cuenta que estás usando.',
-    errorTitle: 'No pudimos cargar la confirmación',
-    errorDescription:
-      'Tu orden podría estar registrada. Reintentar solo consulta su estado. No vuelvas a pagar.',
-    loadingTitle: 'Cargando confirmación',
   },
   myTickets: {
     title: 'Mis entradas',

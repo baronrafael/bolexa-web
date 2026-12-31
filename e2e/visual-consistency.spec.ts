@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test, type Page } from '@playwright/test';
 import { createInitialMockDatabase } from '../src/app/data-access/mock/mock-data';
 
@@ -214,6 +215,7 @@ test('mobile gutters and touch targets hold up at the smallest widths', async ({
   for (const width of [320, 360, 768]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(checkout);
+    if (width === 320) await enterSale(page);
     await expect(page.locator('app-checkout-actions').first()).toBeAttached();
     const boxes = await page.locator('.shell-header :is(a,button):visible').evaluateAll((nodes) =>
       nodes.map((e) => {

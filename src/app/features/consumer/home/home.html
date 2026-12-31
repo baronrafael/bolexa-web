@@ -59,8 +59,18 @@
                 <span class="block">Servicio incluido</span>
               </div>
             }
-            <a appPrepareEvent class="btn btn-primary" [routerLink]="['/events', slide.event.slug]">
-              {{ slide.price ? labels.buy : labels.details }}
+            <a
+              [appPrepareEvent]="slide.event.requiresQueue"
+              class="btn btn-primary"
+              [routerLink]="['/events', slide.event.slug]"
+            >
+              {{
+                slide.price
+                  ? slide.event.requiresQueue
+                    ? 'Ver fila virtual'
+                    : labels.buy
+                  : labels.details
+              }}
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
             </a>
           </div>

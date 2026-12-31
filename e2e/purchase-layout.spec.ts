@@ -1,9 +1,12 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test('the primary action guides the buyer without submitting an incomplete payment', async ({
   page,
 }) => {
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
+  const admitted = await page.evaluate(() => localStorage.getItem('bolexa.mock-db.v1'));
   const action = page.locator('app-checkout-actions button');
   await expect(action).toContainText('Continuar al pago');
   await action.click();
@@ -25,7 +28,7 @@ test('the primary action guides the buyer without submitting an incomplete payme
   await action.click();
   await expect(page.locator('.booking summary')).toBeFocused();
   await expect(action).toContainText('Simular pago aprobado');
-  expect(await page.evaluate(() => localStorage.getItem('bolexa.mock-db.v1'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('bolexa.mock-db.v1'))).toBe(admitted);
 });
 
 test('the full mobile map clears the purchase bar and shares its quantity with the list', async ({
@@ -33,6 +36,7 @@ test('the full mobile map clears the purchase bar and shares its quantity with t
 }, info) => {
   if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/events/caracas-music-fest');
+  await enterSale(page);
   const zone = page.getByRole('region', { name: 'Elige tu zona' });
   await expect(zone).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
@@ -84,6 +88,7 @@ test('payment options reflow at double text size and clear the reference when ch
 }, info) => {
   if (info.project.name === 'mobile') await page.setViewportSize({ width: 320, height: 680 });
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   await page.addStyleTag({ content: 'html{font-size:200%!important}' });
   const methods = page.getByRole('group', { name: 'Método de pago' });
   await expect(methods.getByRole('radio')).toHaveCount(6);

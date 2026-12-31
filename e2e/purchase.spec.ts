@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -9,6 +10,7 @@ test('the zone map edits the same quantities as the list and the receipt', async
   hasTouch,
 }) => {
   await page.goto('/events/caracas-music-fest?city=Caracas');
+  await enterSale(page);
   const map = page.getByRole('region', { name: 'Elige tu zona' });
   const vip = map.getByRole('button', { name: /VIP.*Añadir una entrada/ });
   const general = map.getByRole('button', { name: /General.*Añadir una entrada/ });
@@ -40,6 +42,7 @@ test('the zone map edits the same quantities as the list and the receipt', async
 
 test('removing the last ticket survives a reload and the buyer can recover', async ({ page }) => {
   await page.goto('/checkout/event-caracas-music-fest?city=Caracas&tt-cmf-general=1');
+  await enterSale(page);
   const edit = page.locator('.booking summary');
   await edit.press('Enter');
   await page.getByRole('button', { name: 'Quitar entrada General' }).click();

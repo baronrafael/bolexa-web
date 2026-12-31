@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -25,7 +26,7 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   await expect(last.locator('img')).toHaveCount(0);
   await last.scrollIntoViewIfNeeded();
   await expect(last.locator('img')).toBeVisible();
-  await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await page.goto('/checkout/event-final-temporada?tt-final-general=1');
   const thumbnail = page.locator('app-checkout-page app-event-summary img');
   await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
   await expect(preload).toHaveCount(0);
@@ -221,6 +222,7 @@ test('page motion follows navigation, keeps focus and respects reduced motion', 
   await expect(featured).toBeVisible();
   await expect(root).not.toHaveAttribute('data-pages');
   await featured.click();
+  await enterSale(page);
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   await expect(add).toBeEnabled();
   await expect(page.locator('main')).toBeFocused();

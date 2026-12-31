@@ -67,7 +67,7 @@ function preloadCover(posters, sizes) {
   }
   add(cover.srcset, path ? sizes.poster : sizes.hero, cover.title);
 }
-function preload(core, home, catalog, event, checkout, staff) {
+function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff) {
   function add(href, priority) {
     const link = document.createElement('link');
     link.rel = 'modulepreload';
@@ -81,7 +81,8 @@ function preload(core, home, catalog, event, checkout, staff) {
   if (navigator.connection?.saveData) return;
   const paths = location.pathname.split('/').filter(Boolean);
   let files;
-  if (!paths.length) files = home;
+  if (gatedPaths.includes(paths.join('/'))) files = queue;
+  else if (!paths.length) files = home;
   else if (paths.length === 1 && paths[0] === 'events') files = catalog;
   else if (paths.length === 2 && paths[0] === 'events') files = event;
   else if (paths.length === 2 && paths[0] === 'checkout') files = checkout;
@@ -165,6 +166,7 @@ const budgets = {
   'events-list': { kb: 140, requests: 32 },
   'event-detail': { kb: 147, requests: 35 },
   'checkout-page': { kb: 139, requests: 33 },
+  'sale-queue': { kb: 139, requests: 33 },
 };
 const sizes = new Map();
 function gzipSize(file) {
@@ -204,12 +206,15 @@ const staff = {
   'scan/scanner': page('scanner-page', 'scanner', 'scanner'),
 };
 const core = [...initial].filter((file) => outputs[file].entryPoint !== 'src/main.ts');
-const args = JSON.stringify([core, ...routes, staff]).replaceAll('<', '\\u003c');
+const events = createInitialMockDatabase()
+  .events.filter(isOnSale)
+  .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+const gated = events
+  .filter((e) => e.requiresQueue)
+  .flatMap((e) => ['events/' + e.slug, 'checkout/' + e.id]);
+const args = JSON.stringify([core, ...routes, gated, staff]).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
-  const events = createInitialMockDatabase()
-    .events.filter(isOnSale)
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   const posters = Object.fromEntries(
     events.map((event) => [
       '/events/' + event.slug,
@@ -225,10 +230,11 @@ if (!html.includes('data-route-preloads')) {
     };
   }
   const { title, description } = appLabels.checkout;
-  const checkout = JSON.stringify({ title, description, ids: events.map((e) => e.id) }).replaceAll(
-    '<',
-    '\\u003c',
-  );
+  const checkout = JSON.stringify({
+    title,
+    description,
+    ids: events.filter((e) => !e.requiresQueue).map((e) => e.id),
+  }).replaceAll('<', '\\u003c');
   const covers = JSON.stringify([posters, coverSizes]).replaceAll('<', '\\u003c');
   const hint = `<script data-cover-preload>(${preloadCover})(...${covers})</script>`;
   // Reuse the header mark for the tab icon so it doesn't compete with checkout modules.

@@ -33,7 +33,7 @@
       } @else {
         <article>
           <a
-            appPrepareEvent
+            [appPrepareEvent]="event.requiresQueue"
             [routerLink]="['/events', event.slug]"
             [queryParams]="{ from: 'favorites' }"
           >

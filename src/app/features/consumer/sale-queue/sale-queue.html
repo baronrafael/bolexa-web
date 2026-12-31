@@ -1,0 +1,236 @@
+@let status = state();
+@if (status.phase === 'shopping' || status.phase === 'processing') {
+  <div class="turn" [class.urgent]="!online() || (status.phase === 'shopping' && seconds() <= 60)">
+    @if (!online()) {
+      <p role="alert">Sin conexión. El tiempo de compra sigue corriendo.</p>
+    } @else if (status.phase === 'processing') {
+      <p role="status">Estamos procesando tu orden. Evita repetir el pago.</p>
+    } @else {
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <span>Tiempo para comprar</span>
+      <strong role="timer" class="numeric" aria-label="Tiempo para comprar">{{ time() }}</strong>
+      @if (seconds() <= 60) {
+        <span class="sr-only" role="status">Queda un minuto o menos para completar la compra.</span>
+      }
+    }
+  </div>
+  <div class="admitted" [attr.inert]="!online() || status.phase === 'processing' ? '' : null">
+    @if (checkout()) {
+      @defer (on immediate) {
+        <app-checkout-page #purchase [initialDetail]="detail()" />
+      } @loading {
+        <p class="page" role="status">Abriendo tu compra…</p>
+      } @error {
+        <button class="btn btn-primary" (click)="reload()">Reintentar la compra</button>
+      }
+    } @else {
+      @defer (on immediate) {
+        <app-event-detail #purchase [initialDetail]="detail()" />
+      } @loading {
+        <p class="page" role="status">Cargando las entradas…</p>
+      } @error {
+        <button class="btn btn-primary" (click)="reload()">Recargar el evento</button>
+      }
+    }
+  </div>
+} @else {
+  <main class="page max-w-7xl pt-3 lg:pt-6 pb-12 room" aria-busy="false">
+    @if (detail(); as festival) {
+      <header class="poster" [appEventPoster]="festival" [filters]="filters()"></header>
+      <section class="panel gate" aria-labelledby="queue-heading" [attr.data-phase]="status.phase">
+        <div class="gate-content">
+          <h2 #heading tabindex="-1" id="queue-heading" aria-live="polite" aria-atomic="true">
+            {{ title() }}
+          </h2>
+          @if (!online()) {
+            <p class="notice" role="alert">
+              Sin conexión. El reloj sigue corriendo. Comprobaremos tu turno al volver.
+            </p>
+          }
+          @if (!queue.persisted()) {
+            <p class="notice" role="alert">
+              Tu navegador no pudo guardar los cambios. Mantén esta pestaña abierta.
+            </p>
+          }
+          @switch (status.phase) {
+            @case ('welcome') {
+              <p>Al abrir la fila recibirás tu puesto.</p>
+              <div class="steps">
+                <div>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 3v2m0 3v3" />
+                  </svg>
+                  <p><strong>Un puesto por cuenta</strong>Puedes recargar sin perderlo.</p>
+                </div>
+                <div>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <p><strong>10 minutos para comprar</strong>Desde que aceptas tu turno.</p>
+                </div>
+              </div>
+            }
+            @case ('lobby') {
+              <p>Ya estás en la sala. Pasarás a la fila automáticamente.</p>
+              <div class="readout">
+                <span>La fila abre en</span>
+                <strong role="timer" class="digits numeric">{{ time() }}</strong>
+              </div>
+            }
+            @case ('line') {
+              <div class="readout">
+                <span>{{ online() ? 'Tu puesto' : 'Último puesto conocido' }}</span>
+                <strong class="digits numeric">{{ status.position }}</strong>
+                <progress
+                  [value]="status.total - status.position"
+                  [max]="status.total - 1"
+                  aria-label="Avance en la fila"
+                ></progress>
+                <div class="estimate">
+                  <span>Espera estimada</span><strong class="numeric">{{ seconds() }} s</strong>
+                </div>
+              </div>
+              <p>La fila avanza sola. Cuando sea tu turno tendrás 2 minutos para entrar.</p>
+            }
+            @case ('ready') {
+              <p>
+                Ya puedes acceder a la venta. Tendrás 10 minutos para elegir y pagar tus entradas.
+              </p>
+              <div class="readout">
+                <span>Acepta tu turno en</span>
+                <strong class="digits numeric" role="timer">{{ time() }}</strong>
+              </div>
+            }
+            @case ('expired') {
+              <p>
+                Se acabó el tiempo para este turno. Puedes volver al final de la fila si aún quedan
+                entradas.
+              </p>
+            }
+            @case ('interrupted') {
+              <p>
+                La orden quedó pendiente y no se registró un pago. Puedes cancelarla para volver a
+                intentarlo con el tiempo que queda.
+              </p>
+              <div class="readout">
+                <span>Tiempo para comprar</span
+                ><strong class="digits numeric" role="timer">{{ time() }}</strong>
+              </div>
+            }
+            @case ('used') {
+              <p>
+                Ya registramos una orden con este turno. Revisa su estado antes de iniciar otra
+                compra.
+              </p>
+            }
+            @case ('sold') {
+              <p>Se vendieron las últimas entradas. La fila está cerrada.</p>
+            }
+            @case ('paused') {
+              <p>
+                La venta está suspendida temporalmente. Actualizaremos el estado cuando se reanude.
+              </p>
+            }
+          }
+          @if (error()) {
+            <p role="alert" class="notice">{{ error() }}</p>
+          }
+        </div>
+        <div class="footer tear">
+          @if (!online()) {
+            <button type="button" class="btn btn-outline" (click)="refresh()">
+              Comprobar conexión
+            </button>
+          } @else if (status.phase === 'welcome' || status.phase === 'expired') {
+            <button class="btn btn-primary" type="button" (click)="act('join')" [disabled]="busy()">
+              {{ status.phase === 'welcome' ? 'Unirme a la fila' : 'Volver a la fila' }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>
+            </button>
+          } @else if (status.phase === 'ready') {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="busy()"
+              (click)="act('claim')"
+            >
+              Entrar a la venta
+            </button>
+          } @else if (status.phase === 'interrupted') {
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="busy()"
+              (click)="act('cancelPending')"
+            >
+              Cancelar orden y reintentar
+            </button>
+          } @else if (status.phase === 'used') {
+            <a
+              class="btn btn-primary"
+              [routerLink]="['/checkout', festival.event.id, 'confirmation', status.orderId]"
+              >Ver mi compra</a
+            >
+            <button
+              type="button"
+              class="btn btn-ghost text-link"
+              (click)="act('join')"
+              [disabled]="busy()"
+            >
+              Volver a la fila
+            </button>
+          } @else if (
+            status.phase === 'sold' || status.phase === 'closed' || status.phase === 'paused'
+          ) {
+            <a class="btn btn-outline" routerLink="/events">Explorar otros eventos</a>
+          }
+          @if (
+            online() &&
+            (status.phase === 'lobby' || status.phase === 'line' || status.phase === 'ready')
+          ) {
+            @if (leaving()) {
+              <p role="alert">Si sales, perderás tu puesto.</p>
+              <div class="choices">
+                <button class="btn btn-outline" (click)="leaving.set(false)">Quedarme</button>
+                <button class="btn btn-error" [disabled]="busy()" (click)="act('leave')">
+                  Confirmar salida
+                </button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn-ghost text-link" (click)="leaving.set(true)">
+                Salir de la fila
+              </button>
+            }
+          }
+          <p class="hint">Demo · El turno no reserva entradas.</p>
+        </div>
+      </section>
+      <section class="details">
+        <h2 class="section-title">Entradas</h2>
+        <p class="text-muted text-sm">Precios con servicio incluido</p>
+        @for (type of festival.ticketTypes; track type.id) {
+          <div class="tier">
+            <span>{{ type.name }}</span
+            ><strong class="numeric">{{
+              available(type) ? price(type) : 'Sin disponibilidad'
+            }}</strong>
+          </div>
+        }
+        <a
+          class="btn btn-ghost text-link"
+          routerLink="/resale"
+          [queryParams]="{ event: festival.event.id }"
+          >Ver reventa de este evento</a
+        >
+        <h2 class="section-title mt-6">Sobre el evento</h2>
+        <p class="mt-2 text-subtle">{{ festival.event.description }}</p>
+      </section>
+    } @else {
+      <h1 class="page-title">Evento no disponible</h1>
+      <a class="btn btn-outline" routerLink="/events">Explorar eventos</a>
+    }
+  </main>
+}

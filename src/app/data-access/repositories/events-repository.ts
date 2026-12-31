@@ -86,7 +86,7 @@ export class EventsRepository {
       .map((ticketType) => clone(ticketType));
   }
 
-  private toEventDetail(event: Event): EventDetail {
+  toEventDetail(event: Event): EventDetail {
     const state = this.database.state();
     const organizer = state.organizers.find((candidate) => candidate.id === event.organizerId);
     const venue = state.venues.find((candidate) => candidate.id === event.venueId);

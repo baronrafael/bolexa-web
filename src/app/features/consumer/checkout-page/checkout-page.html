@@ -157,7 +157,7 @@
           class="block mt-4"
           [page]="true"
           actionLink="/events"
-          [actionLabel]="labels.confirmation.keepBrowsing"
+          [actionLabel]="labels.navigation.actions.viewMarketplace"
           title="No pudimos cargar la compra"
           [description]="message"
           (retry)="retry()"
@@ -166,7 +166,7 @@
         <app-empty-state
           [page]="true"
           actionLink="/events"
-          [actionLabel]="labels.confirmation.keepBrowsing"
+          [actionLabel]="labels.navigation.actions.viewMarketplace"
           [title]="labels.checkout.notFoundTitle"
           [description]="labels.checkout.notFoundDescription"
         />
@@ -177,7 +177,7 @@
       <section role="alert" class="panel panel-body">
         <h1 class="section-title">No pudimos abrir esta página</h1>
         <button type="button" class="btn btn-primary" (click)="reloadPage()">Reintentar</button>
-        <a class="btn btn-ghost" href="/events">{{ labels.confirmation.keepBrowsing }}</a>
+        <a class="btn btn-ghost" href="/events">{{ labels.navigation.actions.viewMarketplace }}</a>
       </section>
     }
   }

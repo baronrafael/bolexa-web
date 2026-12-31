@@ -173,6 +173,7 @@ export function createInitialMockDatabase(): MockDatabaseState {
         organizerId: 'org-producciones-avila',
         venueId: 'venue-terraza-ccct',
         title: 'Caracas Music Fest',
+        requiresQueue: true,
         zoneOrder: ['tt-cmf-vip', 'tt-cmf-general'],
         slug: 'caracas-music-fest',
         description:

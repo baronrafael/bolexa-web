@@ -1,18 +1,10 @@
-import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
-import { TicketDate } from '../../../shared/ui/ticket-date';
-import { coverSizes, EventCover } from '../../../shared/ui/event-cover';
+import { EventPoster } from '../event-poster/event-poster';
 import { RelatedEvents } from './related-events';
 import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
-import { FavoriteButton } from '../../../shared/ui/favorite-button/favorite-button';
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
-import {
-  catalogFilters,
-  createTicketSelection,
-  ticketCurrencyError,
-  type TicketChange,
-} from '../ticket-selection';
+import { createTicketSelection, ticketCurrencyError, type TicketChange } from '../ticket-selection';
 import { lowestAvailable } from '../../../shared/search/event-discovery';
 import {
   ElementRef,
@@ -21,21 +13,19 @@ import {
   computed,
   effect,
   inject,
+  input,
+  untracked,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { preparePage } from '../../../core/navigation/purchase-pages';
+import { catalogFilters, preparePage } from '../../../core/navigation/purchase-pages';
 import { appLabels } from '../../../core/content/app-labels';
 import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import { EventDetail as EventDetailModel } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
-import {
-  formatDateEsVe,
-  formatMoneyEsVe,
-  formatTicketPrice,
-} from '../../../shared/formatting/formatters';
+import { formatMoneyEsVe, formatTicketPrice } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-states';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
@@ -44,13 +34,11 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
   selector: 'app-event-detail',
   providers: [SeatHoldService],
   imports: [
-    EventCover,
-    TicketDate,
+    EventPoster,
     RelatedEvents,
     HoldStatus,
     TicketOptions,
     ZoneMap,
-    FavoriteButton,
     EmptyState,
     ErrorState,
     LoadingState,
@@ -62,15 +50,14 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDetail {
+  // The queue already has this view. Read it on navigation only, so inventory changes
+  // in another tab cannot reset the buyer's selection or form.
+  readonly initialDetail = input<EventDetailModel | null>(null);
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(MockAuth);
-  protected readonly favorites = inject(FavoritesRepository);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly router = inject(Router);
   private readonly queryParams = toSignal(this.route.queryParamMap);
-  protected readonly fromFavorites = computed(
-    () => this.canPurchase() && this.queryParams()?.get('from') === 'favorites',
-  );
   protected readonly filters = computed(() => catalogFilters(this.queryParams()));
   protected readonly showingBreakdown = signal(false);
   protected readonly firstAvailable = computed(() =>
@@ -87,7 +74,6 @@ export class EventDetail {
   private readonly pageState = createAsyncPageState();
 
   protected readonly labels = appLabels;
-  protected readonly posterSizes = coverSizes.poster;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
@@ -106,34 +92,12 @@ export class EventDetail {
     ...this.filters(),
     ...this.selection.params(),
   }));
-  protected readonly eventDate = computed(() => {
-    const eventDetail = this.eventDetail();
-
-    return eventDetail
-      ? formatDateEsVe(eventDetail.event.startsAt, {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        })
-      : '';
-  });
-  protected readonly eventTime = computed(() => {
-    const startsAt = this.eventDetail()?.event.startsAt;
-    return startsAt ? formatDateEsVe(startsAt, { hour: 'numeric', minute: '2-digit' }) : '';
-  });
-  protected readonly categoryLabel = computed(() => {
-    const category = this.eventDetail()?.event.category;
-
-    return category ? appLabels.shared.eventCard.categories[category] : '';
-  });
-
   constructor() {
     effect(() => {
       const slug = this.routeParams()?.get('eventSlug');
 
       if (slug) {
-        void this.loadEvent(slug);
+        void untracked(() => this.loadEvent(slug));
       }
     });
   }
@@ -195,7 +159,9 @@ export class EventDetail {
     this.showingBreakdown.set(false);
 
     try {
-      const eventDetail = await this.eventsRepository.getEventBySlug(slug);
+      const snapshot = this.initialDetail();
+      const eventDetail =
+        snapshot?.event.slug === slug ? snapshot : await this.eventsRepository.getEventBySlug(slug);
 
       if (!this.pageState.isCurrent(requestId)) {
         return;

@@ -2,9 +2,27 @@ import type { TicketTypes } from './features/organizer/ticket-types/ticket-types
 import type { EventForm } from './features/organizer/event-form/event-form';
 import { securityRoutes } from './features/consumer/security/routes';
 import { profileRoutes } from './features/consumer/profile/profile.routes';
-import { Routes } from '@angular/router';
-import { demoRoleGuard } from './core/auth/demo-role-guard';
+import { inject } from '@angular/core';
+import { MockDatabase } from './data-access/mock/mock-database';
+import { CanMatchFn, Routes } from '@angular/router';
+import { demoRoleGuard, navigationRole } from './core/auth/demo-role-guard';
 import { purchasePages } from './core/navigation/purchase-pages';
+
+// A queued sale keeps the public URL, filters and basket. Confirmations never queue.
+const queuedSale: CanMatchFn = (_, [section, key]) =>
+  navigationRole() === 'consumer' &&
+  inject(MockDatabase)
+    .state()
+    .events.some(
+      (e) => e.requiresQueue && (section.path === 'events' ? e.slug : e.id) === key.path,
+    );
+
+const queue = {
+  canMatch: [queuedSale],
+  data: { purchaseBar: true },
+  pathMatch: 'full' as const,
+  loadComponent: purchasePages.queue,
+};
 
 export const routes: Routes = [
   {
@@ -21,6 +39,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/consumer/events-list/events-list').then((m) => m.EventsList),
       },
+      { path: 'events/:eventSlug', ...queue },
+      { path: 'checkout/:eventId', title: 'Completa tu compra | Bolexa', ...queue },
       {
         path: 'events/:eventSlug',
         loadComponent: purchasePages.event,

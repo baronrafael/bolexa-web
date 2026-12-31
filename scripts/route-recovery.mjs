@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 // Exercise the generated HTML, including the first frame before the full CSS arrives.
 export async function verifyStartupPreviews(browser, localUrl) {
-  const checkout = '/checkout/event-caracas-music-fest?tt-cmf-general=1';
+  const checkout = '/checkout/event-final-temporada?tt-final-general=1';
   const cases = [
     ['/', '.home-cover .poster-title', '.spotlight h1', 390],
     ['/events/caracas-music-fest', '.detail-start .poster-title', '.poster h1', 320],
@@ -128,7 +128,7 @@ async function verifyCheckoutFallback(browser, outputs, localUrl) {
       requested = true;
       return route.abort();
     });
-    await page.goto(localUrl('/checkout/event-caracas-music-fest?tt-cmf-general=2'));
+    await page.goto(localUrl('/checkout/event-final-temporada?tt-final-general=2'));
     await page.locator('app-checkout-actions button').first().waitFor();
     assert.equal(requested, false, 'Se cargaron los estados de error al comprar');
     const missing = localUrl('/checkout/event-inexistente?tt-cmf-general=2#selection');
@@ -156,7 +156,8 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
     ['styles', profile],
     ['main', profile],
     ['profile/profile', profile],
-    ['checkout-page/checkout-page', checkout + '?tt-cmf-general=1#selection'],
+    ['checkout-page/checkout-page', '/checkout/event-final-temporada?tt-final-general=1#selection'],
+    ['sale-queue/sale-queue', '/events/caracas-music-fest'],
     ['confirmation/confirmation', checkout + '/confirmation/order-1001'],
     [
       'orders/orders',

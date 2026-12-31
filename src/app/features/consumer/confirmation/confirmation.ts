@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { confirmationLabels } from '../../../core/content/confirmation-labels';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventDetail, Order, OrderItem, Ticket } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
@@ -50,6 +51,7 @@ export class Confirmation {
   private readonly pageState = createAsyncPageState();
 
   protected readonly labels = appLabels;
+  protected readonly confirmation = confirmationLabels;
   protected readonly order = signal<Order | null>(null);
   protected readonly orderItems = signal<OrderItem[]>([]);
   private readonly tickets = signal<Ticket[]>([]);
@@ -78,7 +80,7 @@ export class Confirmation {
   );
   protected readonly heading = computed(() => {
     const status = this.order()?.status;
-    const labels = this.labels.confirmation;
+    const labels = this.confirmation;
     switch (status) {
       case 'paid': {
         const issued = this.passes().length;
@@ -197,7 +199,7 @@ export class Confirmation {
         this.orderItems.set([]);
         this.tickets.set([]);
         this.eventDetail.set(null);
-        this.pageState.setError(requestId, this.labels.confirmation.errorDescription);
+        this.pageState.setError(requestId, this.confirmation.errorDescription);
       }
     } finally {
       this.pageState.finish(requestId);

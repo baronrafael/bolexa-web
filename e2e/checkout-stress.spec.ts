@@ -45,6 +45,8 @@ test('two tabs compete for the last ticket and the loser can return to the event
   await page.goto(seats);
   await expect(page.getByRole('timer')).toBeVisible();
   const seed = await database(page);
+  // This race needs independent buyers. A shared queue pass would stop the second order first.
+  seed.events.find((e) => e.id === 'event-caracas-music-fest')!.requiresQueue = false;
   const type = seed.ticketTypes.find((t) => t.id === 'tt-cmf-general')!;
   type.quantityTotal = type.quantitySold + 1;
   await page.evaluate(

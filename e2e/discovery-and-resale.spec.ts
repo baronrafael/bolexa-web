@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -28,7 +29,8 @@ test('featured alternatives fit above the dock and the quoted price carries thro
   await expect(heading).toHaveText('Caracas Music Fest');
   await expect(hero).toContainText('Servicio incluido');
   await expect(hero).toContainText('37,80');
-  await hero.getByRole('link', { name: /Ver entradas/ }).click();
+  await hero.getByRole('link', { name: /Ver fila virtual/ }).click();
+  await enterSale(page);
   const general = page
     .getByRole('region', { name: 'Elige tu zona' })
     .getByRole('button', { name: /General.*Añadir/ });

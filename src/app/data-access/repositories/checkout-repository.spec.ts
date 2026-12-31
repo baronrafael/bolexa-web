@@ -17,6 +17,10 @@ describe('CheckoutRepository', () => {
     database = TestBed.inject(MockDatabase);
     repository = TestBed.inject(CheckoutRepository);
     database.reset();
+    // Exercise unrestricted inventory and payment rules independently of the queue.
+    database.update((s) => {
+      s.events.find((e) => e.id === 'event-caracas-music-fest')!.requiresQueue = false;
+    });
   });
 
   it('only copies the receipt and its related records, without exposing shared references', async () => {

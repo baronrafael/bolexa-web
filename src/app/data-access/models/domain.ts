@@ -81,8 +81,17 @@ export interface Venue {
   updatedAt: string;
 }
 
-// Only the queue service can issue these in production. Demo grants live in test fixtures.
+export interface QueueEntry {
+  eventId: string;
+  userId: string;
+  opensAt: number;
+  joinedAt: number;
+  readyAt: number;
+}
+
+// Only the queue service can issue these in production. The demo stores these locally.
 export interface QueuePass {
+  archived?: boolean;
   id: string;
   eventId: string;
   userId: string;
@@ -332,6 +341,7 @@ export interface Incident {
 }
 
 export interface MockDatabaseState {
+  queueEntries?: QueueEntry[];
   queuePasses?: QueuePass[];
   ownershipChanges?: OwnershipChange[];
   incidents?: Incident[];

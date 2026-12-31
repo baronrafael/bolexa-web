@@ -1,3 +1,4 @@
+import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
 const paid = '/checkout/event-caracas-music-fest/confirmation/order-1001';
@@ -6,6 +7,7 @@ test('shows the correct pass after one purchase and links its receipt to a payme
   page,
 }) => {
   await page.goto('/checkout/event-caracas-music-fest?tt-cmf-general=1');
+  await enterSale(page);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Usar referencia de prueba' }).click();
   await main.getByRole('button', { name: /Simular pago aprobado/ }).click();
