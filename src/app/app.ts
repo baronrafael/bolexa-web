@@ -18,7 +18,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  protected readonly locked = inject(MockDatabase).locked;
+  protected readonly demo = inject(MockDatabase);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
@@ -58,6 +58,11 @@ export class App {
       );
     });
   }
+
+  protected reload() {
+    window.location.reload();
+  }
+
   protected skip() {
     this.focusContent()?.scrollIntoView?.({ block: 'start' });
   }

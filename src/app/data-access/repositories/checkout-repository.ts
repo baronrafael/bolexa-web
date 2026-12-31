@@ -66,7 +66,9 @@ export class CheckoutRepository {
     ) => T,
   ): Promise<T> {
     const userId = this.auth.currentUser().id;
+    const assertCurrent = this.database.sessionGuard();
     const actions = await loadOrderActions();
+    assertCurrent();
     return this.database.transaction((update) => {
       if (!this.auth.hasRole('consumer') || this.auth.currentUser().id !== userId)
         throw new Error('Comprueba tu cuenta de comprador.');

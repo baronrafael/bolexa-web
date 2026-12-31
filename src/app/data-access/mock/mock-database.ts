@@ -14,6 +14,17 @@ import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-
 import { deviceStore, initialDemo, releaseDevice, snapshotKey } from './demo-storage';
 import { clone } from './mock-helpers';
 
+// An explicit reset can happen before the first snapshot exists, in which
+// case removing that snapshot would not notify any of the other tabs.
+const resetKey = 'bolexa.demo-reset.v1';
+function lastReset() {
+  try {
+    return localStorage.getItem(resetKey);
+  } catch {
+    return null;
+  }
+}
+
 type Change = (state: MockDatabaseState) => void;
 export type UpdateDraft = (change?: Change) => MockDatabaseState;
 
@@ -25,6 +36,8 @@ export class MockDatabase {
   private serial = Promise.resolve();
   private pending = Promise.resolve();
   private generation = 0;
+  private resetId = lastReset();
+  readonly stale = signal(false);
   private readonly persisted = signal(initialDemo.available);
   readonly locked = signal(initialDemo.locked);
   private readonly stateSignal = signal<MockDatabaseState>(this.loadInitialState());
@@ -35,16 +48,20 @@ export class MockDatabase {
   constructor(destroyRef?: DestroyRef) {
     if (!destroyRef || typeof window === 'undefined') return;
     const sync = (event: StorageEvent) => {
-      if (event.key !== snapshotKey && event.key !== null) return;
+      if (event.key !== snapshotKey && event.key !== resetKey && event.key !== null) return;
+      if (this.checkReset() || event.key === resetKey) return;
       if (!event.newValue) this.reset(false);
       else void this.refreshFromStorage();
     };
     window.addEventListener('storage', sync);
     // Recheck under the same lock as payment and approval, including after a suspended tab wakes.
     const expire = () => {
-      if (nextReviewDeadline(this.state()) > Date.now()) return;
+      if (this.checkReset() || nextReviewDeadline(this.state()) > Date.now()) return;
+      const generation = this.generation;
       void this.transaction((update) => {
         if (nextReviewDeadline(this.state()) <= Date.now()) update();
+      }).catch((error) => {
+        if (generation === this.generation) throw error;
       });
     };
     effect((onCleanup) => {
@@ -62,6 +79,16 @@ export class MockDatabase {
     });
   }
 
+  // A suspended document may miss storage events. Never reuse its old
+  // account data, pending writes or cached device key after a reset.
+  private checkReset() {
+    if (!this.stale() && lastReset() !== this.resetId) {
+      this.stale.set(true);
+      this.reset(false);
+    }
+    return this.stale();
+  }
+
   async refreshFromStorage(forWrite = false) {
     // Synchronous callers may start another update while the read is waiting.
     // Never let an earlier snapshot replace a newer change.
@@ -76,7 +103,12 @@ export class MockDatabase {
       const raw = localStorage.getItem(snapshotKey);
       if (!raw) return;
       const state = await (await deviceStore()).restore(raw);
-      if (revision !== this.pending || raw !== localStorage.getItem(snapshotKey)) return;
+      if (
+        revision !== this.pending ||
+        this.checkReset() ||
+        raw !== localStorage.getItem(snapshotKey)
+      )
+        return;
       if (!state) this.reset();
       else if (JSON.stringify(state) !== JSON.stringify(this.state())) this.stateSignal.set(state);
     } catch {
@@ -84,11 +116,22 @@ export class MockDatabase {
     }
   }
 
+  // Capture the session before any async work, including lazy loading a payment.
+  sessionGuard() {
+    const generation = this.generation;
+    return () => {
+      if (this.checkReset() || generation !== this.generation)
+        throw new Error('La demo se reinició. Recarga la página.');
+    };
+  }
+
   // Include the durable write in the lock so two tabs cannot sell the same inventory.
   async transaction<T>(commit: (update: UpdateDraft) => T): Promise<T> {
+    const assertCurrent = this.sessionGuard();
     const run = async () => {
+      assertCurrent();
       await this.refreshFromStorage(true);
-      const generation = this.generation;
+      assertCurrent();
       let draft: MockDatabaseState | undefined;
       const result = commit((change) => {
         draft ??= this.draft();
@@ -100,7 +143,8 @@ export class MockDatabase {
       if (draft) {
         this.persist(draft);
         await this.pending;
-        if (generation === this.generation) this.stateSignal.set(draft);
+        assertCurrent();
+        this.stateSignal.set(draft);
       }
       return result;
     };
@@ -158,6 +202,9 @@ export class MockDatabase {
     if (clear && typeof window !== 'undefined') {
       try {
         localStorage.removeItem(snapshotKey);
+        const id = crypto.randomUUID();
+        localStorage.setItem(resetKey, id);
+        this.resetId = id;
         this.persisted.set(true);
       } catch {
         this.persisted.set(false);
@@ -235,7 +282,7 @@ export class MockDatabase {
         } finally {
           window.removeEventListener('beforeunload', guard);
         }
-        if (generation !== this.generation) return;
+        if (generation !== this.generation || this.checkReset()) return;
         await (await deviceStore()).publish(snapshotKey, raw);
       })
       .catch(() => this.persisted.set(false));

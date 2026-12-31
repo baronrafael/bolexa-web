@@ -96,3 +96,111 @@ test('closing a waiting tab cancels its pending request and allows one clean ret
   await approve(page).click();
   await expectSinglePayment(page);
 });
+
+async function resetDemo(page: Page) {
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Demo').click();
+  await button('Reiniciar demo').click();
+  await button('Confirmar reinicio').click();
+  await expect(page.locator('.spotlight h1')).toBeVisible();
+}
+
+const restart = (page: Page) => page.getByRole('button', { name: 'Recargar página' });
+
+test('reset in another tab invalidates a prepared checkout even before the first purchase', async ({
+  page,
+  context,
+}) => {
+  await prepare(page);
+  const reset = await context.newPage();
+  await reset.goto('/profile');
+  expect(await readState(reset)).toBeNull();
+  await resetDemo(reset);
+  await expect(restart(page)).toBeVisible();
+  await expect(approve(page)).toHaveCount(0);
+  await restart(page).click();
+  const reference = page.getByRole('textbox', { name: 'Referencia de pago' });
+  await expect(reference).toBeEmpty();
+  await reference.fill('PM-291409');
+  await approve(page).click();
+  const id = await expectSinglePayment(page);
+  await page.reload();
+  expect(await expectSinglePayment(page)).toBe(id);
+});
+
+test('a reset cancels a payment that is already waiting for inventory', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/profile/edit');
+  await page.locator('[name=buyer-name]').fill('Antes del reinicio');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText(/Cambios guardados/)).toBeVisible();
+  const buyer = await context.newPage();
+  await prepare(buyer);
+  const gate = await holdPayments(page);
+  try {
+    await approve(buyer).click();
+    await expect.poll(gate.pending).toBe(1);
+    await resetDemo(page);
+    await expect(restart(buyer)).toBeVisible();
+  } finally {
+    await gate.release();
+  }
+  // Another request for this lock only runs after the stale write has finished.
+  await page.evaluate(() => navigator.locks.request('bolexa-demo-inventory', () => undefined));
+  expect(await readState(page)).toBeNull();
+  await expect(receipt(buyer)).toHaveCount(0);
+  await restart(buyer).click();
+  await expect(buyer.locator('[name=buyer-name]')).toHaveValue('Andrea Perez');
+  await expect(buyer.getByRole('textbox', { name: 'Referencia de pago' })).toBeEmpty();
+});
+
+test('a suspended checkout notices the reset on submit without a storage event', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() =>
+    window.addEventListener('storage', (e) => e.stopImmediatePropagation(), true),
+  );
+  await prepare(page);
+  const other = await context.newPage();
+  await other.goto('/profile');
+  await resetDemo(other);
+  await approve(page).click();
+  await expect(restart(page)).toBeVisible();
+  await expect(receipt(page)).toHaveCount(0);
+  expect(await readState(other)).toBeNull();
+});
+
+test('a reset closes an expanded QR and the old ticket cannot replace a new purchase', async ({
+  page,
+  context,
+}) => {
+  await prepare(page);
+  await approve(page).click();
+  const original = await expectSinglePayment(page);
+  await page
+    .getByRole('link', { name: /Ver entrada QR/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Ampliar QR' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/profile');
+  await resetDemo(other);
+  await expect(restart(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const qr = page.getByAltText(/Código QR/);
+  await expect(qr).toHaveCount(0);
+
+  await prepare(other);
+  await approve(other).click();
+  const fresh = await expectSinglePayment(other);
+  expect(fresh).not.toBe(original);
+  await restart(page).click();
+  await expect(page.getByText('Entrada no encontrada', { exact: true })).toBeVisible();
+  await expect(qr).toHaveCount(0);
+  await other.reload();
+  expect(await expectSinglePayment(other)).toBe(fresh);
+});

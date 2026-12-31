@@ -9,23 +9,7 @@ export const appLabels = {
   },
   navigation: {
     primaryAriaLabel: 'Principal',
-    organizerAriaLabel: 'Organizador',
-    organizerMobileAriaLabel: 'Organizador móvil',
     scannerAriaLabel: 'Escáner',
-    publicLinks: {
-      events: 'Eventos',
-      myTickets: 'Mis entradas',
-      profile: 'Perfil',
-      organizer: 'Organizador',
-      scanner: 'Escáner',
-    },
-    organizerLinks: {
-      dashboard: 'Resumen',
-      events: 'Eventos',
-      orders: 'Órdenes',
-      attendees: 'Asistentes',
-      reports: 'Reportes',
-    },
     scannerLinks: {
       events: 'Eventos',
       scanner: 'Escáner',
@@ -40,22 +24,12 @@ export const appLabels = {
   },
   auth: {
     areaSwitcherPrefix: 'Área',
-    switcherPrefix: 'Entrar como',
     roleLabels: {
       consumer: 'Comprador',
       organizer: 'Organizador',
       scanner: 'Escáner',
       admin: 'Admin',
     } satisfies Record<UserRole, string>,
-  },
-  shells: {
-    organizer: {
-      subtitle: 'Portal organizador',
-      demoContext: 'Producciones Avila · Demo',
-    },
-    scanner: {
-      mode: 'Modo operativo',
-    },
   },
   checkout: {
     backToEvent: 'Volver al evento',
@@ -76,7 +50,6 @@ export const appLabels = {
       name: 'Andrea Pérez',
       email: 'andrea@example.com',
       phone: '+58 414-000-0000',
-      reference: 'Ej. PM-123456, Zelle ID o hash USDT',
     },
     validation: {
       nameRequired: 'Ingresa el nombre del titular.',
@@ -120,7 +93,6 @@ export const appLabels = {
   myTickets: {
     title: 'Mis entradas',
     eventFallback: 'Evento no disponible',
-    emptyAction: 'Explorar eventos',
     errorTitle: 'No pudimos cargar tus entradas',
     errorDescription: 'Vuelve a intentarlo para consultar tus entradas y compras.',
     loadingTitle: 'Cargando tus entradas',
@@ -146,11 +118,9 @@ export const appLabels = {
       clear: 'Limpiar',
     },
     eventCard: {
-      noImage: 'Imagen del evento',
       from: 'Desde',
       available: 'disponibles',
       soldOut: 'Agotado',
-      viewEvent: 'Ver evento',
       categories: {
         concert: 'Concierto',
         sports: 'Deportes',

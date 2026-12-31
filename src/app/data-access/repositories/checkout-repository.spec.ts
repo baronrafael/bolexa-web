@@ -93,6 +93,25 @@ describe('CheckoutRepository', () => {
     result: 'approved' as const,
   };
 
+  it('cancels a purchase when the same tab resets before payment actions load', async () => {
+    const payment = repository.placeOrder({
+      ...intent,
+      eventId: 'event-final-temporada',
+      items: [{ ticketTypeId: 'tt-final-general', quantity: 2 }],
+      quote: {
+        subtotal: 40,
+        fees: 3.2,
+        total: 43.2,
+        currency: 'USD',
+        unitPrices: { 'tt-final-general': 20 },
+      },
+    });
+    const fresh = database.reset();
+    await expect(payment).rejects.toThrow(/reinició/);
+    expect(database.state().orders).toEqual(fresh.orders);
+    expect(database.state().tickets).toEqual(fresh.tickets);
+  });
+
   it('writes one complete checkout and replays the same purchase even without a reference', async () => {
     const card = { ...intent, paymentMethod: 'card' as const, paymentReference: undefined };
     const before = database.snapshot();

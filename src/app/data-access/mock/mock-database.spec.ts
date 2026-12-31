@@ -22,6 +22,20 @@ describe('Demo persistence', () => {
     expect(db.state().users[0].name).toBe('Segundo cambio');
   });
 
+  it('drops queued changes on reset and accepts a fresh edit in the same tab', async () => {
+    const db = TestBed.inject(MockDatabase);
+    const stale = vi.fn();
+    const pending = db.modify(stale);
+    db.reset();
+    await expect(pending).rejects.toThrow(/reinició/);
+    expect(stale).not.toHaveBeenCalled();
+    expect(db.stale()).toBe(false);
+    await db.modify((state) => {
+      state.users[0].name = 'Nuevo perfil';
+    });
+    expect(db.state().users[0].name).toBe('Nuevo perfil');
+  });
+
   it('protects an in-flight save and releases navigation even without durable storage', async () => {
     const db = TestBed.inject(MockDatabase);
     const canUnload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));

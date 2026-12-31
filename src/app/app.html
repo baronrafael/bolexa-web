@@ -2,10 +2,20 @@
 @if (changingPage()) {
   <div class="route-progress" aria-hidden="true"></div>
 }
-@if (locked()) {
+@if (demo.locked()) {
   <p role="alert" class="bg-base-200 text-warning px-4 py-3 text-center text-sm">
     No se pudieron abrir los datos guardados. Revisa los permisos del navegador y vuelve a cargar la
     página. Para borrar la copia y comenzar de nuevo, elige «Reiniciar demo» en el menú Demo.
   </p>
 }
-<router-outlet />
+@if (demo.stale()) {
+  <main class="page max-w-lg pt-12">
+    <div role="alert">
+      <h1 class="section-title">La demo se reinició en otra pestaña</h1>
+      <p class="my-4 text-muted">Recarga para continuar con los datos actuales.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="reload()">Recargar página</button>
+  </main>
+} @else {
+  <router-outlet />
+}
