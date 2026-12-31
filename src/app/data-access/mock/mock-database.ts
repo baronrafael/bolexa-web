@@ -3,14 +3,17 @@ import { computed, DestroyRef, effect, Injectable, signal } from '@angular/core'
 import { MockDatabaseState } from '../models';
 import { paidSalesByType } from '../paid-sales';
 import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-data';
+import { deviceStore, initialDemo, releaseDevice, snapshotKey } from './demo-storage';
 import { clone } from './mock-helpers';
 
 @Injectable({
   providedIn: 'root',
 })
 export class MockDatabase {
-  private readonly storageKey = 'bolexa.mock-db.v1';
-  private readonly persisted = signal(true);
+  private pending = Promise.resolve();
+  private generation = 0;
+  private readonly persisted = signal(initialDemo.available);
+  readonly locked = signal(initialDemo.locked);
   private readonly stateSignal = signal<MockDatabaseState>(this.loadInitialState());
   readonly lastSavePersisted = this.persisted.asReadonly();
   readonly state = this.stateSignal.asReadonly();
@@ -19,7 +22,9 @@ export class MockDatabase {
   constructor(destroyRef?: DestroyRef) {
     if (!destroyRef || typeof window === 'undefined') return;
     const sync = (event: StorageEvent) => {
-      if (event.key === this.storageKey && event.newValue) this.refreshFromStorage();
+      if (event.key !== snapshotKey && event.key !== null) return;
+      if (!event.newValue) this.reset(false);
+      else void this.refreshFromStorage();
     };
     window.addEventListener('storage', sync);
     // Recheck under the same lock as payment and approval, including after a suspended tab wakes.
@@ -44,24 +49,32 @@ export class MockDatabase {
     });
   }
 
-  refreshFromStorage(): void {
-    if (!this.lastSavePersisted()) return;
-    const saved = this.readFromStorage();
-    if (
-      saved &&
-      Array.isArray(saved.tickets) &&
-      Array.isArray(saved.events) &&
-      JSON.stringify(saved) !== JSON.stringify(this.state())
-    )
-      this.stateSignal.set(saved);
+  async refreshFromStorage() {
+    // Synchronous callers may start another update while the read is waiting.
+    // Never let an earlier snapshot replace a newer change.
+    const revision = this.pending;
+    await revision;
+    if (revision !== this.pending || !this.lastSavePersisted() || typeof window === 'undefined')
+      return;
+    try {
+      const raw = localStorage.getItem(snapshotKey);
+      if (!raw) return;
+      const state = await (await deviceStore()).restore(raw);
+      if (revision !== this.pending || raw !== localStorage.getItem(snapshotKey)) return;
+      if (!state) this.reset();
+      else if (JSON.stringify(state) !== JSON.stringify(this.state())) this.stateSignal.set(state);
+    } catch {
+      this.persisted.set(false);
+    }
   }
 
-  // Refresh inside the lock so another tab cannot sell the same inventory
-  // between the availability check and the synchronous write.
+  // Include the durable write in the lock so two tabs cannot sell the same inventory.
   async transaction<T>(commit: () => T): Promise<T> {
-    const run = () => {
-      this.refreshFromStorage();
-      return commit();
+    const run = async () => {
+      await this.refreshFromStorage();
+      const result = commit();
+      await this.pending;
+      return result;
     };
     return typeof navigator !== 'undefined' && navigator.locks
       ? navigator.locks.request('bolexa-demo-inventory', run)
@@ -83,20 +96,44 @@ export class MockDatabase {
     return clone(nextState);
   }
 
-  reset(): MockDatabaseState {
+  reset(clear = true): MockDatabaseState {
+    this.generation++;
+    this.locked.set(false);
+    this.pending = releaseDevice(clear).catch(() => this.persisted.set(false));
     const nextState = createInitialMockDatabase();
-
     this.stateSignal.set(nextState);
-    this.persist(nextState);
-
+    if (clear && typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(snapshotKey);
+        this.persisted.set(true);
+      } catch {
+        this.persisted.set(false);
+      }
+    }
     return clone(nextState);
+  }
+
+  async whenSaved() {
+    await this.pending;
+    return this.lastSavePersisted();
+  }
+
+  async prepareStorage() {
+    this.checkStorage();
+    if (!this.persisted()) return;
+    try {
+      await (await deviceStore()).ready();
+      await this.pending;
+    } catch {
+      this.persisted.set(false);
+    }
   }
 
   checkStorage(): void {
     if (typeof window !== 'undefined' && this.persisted()) {
       // A storage read can work even when writes are blocked or the quota is full.
       try {
-        const key = this.storageKey + '.probe';
+        const key = snapshotKey + '.probe';
         if (localStorage.getItem(key) !== null) return;
         localStorage.setItem(key, '1');
         localStorage.removeItem(key);
@@ -107,46 +144,46 @@ export class MockDatabase {
   }
 
   private loadInitialState(): MockDatabaseState {
-    const savedState = this.readFromStorage();
-
-    if (savedState && refreshDemoDates(savedState)) this.persist(savedState);
-    return savedState ?? createInitialMockDatabase();
-  }
-
-  private readFromStorage(): MockDatabaseState | null {
-    try {
-      if (typeof localStorage === 'undefined') {
-        return null;
-      }
-
-      const rawState = localStorage.getItem(this.storageKey);
-
-      if (!rawState) return null;
-      const state = JSON.parse(rawState) as MockDatabaseState;
-      const guest = guestBuyer();
-      if (!state.users.some((u) => u.id === guest.id || u.email.toLowerCase() === guest.email))
-        state.users.push(guest);
-      // Older demos displayed this layout directly in the event page.
-      const festival = state.events.find((e) => e.id === 'event-caracas-music-fest');
-      if (festival) festival.requiresQueue ??= true;
-      if (festival?.venueId === 'venue-terraza-ccct' && festival.zoneOrder === undefined)
-        festival.zoneOrder = ['tt-cmf-vip', 'tt-cmf-general'];
-      return state;
-    } catch {
-      return null;
+    const state = initialDemo.state;
+    initialDemo.state = null;
+    if (!state) {
+      const demo = createInitialMockDatabase();
+      // An unreadable snapshot may contain transfers and revoked passes.
+      // Never reissue the seed tickets in its place.
+      if (this.locked()) return { ...demo, orders: [], orderItems: [], tickets: [], checkIns: [] };
+      return demo;
     }
+    const guest = guestBuyer();
+    if (!state.users.some((u) => u.id === guest.id || u.email.toLowerCase() === guest.email))
+      state.users.push(guest);
+    // Older demos displayed this layout directly in the event page.
+    const festival = state.events.find((e) => e.id === 'event-caracas-music-fest');
+    if (festival) festival.requiresQueue ??= true;
+    if (festival?.venueId === 'venue-terraza-ccct' && festival.zoneOrder === undefined)
+      festival.zoneOrder = ['tt-cmf-vip', 'tt-cmf-general'];
+    if (refreshDemoDates(state)) this.persist(state);
+    return state;
   }
 
   private persist(state: MockDatabaseState): void {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(this.storageKey, JSON.stringify(state));
-        this.persisted.set(true);
-      } else {
-        this.persisted.set(false);
-      }
-    } catch {
-      this.persisted.set(false);
-    }
+    this.checkStorage();
+    if (!this.persisted() || typeof window === 'undefined') return;
+    const generation = this.generation;
+    // The first save can include opening IndexedDB. Warn only during that short
+    // window, before the data is durable. In-app navigation stays available.
+    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', guard);
+    this.pending = this.pending
+      .then(async () => {
+        let raw: string;
+        try {
+          if (generation !== this.generation) return;
+          raw = await (await deviceStore()).seal(state);
+        } finally {
+          window.removeEventListener('beforeunload', guard);
+        }
+        if (generation === this.generation) localStorage.setItem(snapshotKey, raw);
+      })
+      .catch(() => this.persisted.set(false));
   }
 }

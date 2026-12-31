@@ -30,7 +30,15 @@ export async function verifyStartupPreviews(browser, localUrl) {
       await page.waitForFunction(
         () => performance.getEntriesByName('first-contentful-paint').length > 0,
       );
-      await page.evaluate(() => document.fonts.ready);
+      // document.fonts.ready may wait for the very stylesheet held by this test.
+      // Require actual font faces from the preview and bound the wait.
+      await page.waitForFunction(
+        (family) =>
+          Array.from(document.fonts).some(
+            (face) => face.family === family && face.status === 'loaded',
+          ),
+        path === checkout ? 'Outfit' : 'Anton',
+      );
       const title = await preview.textContent();
       const before = await preview.boundingBox();
       assert.ok(title && before, path);
@@ -149,7 +157,7 @@ async function verifyCheckoutFallback(browser, outputs, localUrl) {
 // Block the real, hashed module in a cold browser. A dev-server mock cannot catch
 // the router replacing the original URL when initial navigation fails.
 export async function verifyRouteRecovery(browser, root, localUrl) {
-  const { outputs } = JSON.parse(readFileSync(join(root, '..', 'stats.json'), 'utf8'));
+  const { outputs } = JSON.parse(readFileSync(join(root, '..', 'browser-stats.json'), 'utf8'));
   const checkout = '/checkout/event-caracas-music-fest';
   const profile = '/profile';
   const cases = [

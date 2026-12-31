@@ -6,7 +6,20 @@
       </div>
 
       <div class="shell-actions">
-        <app-demo-controls />
+        @defer (on interaction) {
+          <app-demo-controls [initiallyOpen]="true" />
+        } @placeholder {
+          <button
+            class="btn btn-ghost btn-sm text-muted demo-trigger"
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          >
+            Demo
+          </button>
+        } @error {
+          <button type="button" class="btn btn-ghost btn-sm" disabled>Demo sin conexión</button>
+        }
         <app-demo-role-switcher />
       </div>
     </div>

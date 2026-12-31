@@ -1,3 +1,4 @@
+import { approvedCover } from '../../data-access/cover-policy';
 import { demoCovers } from '../../data-access/mock/demo-covers';
 
 const bundled = new Map(
@@ -33,8 +34,7 @@ const covers = {
 } as const;
 
 export function coverImage(url: string | undefined, kind: CoverKind) {
-  if (!url?.startsWith('https://images.unsplash.com/'))
-    return { src: url || fallback, srcset: null };
+  if (!approvedCover(url)) return { src: fallback, srcset: null };
 
   if (bundled.has(url)) {
     const source = (w: number) => bundledCover(url, w)!;

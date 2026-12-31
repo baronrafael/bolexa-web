@@ -31,7 +31,7 @@ describe('Buyer notices', () => {
     expect(page.querySelectorAll('article')).toHaveLength(1);
     click('Marcar todas');
     expect(page.textContent).toContain('Estás al día');
-    expect(new MockDatabase().state().readNotices?.['user-andrea']).toHaveLength(2);
+    expect(TestBed.inject(MockDatabase).state().readNotices?.['user-andrea']).toHaveLength(2);
     click('Ver todas');
     expect(page.querySelectorAll('article')).toHaveLength(2);
   });

@@ -124,13 +124,9 @@ export class Orders {
 
   protected readonly csvRows = computed(() => [
     [
-      'Orden',
-      'Fecha ISO',
-      'Comprador',
-      'Correo',
+      'Fecha (UTC)',
       'Estado',
       'Método',
-      'Referencia',
       'Entradas solicitadas',
       'Emitidas',
       'Moneda',
@@ -139,15 +135,11 @@ export class Orders {
       'Total',
     ],
     ...this.filteredOrders().map((entry) => {
-      const { order, buyer } = entry;
+      const { order } = entry;
       return [
-        order.id,
-        order.createdAt,
-        buyer.name,
-        buyer.email,
+        order.createdAt.slice(0, 10),
         this.labels.shared.statusBadge.order[order.status],
         this.paymentMethodLabel(order.paymentMethod),
-        order.paymentReference ?? '',
         this.itemCount(entry),
         this.ticketCount(entry),
         order.currency,

@@ -50,7 +50,13 @@ describe('CheckoutPage validation', () => {
     expect(preview()).toContain('0,80');
     expect(page.querySelector('app-ticket-options')).toBeNull();
     page.querySelector('summary')!.click();
-    await vi.waitFor(() => expect(page.querySelector('app-ticket-options')).toBeTruthy());
+    await vi.waitFor(
+      () => {
+        fixture.detectChanges();
+        expect(page.querySelector('button[aria-label="Agregar entrada General"]')).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
     page.querySelector<HTMLButtonElement>('button[aria-label="Agregar entrada General"]')!.click();
     await fixture.whenStable();
     expect(preview()).toContain('21,60');

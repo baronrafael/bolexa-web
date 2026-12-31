@@ -2,7 +2,10 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
-bootstrapApplication(App, appConfig)
+import { restoreDemo } from './app/data-access/mock/demo-storage';
+
+restoreDemo()
+  .then(() => bootstrapApplication(App, appConfig))
   .then(async (app) => {
     await app.whenStable();
     document.querySelector('.startup')?.remove();

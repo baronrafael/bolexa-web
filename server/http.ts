@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, extname } from 'node:path';
+import { securityHeaders } from './security-headers';
 import { renderPublicPage } from './public-page';
 
 const types = new Map(
@@ -19,13 +20,14 @@ const types = new Map(
 // output are served. No request host, cookies or query parameters enter the page.
 export function createPublicServer(root = 'dist/bolexa-web/browser') {
   const shell = readFileSync(join(root, 'app.html'), 'utf8');
+  const headers = securityHeaders(shell);
   const assets = new Map<string, { file: string; type: string }>();
   for (const file of readdirSync(root, { recursive: true, encoding: 'utf8' })) {
     const type = types.get(extname(file));
     if (type) assets.set('/' + file.replaceAll('\\', '/'), { type, file: join(root, file) });
   }
   return createServer(async (req, res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
+    for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
       return;

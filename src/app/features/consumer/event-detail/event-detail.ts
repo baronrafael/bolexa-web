@@ -21,7 +21,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { catalogFilters, preparePage } from '../../../core/navigation/purchase-pages';
-import { appLabels } from '../../../core/content/app-labels';
+import { eventDetailLabels } from '../../../core/content/event-detail-labels';
 import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import { EventDetail as EventDetailModel } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -73,7 +73,7 @@ export class EventDetail {
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();
 
-  protected readonly labels = appLabels;
+  protected readonly labels = eventDetailLabels;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
@@ -180,7 +180,7 @@ export class EventDetail {
     } catch {
       if (this.pageState.isCurrent(requestId)) {
         this.eventDetail.set(null);
-        this.pageState.setError(requestId, this.labels.eventDetail.errorDescription);
+        this.pageState.setError(requestId, this.labels.errorDescription);
       }
     } finally {
       this.pageState.finish(requestId);

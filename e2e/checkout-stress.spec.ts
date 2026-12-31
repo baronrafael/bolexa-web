@@ -1,12 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { MockDatabaseState } from '../src/app/data-access/models';
+import { savedState as database, saveState } from './demo-state';
 
 const seats = '/checkout/event-noches-stand-up?tt-standup-platea=B1';
 const general = '/checkout/event-caracas-music-fest?tt-cmf-general=1';
 const approve = (page: Page) => page.getByRole('button', { name: /Simular pago aprobado/ });
 const reference = (page: Page) => page.getByRole('button', { name: /Usar referencia/ }).click();
-const database = (page: Page): Promise<MockDatabaseState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('bolexa.mock-db.v1')!));
 
 test('expired hold requires renewal, decline preserves the seat for a successful retry', async ({
   page,
@@ -49,10 +47,7 @@ test('two tabs compete for the last ticket and the loser can return to the event
   seed.events.find((e) => e.id === 'event-caracas-music-fest')!.requiresQueue = false;
   const type = seed.ticketTypes.find((t) => t.id === 'tt-cmf-general')!;
   type.quantityTotal = type.quantitySold + 1;
-  await page.evaluate(
-    (data) => localStorage.setItem('bolexa.mock-db.v1', JSON.stringify(data)),
-    seed,
-  );
+  await saveState(page, seed);
   const pages = [page, await context.newPage()];
   await Promise.all(
     pages.map(async (tab) => {

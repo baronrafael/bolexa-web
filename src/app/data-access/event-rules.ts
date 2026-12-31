@@ -1,3 +1,4 @@
+import { approvedCover } from './cover-policy';
 import { availableQuantity } from './event-availability';
 import { validSeats } from './seating';
 import type {
@@ -12,13 +13,7 @@ export type TicketDraft = SaveTicketTypeInput & {
 };
 
 export function validCover(value: string) {
-  if (!value.trim()) return true;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch {
-    return false;
-  }
+  return !value.trim() || approvedCover(value.trim());
 }
 
 export function validPrice(value: number) {
@@ -118,7 +113,7 @@ export function eventErrors(
         : '',
     coverImageUrl: validCover(input.coverImageUrl ?? '')
       ? ''
-      : 'Usa un enlace HTTPS sin credenciales.',
+      : 'Usa una foto de images.unsplash.com o deja el campo vacío.',
     tickets:
       inventory ||
       (input.showZoneMap && types.length < 2

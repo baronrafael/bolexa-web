@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, computed, inject, input } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
+import { eventDetailLabels } from '../../../core/content/event-detail-labels';
 import { FavoritesRepository } from '../../../data-access/repositories/favorites-repository';
 import type { EventDetail } from '../../../data-access/models';
 import { TicketDate } from '../../../shared/ui/ticket-date';
@@ -19,7 +20,7 @@ export class EventPoster {
   readonly eventDetail = input.required<EventDetail>({ alias: 'appEventPoster' });
   readonly filters = input<Params>({});
   protected readonly fromFavorites = computed(() => this.filters()['from'] === 'favorites');
-  protected readonly labels = appLabels;
+  protected readonly labels = eventDetailLabels;
   protected readonly favorites = inject(FavoritesRepository);
   protected readonly posterSizes = coverSizes.poster;
   protected readonly eventDate = computed(() =>

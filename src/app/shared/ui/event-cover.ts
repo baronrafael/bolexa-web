@@ -5,6 +5,7 @@ export { bundledCover, coverImage, coverSizes } from './cover-sources';
 @Directive({
   selector: 'img[appEventCover]',
   host: {
+    referrerpolicy: 'no-referrer',
     '[attr.srcset]': 'image().srcset',
     '[src]': 'image().src',
     '(error)': 'failed.set(true)',

@@ -47,7 +47,7 @@ export class MockAuth {
   saveBuyerProfile(
     contact: Pick<User, 'name' | 'email' | 'phone'>,
     preferences: NonNullable<User['purchasePreferences']>,
-  ): boolean {
+  ): Promise<boolean> {
     const current = this.currentUser();
     if (current.role !== 'consumer') throw new Error('Solo el comprador puede editar este perfil.');
     this.database.update((state) => {
@@ -59,7 +59,7 @@ export class MockAuth {
       buyer.purchasePreferences = { ...preferences };
       buyer.updatedAt = new Date().toISOString();
     });
-    return this.database.lastSavePersisted();
+    return this.database.whenSaved();
   }
 
   isEmailTaken(email: string): boolean {

@@ -5,7 +5,7 @@
     class="back"
     [routerLink]="fromFavorites() ? '/favorites' : '/events'"
     [queryParams]="fromFavorites() ? null : filters()"
-    [attr.aria-label]="fromFavorites() ? 'Volver a favoritos' : labels.eventDetail.backToEvents"
+    [attr.aria-label]="fromFavorites() ? 'Volver a favoritos' : labels.backToEvents"
   >
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7" /></svg>
   </a>

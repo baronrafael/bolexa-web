@@ -55,7 +55,7 @@ export class CheckoutRepository {
   private readonly auth = inject(MockAuth);
 
   constructor() {
-    this.database.checkStorage();
+    void this.database.prepareStorage();
   }
 
   private async write<T>(

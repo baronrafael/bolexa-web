@@ -117,7 +117,8 @@ nav svg {
   .shell-actions > a:first-child {
     justify-self: end;
   }
-  app-demo-controls {
+  app-demo-controls,
+  .demo-trigger {
     grid-column: 1;
   }
   app-demo-role-switcher {

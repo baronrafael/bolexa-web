@@ -1,13 +1,4 @@
-import {
-  AdmissionStatus,
-  EventCategory,
-  EventStatus,
-  OrderStatus,
-  OrganizerStatus,
-  ScanResultStatus,
-  TicketTypeStatus,
-  UserRole,
-} from '../../data-access/models';
+import type { EventCategory, UserRole } from '../../data-access/models';
 
 export const appLabels = {
   brand: {
@@ -57,29 +48,6 @@ export const appLabels = {
       admin: 'Admin',
     } satisfies Record<UserRole, string>,
   },
-  demo: {
-    trigger: 'Demo',
-    close: 'Cerrar',
-    title: 'Probar Bolexa',
-    description:
-      'Compra una entrada, consulta su QR en Mis entradas y registra el ingreso en el escáner.',
-    featuredEvent: 'Evento de prueba: Caracas Music Fest',
-    qrCode: 'QR de prueba: BLX-CMF-GEN-1001',
-    qrValue: 'BLX-CMF-GEN-1001',
-    copyQr: 'Copiar QR',
-    copyDone: 'QR copiado.',
-    openScannerWithQr: 'Escanear QR',
-    happyPathTitle: 'Recorrido de prueba',
-    happyPath:
-      'Prueba la fila en Caracas Music Fest o elige otro evento para comprar directamente.',
-    reset: 'Reiniciar demo',
-    links: {
-      event: 'Comprar entrada',
-      tickets: 'Mis entradas',
-      scanner: 'Escáner',
-      dashboard: 'Panel',
-    },
-  },
   shells: {
     organizer: {
       subtitle: 'Portal organizador',
@@ -89,27 +57,10 @@ export const appLabels = {
       mode: 'Modo operativo',
     },
   },
-  eventDetail: {
-    backToEvents: 'Volver a eventos',
-    description: 'Sobre el evento',
-    tickets: 'Elige tus entradas',
-    noTicketsSelected: 'Elige al menos una entrada para continuar.',
-    continueToCheckout: 'Continuar',
-    purchaseRestrictedTitle: 'Vista de consulta',
-    purchaseRestrictedDescription:
-      'Para comprar entradas, cambia al perfil de comprador en el menú superior.',
-    ticketsReadOnly: 'Tipos de entrada',
-    unavailable: 'No hay entradas a la venta para este evento.',
-    notFoundTitle: 'Evento no encontrado',
-    notFoundDescription: 'El evento que buscas no existe o no está publicado.',
-    errorTitle: 'No pudimos cargar el evento',
-    errorDescription: 'Intenta nuevamente antes de continuar la compra.',
-    loadingTitle: 'Cargando evento',
-  },
   checkout: {
     backToEvent: 'Volver al evento',
     title: 'Completa tu compra',
-    description: 'Compra de prueba sin cargos reales.',
+    description: 'Compra de prueba sin cargos reales. Usa datos ficticios.',
     temporary:
       'Este navegador no permite guardar la compra. Si recargas o cierras la página, perderás la orden y las entradas de la demo.',
     buyerInfo: 'Tus datos',
@@ -180,49 +131,6 @@ export const appLabels = {
     cta: 'Volver al inicio',
   },
   shared: {
-    statusBadge: {
-      fallback: 'Estado',
-      event: {
-        draft: 'Borrador',
-        published: 'Publicado',
-        cancelled: 'Cancelado',
-        completed: 'Completado',
-      } satisfies Record<EventStatus, string>,
-      organizer: {
-        pending: 'Pendiente',
-        active: 'Activo',
-        suspended: 'Suspendido',
-      } satisfies Record<OrganizerStatus, string>,
-      ticketType: {
-        active: 'Activo',
-        paused: 'Pausado',
-        sold_out: 'Agotado',
-      } satisfies Record<TicketTypeStatus, string>,
-      order: {
-        pending: 'Pendiente',
-        paid: 'Pagado',
-        cancelled: 'Cancelado',
-        expired: 'Expirado',
-        refunded: 'Reembolsado',
-        manual_review: 'En revisión',
-        failed: 'Fallido',
-      } satisfies Record<OrderStatus, string>,
-      ticket: {
-        listed: 'En reventa',
-        valid: 'Válido',
-        used: 'Usado',
-        cancelled: 'Cancelado',
-        refunded: 'Reembolsado',
-      } satisfies Record<AdmissionStatus, string>,
-      scan: {
-        accepted: 'Válido',
-        already_used: 'Ya usado',
-        invalid_ticket: 'Inválido',
-        wrong_event: 'Evento incorrecto',
-        cancelled: 'Cancelado',
-        refunded: 'Reembolsado',
-      } satisfies Record<ScanResultStatus, string>,
-    },
     emptyState: {
       eyebrow: 'Sin resultados',
       title: 'No hay información para mostrar',

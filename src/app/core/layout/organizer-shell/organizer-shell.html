@@ -3,7 +3,20 @@
     <a class="brand-link lg:hidden" routerLink="/">{{ labels.brand.name }}</a>
     <p class="hidden lg:block text-sm text-muted">{{ name() }} · Demo</p>
     <div class="shell-actions sm:gap-3">
-      <app-demo-controls />
+      @defer (on interaction) {
+        <app-demo-controls [initiallyOpen]="true" />
+      } @placeholder {
+        <button
+          class="btn btn-ghost btn-sm text-muted demo-trigger"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+        >
+          Demo
+        </button>
+      } @error {
+        <button type="button" class="btn btn-ghost btn-sm" disabled>Demo sin conexión</button>
+      }
       <a class="btn btn-ghost btn-sm hidden sm:inline-flex" routerLink="/events">Ver cartelera</a>
       <app-demo-role-switcher />
     </div>

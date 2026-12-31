@@ -1,6 +1,6 @@
 import { StateIcon, StateIconName } from '../state-icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { appLabels } from '../../../core/content/app-labels';
+import { statusLabels } from '../../../core/content/status-labels';
 
 export type StatusBadgeTone =
   | 'neutral'
@@ -23,7 +23,7 @@ export class StatusBadge {
   readonly label = input<string>();
   readonly tone = input<StatusBadgeTone>();
 
-  private readonly labels = appLabels.shared.statusBadge;
+  private readonly labels = statusLabels;
   private readonly statusLabels: Record<string, string> = {
     ...this.labels.event,
     ...this.labels.organizer,

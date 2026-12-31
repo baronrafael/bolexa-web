@@ -73,6 +73,8 @@ try {
       headers: { cookie: 'session=private-parameter', 'x-forwarded-host': 'private-parameter' },
     });
     assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
     checkPage(await res.text(), page.path, detail);
   }
   const neutral = readFileSync(join(root, 'app.html'), 'utf8');
@@ -106,6 +108,8 @@ try {
     const res = await fetch(base + path);
     assert.equal(res.status, path === '/unknown' || path === '/events/missing' ? 404 : 200);
     assert.equal(res.headers.get('cache-control'), 'private, no-store');
+    assert.equal(res.headers.get('x-frame-options'), 'DENY');
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
     assert.equal(await res.text(), neutral);
   }
   assert.equal((await fetch(base + event.path, { method: 'POST' })).status, 405);
@@ -140,6 +144,12 @@ try {
     const page = await browser.newPage({ viewport: { width: 390, height: 840 } });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    await page.exposeFunction('recordViolation', (directive) => errors.push(directive));
+    await page.addInitScript(() =>
+      document.addEventListener('securitypolicyviolation', (event) =>
+        window.recordViolation(event.effectiveDirective),
+      ),
+    );
     page.setDefaultTimeout(7500);
     await page.goto(base + event.path + '?from=private-parameter');
     await enterSale(page);

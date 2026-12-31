@@ -245,19 +245,8 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .table,
   .numeric {
     font-variant-numeric: tabular-nums;
-  }
-  .table th {
-    font-weight: 600;
-    color: var(--color-muted);
-  }
-  .table :is(thead, tbody) tr {
-    border-color: var(--color-line);
-  }
-  .table tbody tr:hover {
-    background: var(--color-base-300);
   }
   .meter {
     overflow: hidden;

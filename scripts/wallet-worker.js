@@ -1,4 +1,4 @@
-/* global walletAssets, walletShell, walletCache */
+/* global walletAssets, walletShell, walletCache, walletHeaders */
 // The build supplies an account-neutral shell and only its fingerprinted wallet dependencies.
 // Never cache navigation responses, order data, QR images or requests to other origins.
 const resources = new Set(walletAssets.map((path) => new URL(path, self.location.origin).href));
@@ -58,6 +58,7 @@ self.addEventListener('message', (event) => {
 function offlinePage() {
   return new Response(walletShell, {
     headers: {
+      ...walletHeaders,
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Robots-Tag': 'noindex, nofollow',

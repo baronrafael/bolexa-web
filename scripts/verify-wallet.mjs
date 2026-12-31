@@ -56,8 +56,14 @@ async function verify(baseURL, mobile) {
   const open = async (path) => {
     const p = await context.newPage();
     const response = await p.goto(path);
-    if (disconnected)
+    if (disconnected) {
       assert(response.fromServiceWorker(), 'Offline navigation should use the wallet worker');
+      const headers = response.headers();
+      assert.equal(headers['cache-control'], 'no-store');
+      assert.equal(headers['x-content-type-options'], 'nosniff');
+      assert.equal(headers['x-frame-options'], 'DENY');
+      assert.match(headers['content-security-policy'], /frame-ancestors 'none'/);
+    }
     return p;
   };
   try {
@@ -174,7 +180,7 @@ async function verify(baseURL, mobile) {
 }
 
 async function unavailable(baseURL) {
-  for (const mode of ['storage', 'worker']) {
+  for (const mode of ['storage', 'key', 'worker']) {
     const context = await browser.newContext({
       baseURL,
       viewport: { width: 360, height: 740 },
@@ -187,6 +193,7 @@ async function unavailable(baseURL) {
           Storage.prototype.setItem = function () {
             throw new DOMException('Quota', 'QuotaExceededError');
           };
+        else if (mode === 'key') Object.defineProperty(window, 'indexedDB', { value: undefined });
         else
           Object.defineProperty(navigator.serviceWorker, 'register', {
             value: async () => {
@@ -198,7 +205,7 @@ async function unavailable(baseURL) {
       await p.goto(wallet);
       const status = p.locator('app-offline-access');
       await expect(status).toContainText(
-        mode === 'storage' ? 'Acceso solo en esta pestaña' : 'No se pudo preparar',
+        mode !== 'worker' ? 'Acceso solo en esta pestaña' : 'No se pudo preparar',
       );
       await expect(ready(p)).toHaveCount(0);
       await context.setOffline(true);

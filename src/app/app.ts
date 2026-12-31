@@ -7,6 +7,7 @@ import {
   inject,
   Injector,
 } from '@angular/core';
+import { MockDatabase } from './data-access/mock/mock-database';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 @Component({
@@ -17,6 +18,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
+  protected readonly locked = inject(MockDatabase).locked;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);

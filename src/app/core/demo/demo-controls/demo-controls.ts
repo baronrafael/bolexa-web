@@ -5,12 +5,13 @@ import {
   HostListener,
   inject,
   signal,
+  input,
   afterNextRender,
   Injector,
 } from '@angular/core';
 import { DemoNavigation } from '../../auth/demo-navigation';
 import { MockAuth } from '../../auth/mock-auth';
-import { appLabels } from '../../content/app-labels';
+import { demoLabels } from './demo-labels';
 
 interface DemoLink {
   role: 'consumer' | 'organizer' | 'scanner';
@@ -27,25 +28,29 @@ interface DemoLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DemoControls {
+  readonly initiallyOpen = input(false);
+  ngOnInit() {
+    if (this.initiallyOpen()) this.toggleMenu();
+  }
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly auth = inject(MockAuth);
   private readonly navigation = inject(DemoNavigation);
 
-  protected readonly labels = appLabels.demo;
+  protected readonly labels = demoLabels;
   protected readonly isOpen = signal(false);
   protected readonly confirming = signal(false);
   protected readonly copyFailed = signal(false);
   protected readonly copyDone = signal(false);
   protected readonly demoLinks: DemoLink[] = [
-    { role: 'consumer', label: appLabels.demo.links.event, path: '/events/caracas-music-fest' },
-    { role: 'consumer', label: appLabels.demo.links.tickets, path: '/my-tickets' },
+    { role: 'consumer', label: demoLabels.links.event, path: '/events/caracas-music-fest' },
+    { role: 'consumer', label: demoLabels.links.tickets, path: '/my-tickets' },
     {
       role: 'scanner',
-      label: appLabels.demo.links.scanner,
+      label: demoLabels.links.scanner,
       path: '/scan/events/event-caracas-music-fest/scanner',
-      queryParams: { qr: appLabels.demo.qrValue },
+      queryParams: { qr: demoLabels.qrValue },
     },
-    { role: 'organizer', label: appLabels.demo.links.dashboard, path: '/organizer/dashboard' },
+    { role: 'organizer', label: demoLabels.links.dashboard, path: '/organizer/dashboard' },
   ];
 
   @HostListener('document:click', ['$event.target'])

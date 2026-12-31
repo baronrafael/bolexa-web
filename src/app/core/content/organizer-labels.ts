@@ -1,9 +1,10 @@
 import { actionFeedback } from './action-feedback';
+import { statusLabels } from './status-labels';
 import { appLabels } from './app-labels';
 
 export const organizerLabels = {
   actionFeedback,
-  shared: appLabels.shared,
+  shared: { ...appLabels.shared, statusBadge: statusLabels },
   checkout: appLabels.checkout,
   organizerDashboard: {
     eyebrow: 'Panel del organizador',

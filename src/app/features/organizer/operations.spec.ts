@@ -47,6 +47,18 @@ describe('Organizer operations', () => {
     return { page, rows, set, harness };
   }
   it.each(['orders', 'attendees'])(
+    'minimizes personal and ticket data in the %s CSV',
+    async (path) => {
+      const { rows } = await open(path);
+      expect(rows().length).toBeGreaterThan(1);
+      const csv = encodeCsv(rows());
+      expect(csv).not.toMatch(
+        /Andrea|Lucía|@|PM-483920|BLX-|ticket-10|order-10|holder_name|holder_email|Comprador|Correo|Referencia|T\d\d:\d\d/,
+      );
+      expect(rows()[0]).toContain('Estado');
+    },
+  );
+  it.each(['orders', 'attendees'])(
     'matches linked order IDs exactly in %s, retaining partial text search',
     async (path) => {
       const { rows, set } = await open(path + '?order=order-100');
@@ -88,7 +100,7 @@ describe('Organizer operations', () => {
     expect(rows()).toHaveLength(4);
     set('select[aria-label="Estado de entrada"]', 'used');
     expect(rows()).toHaveLength(2);
-    expect(rows()[1]).toContain('ticket-1003');
+    expect(rows()[1].slice(0, 2)).toEqual(['VIP', 'used']);
     expect(encodeCsv(rows())).not.toContain('BLX-');
     set('select[aria-label="Tipo de entrada"]', 'tt-cmf-general');
     expect(page.querySelector<HTMLButtonElement>('app-csv-export button')!.disabled).toBe(true);
@@ -135,7 +147,7 @@ describe('Organizer operations', () => {
     const { rows, set } = await open('orders');
     set('input[type=search]', 'pm-483920');
     expect(rows()).toHaveLength(2);
-    expect(rows()[1]).toContain('order-1001');
+    expect(rows()[1]).toContain('Pago móvil');
     set('label:last-child select', 'zelle');
     expect(rows()).toHaveLength(1);
   });

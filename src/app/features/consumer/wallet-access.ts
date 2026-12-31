@@ -63,7 +63,7 @@ export class WalletAccess {
   }
 
   async prepare() {
-    this.db.checkStorage();
+    await this.db.prepareStorage();
     this.selected.set(this.auth.canRestoreAccount());
     if (this.preparing || !this.selected()) return;
     if (isDevMode() || !('serviceWorker' in navigator) || !window.isSecureContext) {

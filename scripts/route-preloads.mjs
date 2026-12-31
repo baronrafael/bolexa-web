@@ -1,3 +1,4 @@
+import { securityHeaders, writeNetlifyRules } from '../server/security-headers.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +13,7 @@ import { coverImage, coverSizes } from '../src/app/shared/ui/cover-sources.ts';
 const root = process.argv[2] ?? 'dist/bolexa-web';
 const index = join(root, 'browser/index.html');
 const html = readFileSync(index, 'utf8');
-const { outputs } = JSON.parse(readFileSync(join(root, 'stats.json'), 'utf8'));
+const { outputs } = JSON.parse(readFileSync(join(root, 'browser-stats.json'), 'utf8'));
 
 function imports(entry) {
   const files = new Set();
@@ -264,6 +265,7 @@ if (!html.includes('data-route-preloads')) {
 const walletAssets = [
   ...new Set([
     ...initial,
+    ...imports('src/app/data-access/mock/device-store.ts'),
     ...imports('src/app/core/layout/public-shell/public-shell.ts'),
     ...imports('src/app/features/consumer/wallet.ts'),
     ...imports('src/app/shared/ui/access-denied/access-denied.ts'),
@@ -274,7 +276,12 @@ const walletAssets = [
 ].map((file) => '/' + file);
 const worker = readFileSync(new URL('./wallet-worker.js', import.meta.url), 'utf8');
 const shell = readFileSync(index, 'utf8');
+const headers = securityHeaders(shell);
+writeFileSync(join(root, 'browser/_headers'), writeNetlifyRules(headers));
 const manifest =
+  'const walletHeaders=' +
+  JSON.stringify(headers) +
+  ';\n' +
   'const walletAssets=' +
   JSON.stringify(walletAssets) +
   ';\nconst walletShell=' +

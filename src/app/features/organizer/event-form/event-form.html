@@ -142,13 +142,21 @@
           <input
             class="input"
             type="url"
-            placeholder="https://…"
+            placeholder="https://images.unsplash.com/photo-…"
             #image
             [value]="form().coverImageUrl"
             (input)="patch({ coverImageUrl: image.value })"
             [attr.aria-invalid]="submitted() && !!errors().coverImageUrl"
-            [attr.aria-describedby]="submitted() && errors().coverImageUrl ? 'cover-error' : null"
+            [attr.aria-describedby]="
+              submitted() && errors().coverImageUrl ? 'cover-error' : 'cover-hint'
+            "
           />
+          <span
+            [hidden]="submitted() && errors().coverImageUrl"
+            id="cover-hint"
+            class="text-muted text-sm"
+            >Usa una foto de images.unsplash.com o deja el campo vacío.</span
+          >
           @if (submitted() && errors().coverImageUrl) {
             <small id="cover-error">{{ errors().coverImageUrl }}</small>
           } @else if (failedImage() && failedImage() === form().coverImageUrl.trim()) {

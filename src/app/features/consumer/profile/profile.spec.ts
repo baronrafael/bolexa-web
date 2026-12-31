@@ -95,11 +95,11 @@ describe('Buyer profile', () => {
     await set('buyer-phone', '');
     save().click();
     await settle();
-    expect(page().textContent).toContain('Cambios guardados');
+    expect(page().textContent).toContain('solo se aplicaron a esta sesión');
     expect(save()).toBeNull();
-    const reloaded = new MockDatabase().snapshot();
-    expect(reloaded.users.find((u) => u.id === auth.currentUser().id)?.name).toBe('Ana Demo');
-    expect(reloaded.tickets).toEqual(issued);
+    const current = TestBed.inject(MockDatabase).snapshot();
+    expect(current.users.find((u) => u.id === auth.currentUser().id)?.name).toBe('Ana Demo');
+    expect(current.tickets).toEqual(issued);
     await harness.navigateByUrl('/checkout/event-caracas-music-fest');
     await settle();
     expect(field('buyer-name').value).toBe('Ana Demo');

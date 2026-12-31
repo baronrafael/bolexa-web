@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Route, Router, UrlSegment, UrlTree } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { MockAuth } from './mock-auth';
 import { demoRoleGuard } from './demo-role-guard';
 
@@ -15,7 +15,11 @@ describe('demoRoleGuard', () => {
     TestBed.inject(MockAuth).switchRole('organizer');
 
     const result = TestBed.runInInjectionContext(() =>
-      demoRoleGuard({ data: { requiredRole: 'organizer' } } as Route, [] as UrlSegment[]),
+      demoRoleGuard(
+        { data: { requiredRole: 'organizer' } },
+        [],
+        TestBed.inject(Router).routerState.snapshot.root,
+      ),
     );
 
     expect(result).toBe(true);
@@ -25,7 +29,11 @@ describe('demoRoleGuard', () => {
     TestBed.inject(MockAuth).switchRole('consumer');
 
     const result = TestBed.runInInjectionContext(() =>
-      demoRoleGuard({ data: { requiredRole: 'scanner' } } as Route, [] as UrlSegment[]),
+      demoRoleGuard(
+        { data: { requiredRole: 'scanner' } },
+        [],
+        TestBed.inject(Router).routerState.snapshot.root,
+      ),
     );
 
     expect(result).toBeInstanceOf(UrlTree);
@@ -38,7 +46,11 @@ describe('demoRoleGuard', () => {
     TestBed.inject(MockAuth).switchRole('organizer');
 
     const result = TestBed.runInInjectionContext(() =>
-      demoRoleGuard({ data: { requiredRole: 'consumer' } } as Route, [] as UrlSegment[]),
+      demoRoleGuard(
+        { data: { requiredRole: 'consumer' } },
+        [],
+        TestBed.inject(Router).routerState.snapshot.root,
+      ),
     );
 
     expect(result).toBeInstanceOf(UrlTree);

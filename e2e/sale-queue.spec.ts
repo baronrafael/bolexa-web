@@ -1,13 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { MockDatabaseState } from '../src/app/data-access/models';
+import { savedState as readState, readState as current, saveState } from './demo-state';
 
 const event = '/events/caracas-music-fest';
 const checkout = '/checkout/event-caracas-music-fest?tt-cmf-general=2';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const phase = (page: Page, name: string) =>
   expect(page.locator('.gate')).toHaveAttribute('data-phase', name);
-const readState = (page: Page): Promise<MockDatabaseState> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('bolexa.mock-db.v1')!));
 
 async function join(page: Page) {
   await button(page, 'Unirme a la fila').click();
@@ -24,7 +22,7 @@ test('one place across checkout, reload and a second tab, including a lost conne
 }) => {
   await page.goto(checkout);
   await phase(page, 'welcome');
-  expect(await readState(page)).toBeNull();
+  expect(await current(page)).toBeNull();
   await expect(page.locator('app-checkout-page')).toHaveCount(0);
   await expect(button(page, 'Unirme a la fila')).toBeInViewport({ ratio: 1 });
   await join(page);
@@ -127,13 +125,10 @@ test('a suspension and sellout update the open room without issuing a pass', asy
   const other = await context.newPage();
   await other.goto('/');
   for (const status of ['paused', 'sold_out'] as const) {
-    await other.evaluate((s) => {
-      const key = 'bolexa.mock-db.v1';
-      const db: MockDatabaseState = JSON.parse(localStorage.getItem(key)!);
-      for (const type of db.ticketTypes.filter((t) => t.eventId === 'event-caracas-music-fest'))
-        type.status = s;
-      localStorage.setItem(key, JSON.stringify(db));
-    }, status);
+    const db = await readState(other);
+    for (const type of db.ticketTypes.filter((t) => t.eventId === 'event-caracas-music-fest'))
+      type.status = status;
+    await saveState(other, db);
     await phase(page, status === 'paused' ? 'paused' : 'sold');
   }
   await page.clock.fastForward(35000);

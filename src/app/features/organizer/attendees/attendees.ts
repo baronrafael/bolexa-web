@@ -72,23 +72,11 @@ export class Attendees {
       });
   }
   protected readonly csvRows = computed(() => [
-    [
-      'holder_name',
-      'holder_email',
-      'ticket_type',
-      'ticket_status',
-      'checked_in_at',
-      'order_id',
-      'ticket_id',
-    ],
-    ...this.filteredAttendees().map(({ ticket, ticketType, order }) => [
-      ticket.holderName,
-      ticket.holderEmail,
+    ['Tipo de entrada', 'Estado', 'Día de ingreso (UTC)'],
+    ...this.filteredAttendees().map(({ ticket, ticketType }) => [
       ticketType.name,
       ticket.status,
-      ticket.checkedInAt ?? '',
-      order.id,
-      ticket.id,
+      ticket.checkedInAt?.slice(0, 10) ?? '',
     ]),
   ]);
   protected readonly filteredAttendees = computed(() => {

@@ -19,8 +19,9 @@ describe('Buyer navigation and favorites', () => {
       repo = TestBed.inject(FavoritesRepository);
     repo.toggle(id);
     expect(
-      new MockDatabase().state().users.find((u) => u.id === auth.currentUser().id)
-        ?.favoriteEventIds,
+      TestBed.inject(MockDatabase)
+        .state()
+        .users.find((u) => u.id === auth.currentUser().id)?.favoriteEventIds,
     ).toEqual([id]);
     auth.switchRole('organizer');
     expect(repo.ids().size).toBe(0);

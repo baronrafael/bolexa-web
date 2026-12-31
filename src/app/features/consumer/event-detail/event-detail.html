@@ -5,7 +5,7 @@
         <div class="photo detail-cover"></div>
         <div class="stub"></div>
       </div>
-      <app-loading-state [title]="labels.eventDetail.loadingTitle" [rows]="4" />
+      <app-loading-state [title]="labels.loadingTitle" [rows]="4" />
     </div>
   } @else if (errorMessage(); as message) {
     <app-error-state
@@ -13,7 +13,7 @@
       [page]="true"
       actionLink="/events"
       actionLabel="Explorar eventos"
-      [title]="labels.eventDetail.errorTitle"
+      [title]="labels.errorTitle"
       [description]="message"
       (retry)="retryLoad()"
     />
@@ -36,7 +36,7 @@
       <section class="purchase panel" aria-labelledby="tickets-heading">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 #ticketsHeading tabindex="-1" id="tickets-heading" class="section-title">
-            {{ canPurchase() ? labels.eventDetail.tickets : labels.eventDetail.ticketsReadOnly }}
+            {{ canPurchase() ? labels.tickets : labels.ticketsReadOnly }}
           </h2>
           @if (count) {
             <span class="text-sm font-semibold text-link"
@@ -58,9 +58,9 @@
         @if (!canPurchase()) {
           <div class="mt-5 text-sm leading-6 text-muted">
             <h3 class="font-bold text-base-content">
-              {{ labels.eventDetail.purchaseRestrictedTitle }}
+              {{ labels.purchaseRestrictedTitle }}
             </h3>
-            {{ labels.eventDetail.purchaseRestrictedDescription }}
+            {{ labels.purchaseRestrictedDescription }}
           </div>
         } @else if (firstAvailable(); as first) {
           <div
@@ -122,7 +122,7 @@
                   [class.btn-disabled]="hold.expired()"
                   [queryParams]="checkoutQueryParams()"
                 >
-                  {{ labels.eventDetail.continueToCheckout
+                  {{ labels.continueToCheckout
                   }}<svg aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M4 12h16m-7-7 7 7-7 7" />
                   </svg>
@@ -149,11 +149,11 @@
           </div>
           @if (!count) {
             <p class="mt-3 text-sm text-muted hidden lg:block">
-              {{ labels.eventDetail.noTicketsSelected }}
+              {{ labels.noTicketsSelected }}
             </p>
           }
         } @else {
-          <p class="mt-4 text-sm text-muted">{{ labels.eventDetail.unavailable }}</p>
+          <p class="mt-4 text-sm text-muted">{{ labels.unavailable }}</p>
         }
         @if (canPurchase()) {
           <a
@@ -168,7 +168,7 @@
 
       <div class="information">
         <section>
-          <h2>{{ labels.eventDetail.description }}</h2>
+          <h2>{{ labels.description }}</h2>
           <p class="mt-3 whitespace-pre-line leading-7 text-subtle">
             {{ detail.event.description }}
           </p>
@@ -214,9 +214,9 @@
     <app-empty-state
       [page]="true"
       actionLink="/events"
-      [actionLabel]="labels.eventDetail.backToEvents"
-      [title]="labels.eventDetail.notFoundTitle"
-      [description]="labels.eventDetail.notFoundDescription"
+      [actionLabel]="labels.backToEvents"
+      [title]="labels.notFoundTitle"
+      [description]="labels.notFoundDescription"
     />
   }
 </main>

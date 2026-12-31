@@ -1,13 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import type { MockDatabaseState } from '../src/app/data-access/models';
+import { readState as state, savedState, saveState } from './demo-state';
 import { enterSale } from '../scripts/enter-sale.mjs';
 
 const event = 'event-final-temporada';
 const checkout = '/checkout/' + event + '?tt-final-general=1';
 const tiers = (id = event) => '/organizer/events/' + id + '/ticket-types';
 const key = 'bolexa.mock-db.v1';
-const state = (page: Page): Promise<MockDatabaseState | null> =>
-  page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
 const orders = async (p: Page, id = event) =>
   (await state(p))?.orders.filter((o) => o.eventId === id) ?? [];
 const button = (page: Page, name: RegExp | string) =>
@@ -183,20 +181,13 @@ for (const action of ['Seguir aquí', 'Reintentar']) {
 test('a reload on submit cannot strand a partial order', async ({ page }) => {
   await enter(page);
   // Interrupt on the first durable order write, independently of the speed of the device.
-  await page.evaluate(
-    ({ key, event }) => {
-      const save = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (k, v) {
-        save.call(this, k, v);
-        if (
-          k === key &&
-          (JSON.parse(v) as MockDatabaseState).orders.some((o) => o.eventId === event)
-        )
-          location.reload();
-      };
-    },
-    { key, event },
-  );
+  await page.evaluate((key) => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      save.call(this, k, v);
+      if (k === key && JSON.parse(v).v === 2) location.reload();
+    };
+  }, key);
   await Promise.all([page.waitForEvent('load'), approve(page).click()]);
   await expect(page.getByRole('main')).toContainText('Compra confirmada');
   await expect(approve(page)).toHaveCount(0);
@@ -208,35 +199,30 @@ test('an older interrupted order is recoverable and cannot be silently replaced'
 }) => {
   await page.goto('/checkout/event-noches-stand-up?tt-standup-platea=B1');
   await expect(page.getByRole('timer')).toBeVisible();
-  await page.evaluate(
-    ({ key, event }) => {
-      const db: MockDatabaseState = JSON.parse(localStorage.getItem(key)!);
-      const createdAt = new Date(Date.now() - 960000).toISOString();
-      db.orders.push({
-        eventId: event,
-        userId: 'user-andrea',
-        status: 'pending',
-        id: 'order-interrupted',
-        currency: 'USD',
-        subtotal: 20,
-        fees: 1.6,
-        total: 21.6,
-        createdAt,
-        updatedAt: createdAt,
-      });
-      db.orderItems.push({
-        id: 'line-1',
-        orderId: 'order-interrupted',
-        ticketTypeId: 'tt-final-general',
-        unitPrice: 20,
-        quantity: 1,
-        currency: 'USD',
-        createdAt,
-      });
-      localStorage.setItem(key, JSON.stringify(db));
-    },
-    { key, event },
-  );
+  const db = await savedState(page);
+  const createdAt = new Date(Date.now() - 960000).toISOString();
+  db.orders.push({
+    eventId: event,
+    userId: 'user-andrea',
+    status: 'pending',
+    id: 'order-interrupted',
+    currency: 'USD',
+    subtotal: 20,
+    fees: 1.6,
+    total: 21.6,
+    createdAt,
+    updatedAt: createdAt,
+  });
+  db.orderItems.push({
+    id: 'line-1',
+    orderId: 'order-interrupted',
+    ticketTypeId: 'tt-final-general',
+    unitPrice: 20,
+    quantity: 1,
+    currency: 'USD',
+    createdAt,
+  });
+  await saveState(page, db);
   await page.goto(checkout);
   await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compra interrumpida' })).toBeVisible();

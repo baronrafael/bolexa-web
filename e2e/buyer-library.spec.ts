@@ -1,3 +1,4 @@
+import { waitForSnapshot } from './demo-state';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -74,6 +75,8 @@ test('buyer pages align with the profile and reflow at double text size', async 
     .getByRole('button', { name: /^Favorito:/ })
     .first()
     .click();
+  // This check forces a full navigation. Wait until the first device save finishes.
+  await waitForSnapshot(page);
   for (const url of [
     '/my-tickets',
     '/my-tickets?vista=historial',

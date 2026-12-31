@@ -1,3 +1,4 @@
+# The build prepends the global security headers and script hashes from server/security-headers.ts.
 # The build fingerprints the script and stylesheet filenames.
 /main-*.js
   Cache-Control: public, max-age=31536000, immutable

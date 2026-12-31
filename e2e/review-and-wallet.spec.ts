@@ -108,6 +108,7 @@ test('the profile keeps local edits and asks about conflicting changes', async (
   const other = await context.newPage();
   await other.goto('/profile');
   await other.getByRole('switch', { name: /Autocompletar mis datos/ }).uncheck();
+  await expect(other.getByText('Autocompletado desactivado.', { exact: true })).toBeVisible();
   await other.goto('/profile/edit');
   await other.locator('[name=buyer-name]').fill('Ana Prueba');
   await button(other, 'Guardar cambios').click();

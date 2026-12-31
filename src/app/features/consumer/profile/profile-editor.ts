@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  PendingTasks,
+  DestroyRef,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { profileLabels } from '../../../core/content/profile-labels';
@@ -28,6 +36,8 @@ function sameProfile(a: BuyerProfile, b: BuyerProfile) {
 })
 export class ProfileEditor {
   private readonly auth = inject(MockAuth);
+  private readonly tasks = inject(PendingTasks);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly payment = inject(ActivatedRoute).snapshot.data['payment'] === true;
@@ -104,14 +114,20 @@ export class ProfileEditor {
     }
     const previous = this.original();
     const { prefillContact, paymentMethod, ...contact } = this.draft();
-    const persisted = this.auth.saveBuyerProfile(contact, { prefillContact, paymentMethod });
-    this.edits.set({ before: {}, values: {} });
-    this.back(
-      this.payment
-        ? new ProfileNotice(persisted, 'Pago preferido actualizado.', {
-            paymentMethod: previous.paymentMethod,
-          })
-        : new ProfileNotice(persisted, this.labels.saved),
-    );
+    this.tasks.run(async () => {
+      const persisted = await this.auth.saveBuyerProfile(contact, {
+        prefillContact,
+        paymentMethod,
+      });
+      if (this.destroyRef.destroyed) return;
+      this.edits.set({ before: {}, values: {} });
+      this.back(
+        this.payment
+          ? new ProfileNotice(persisted, 'Pago preferido actualizado.', {
+              paymentMethod: previous.paymentMethod,
+            })
+          : new ProfileNotice(persisted, this.labels.saved),
+      );
+    });
   }
 }

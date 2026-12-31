@@ -2,4 +2,10 @@
 @if (changingPage()) {
   <div class="route-progress" aria-hidden="true"></div>
 }
+@if (locked()) {
+  <p role="alert" class="bg-base-200 text-warning px-4 py-3 text-center text-sm">
+    No se pudieron abrir los datos guardados. Revisa los permisos del navegador y vuelve a cargar la
+    página. Para borrar la copia y comenzar de nuevo, elige «Reiniciar demo» en el menú Demo.
+  </p>
+}
 <router-outlet />

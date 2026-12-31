@@ -1,7 +1,7 @@
 import { StateIcon } from '../state-icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { formatDateEsVe } from '../../formatting/formatters';
-import { appLabels } from '../../../core/content/app-labels';
+import { statusLabels } from '../../../core/content/status-labels';
 import { scannerLabels } from '../../../core/content/scanner-labels';
 import { ScanResult, ScanResultStatus } from '../../../data-access/models';
 
@@ -17,7 +17,7 @@ export class ScanResultPanel {
 
   protected readonly formatDate = formatDateEsVe;
   protected readonly labels = scannerLabels.scanResultPanel;
-  private readonly statusLabels = appLabels.shared.statusBadge.scan;
+  private readonly statusLabels = statusLabels.scan;
   protected readonly statusClasses: Record<ScanResultStatus | 'idle', string> = {
     idle: 'border-line bg-base-300/70 text-subtle',
     accepted: 'border-success/40 bg-success/10 text-success',

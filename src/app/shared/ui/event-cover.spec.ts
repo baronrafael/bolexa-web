@@ -1,3 +1,4 @@
+import { validCover } from '../../data-access/event-rules';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { demoCovers } from '../../data-access/mock/demo-covers';
@@ -6,10 +7,22 @@ import { coverImage, EventCover } from './event-cover';
 const photo = 'https://images.unsplash.com/photo-123?fit=crop&w=2000';
 
 describe('Responsive event covers', () => {
-  it('keeps external and signed URLs intact without generating extra requests', () => {
-    for (const url of ['https://example.com/photo?sig=1', photo + '&s=signature']) {
-      expect(coverImage(url, 'poster')).toEqual({ src: url, srcset: null });
+  it('only preserves signed photos from the approved host', () => {
+    const signed = photo + '&s=signature';
+    expect(coverImage(signed, 'poster')).toEqual({ src: signed, srcset: null });
+    for (const url of [
+      'https://example.com/photo?sig=1',
+      'https://images.unsplash.com.example.org/photo-1',
+      'http://images.unsplash.com/photo-1',
+      'https://images.unsplash.com:444/photo-1',
+      'https://user@images.unsplash.com/photo-1',
+      'https://images.unsplash.com/not-a-photo',
+      'data:image/png;base64,AA',
+    ]) {
+      expect(coverImage(url, 'poster')).toEqual({ src: '/event-cover.svg', srcset: null });
+      expect(validCover(url)).toBe(false);
     }
+    expect(validCover(signed)).toBe(true);
     expect(coverImage(undefined, 'hero')).toEqual({ src: '/event-cover.svg', srcset: null });
   });
 

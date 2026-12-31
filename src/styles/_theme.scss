@@ -1,8 +1,6 @@
 @plugin "daisyui" {
   themes: false;
-  include:
-    properties, rootcolor, scrollbar, svg, checkbox, toggle, table, progress, loading, skeleton,
-    radius;
+  include: properties, rootcolor, scrollbar, svg, checkbox, toggle, loading, skeleton, radius;
 }
 
 @plugin "daisyui/theme" {
@@ -46,20 +44,6 @@
   --noise: 0;
 }
 
-@font-face {
-  font-family: Outfit;
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('/fonts/outfit-latin-wght-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: Anton;
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/anton-latin-400-normal.woff2') format('woff2');
-}
 @theme static {
   --font-sans: Outfit, ui-sans-serif, system-ui, sans-serif;
   --font-poster: Anton, Impact, 'Arial Narrow', var(--font-sans);

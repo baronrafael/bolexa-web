@@ -54,10 +54,18 @@ describe('Event editor', () => {
     const page = harness.routeNativeElement!;
     await vi.waitFor(() => expect(page.querySelector('form')).toBeTruthy());
     const title = page.querySelector<HTMLInputElement>('input[required]')!;
-    expect(page.querySelector('form [aria-describedby]')).toBeNull();
+    expect(page.querySelector('form [aria-describedby$="-error"]')).toBeNull();
+    const photo = page.querySelector<HTMLInputElement>('input[type=url]')!;
+    expect(photo.getAttribute('aria-describedby')).toBe('cover-hint');
+    expect(page.querySelector('#cover-hint')?.textContent).toContain('images.unsplash.com');
+    photo.value = 'https://example.org/photo-123';
+    photo.dispatchEvent(new Event('input'));
     page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
     await harness.fixture.whenStable();
     expect(title.getAttribute('aria-describedby')).toBe('title-error');
+    expect(photo.getAttribute('aria-describedby')).toBe('cover-error');
+    expect(page.querySelector('#cover-error')?.textContent).toContain('images.unsplash.com');
+    expect(page.querySelector('img[src*="example.org"]')).toBeNull();
     expect(page.querySelector('#title-error')?.textContent).toContain('título');
     for (const el of page.querySelectorAll('form [aria-describedby]')) {
       expect(page.querySelector('#' + el.getAttribute('aria-describedby'))).toBeTruthy();
@@ -132,9 +140,11 @@ describe('Event editor', () => {
     expect(mappedTiers(extra).map((t) => t.name)).toEqual(['VIP', 'General', 'Grada']);
     const published = await market.getEventBySlug(event.slug);
     expect(mappedTiers(published)[0].price).toBe(55);
-    expect(new MockDatabase().state().events.find((e) => e.id === event.id)?.zoneOrder).toEqual(
-      published?.event.zoneOrder,
-    );
+    expect(
+      TestBed.inject(MockDatabase)
+        .state()
+        .events.find((e) => e.id === event.id)?.zoneOrder,
+    ).toEqual(published?.event.zoneOrder);
     await repo.saveEvent(org, event.id, { ...input, showZoneMap: false }, extra!.ticketTypes);
     expect(mappedTiers(await market.getEventBySlug(event.slug))).toEqual([]);
   }, 10000);
