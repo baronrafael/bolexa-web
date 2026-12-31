@@ -135,3 +135,37 @@ test('a suspension and sellout update the open room without issuing a pass', asy
   await expect(button(page, 'Entrar a la venta')).toHaveCount(0);
   expect((await readState(page)).queuePasses ?? []).toHaveLength(0);
 });
+
+test('an overnight tab must obtain a new turn without replaying old payment data', async ({
+  page,
+  context,
+}) => {
+  await page.goto(checkout);
+  await join(page);
+  await page.clock.fastForward(35000);
+  await button(page, 'Entrar a la venta').click();
+  const reference = page.getByRole('textbox', { name: 'Referencia de pago' });
+  await reference.fill('PM-301485');
+  const before = await readState(page);
+  await context.setOffline(true);
+  try {
+    await expect(page.getByRole('alert')).toContainText('Sin conexión');
+    await page.clock.fastForward(8 * 60 * 60 * 1000);
+  } finally {
+    await context.setOffline(false);
+  }
+  await phase(page, 'expired');
+  await expect(page.locator('app-checkout-actions')).toHaveCount(0);
+  await page.reload();
+  await phase(page, 'expired');
+  await button(page, 'Volver a la fila').click();
+  await phase(page, 'lobby');
+  await page.clock.fastForward(35000);
+  await button(page, 'Entrar a la venta').click();
+  await expect(reference).toBeEmpty();
+  const after = await readState(page);
+  expect(after.queuePasses).toHaveLength(1);
+  expect(after.queuePasses![0].id).not.toBe(before.queuePasses![0].id);
+  expect(after.orders).toEqual(before.orders);
+  expect(after.tickets).toEqual(before.tickets);
+});

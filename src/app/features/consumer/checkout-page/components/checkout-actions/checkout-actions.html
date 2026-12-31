@@ -5,6 +5,7 @@
   class="btn btn-primary w-full h-auto min-h-12 flex-wrap gap-x-2 gap-y-0 py-2"
   type="submit"
   [disabled]="isDisabled()"
+  [attr.aria-label]="processing() ? null : labels().steps[step()] + ' ' + amount()"
 >
   @if (processing()) {
     <span class="loading loading-spinner loading-sm"></span>{{ labels().processing }}
@@ -13,7 +14,7 @@
     <span
       class="numeric font-extrabold text-base"
       [class]="step() === 'selection' ? '' : 'lg:hidden'"
-      >{{ amount() }}</span
+      >{{ ' ' + amount() }}</span
     >
   }
 </button>

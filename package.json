@@ -16,6 +16,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test --config=playwright.visual.config.ts",
+    "test:devices": "playwright test --config=playwright.devices.config.ts",
+    "test:sessions": "node scripts/check-sessions.mjs",
     "test:production": "playwright test --config=playwright.production.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

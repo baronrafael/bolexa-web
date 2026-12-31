@@ -25,6 +25,12 @@ Run `npx playwright install chromium firefox webkit` once, then `npm run build` 
 
 Use `npm run test:production -- tab-recovery` to repeat the delayed cross-tab tests or add `--project=webkit-mobile` for a single browser. Rebuild after changing app code. The tests use isolated demo data and do not target Netlify.
 
+After building, run `npm run test:production -- intermittent-access payment-interruptions accessible-payment sale-queue` for connectivity, quota, payment, keyboard and queue recovery. The quota test fills only a throwaway local browser context. Run `npm run test:sessions -- --extended` to exercise the wallet and QR viewer for 120 cycles in mobile and desktop Chromium. This follows the same browser document and reports the JavaScript heap after garbage collection, DOM node counts and event listeners every five cycles. Compare samples on the same machine and browser version.
+
+For touch navigation run `npm run test:devices`. This uses Playwright profiles for two Galaxy phones, a Pixel and three iPhones. It simulates screen size, touch and rotation. Testing with native screen readers and physical devices remains separate.
+
+Run `npm run test:visual` for the eight buyer screens at mobile and desktop sizes. The Windows baselines in `visual-tests/baseline/win32` use installed Chrome (`BROWSER_CHANNEL=chrome`), the Caracas time zone, a fixed demo date and the Netlify release `c864c16`. The default comparison never updates the reference images. To refresh a view after reviewing the expected UI change, use `npm run test:visual -- --grep payment --update-snapshots=all` with that view's name, inspect both sizes and rerun without the update option. Other platforms have separate baseline folders.
+
 ## Commands
 
 ```bash
