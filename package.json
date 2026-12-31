@@ -6,6 +6,7 @@
     "start": "ng serve",
     "build": "ng build --stats-json",
     "postbuild": "tsx scripts/route-preloads.mjs && tsx scripts/prerender.ts",
+    "test:offline": "node scripts/verify-wallet.mjs",
     "test:ssr": "ngc -p tsconfig.server.json && tsx scripts/verify-ssr.mjs",
     "serve:ssr": "tsx server/start.ts",
     "perf": "npm run build && node scripts/performance.mjs",

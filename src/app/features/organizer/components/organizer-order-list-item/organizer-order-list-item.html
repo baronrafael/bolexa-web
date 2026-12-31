@@ -28,7 +28,7 @@
     } @else {
       <span>{{ issued }}</span>
     }
-    <details [open]="order.status === manualReviewStatus">
+    <details [open]="order.status === manualReviewStatus || !!order.paymentCheckPending">
       <summary>Detalle del pago</summary>
       <dl class="numeric">
         <div>
@@ -46,7 +46,20 @@
       </dl>
     </details>
   </div>
-  @if (entry().order.status === manualReviewStatus) {
+  @if (order.paymentCheckPending) {
+    <p class="text-sm text-warning mt-3">
+      La reserva venció y la butaca quedó libre. Verifica si recibiste el pago y resuelve cualquier
+      devolución antes de cerrar.
+    </p>
+    <button
+      class="btn btn-outline min-h-11 mt-3"
+      type="button"
+      [disabled]="reviewing()"
+      (click)="resolvePayment.emit(order.id)"
+    >
+      Cerrar revisión
+    </button>
+  } @else if (order.status === manualReviewStatus) {
     <div class="flex flex-wrap gap-3 mt-2">
       <button
         class="btn btn-success min-h-11"

@@ -105,6 +105,10 @@ export class MockAuth {
     return selectedUser ?? users.find((user) => user.role === 'consumer') ?? users[0];
   }
 
+  canRestoreAccount(): boolean {
+    return this.database.lastSavePersisted() && this.currentUser().id === this.loadUserId();
+  }
+
   private loadUserId(): string {
     try {
       if (typeof localStorage === 'undefined') {

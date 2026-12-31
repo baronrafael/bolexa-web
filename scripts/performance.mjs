@@ -1,8 +1,6 @@
 import { waitForTurn } from './enter-sale.mjs';
-import { readFileSync, readdirSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { staticServer } from './static-server.mjs';
 import { chromium } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 import { verifyStartupPreviews, verifyRouteRecovery } from './route-recovery.mjs';
@@ -37,36 +35,7 @@ if (args.includes('--operations')) {
     ['Escáner', scannerPath, 'app-qr-reader button', scannerUser, false],
   );
 }
-const mime = {
-  html: 'text/html; charset=utf-8',
-  js: 'text/javascript',
-  css: 'text/css',
-  avif: 'image/avif',
-  svg: 'image/svg+xml',
-  woff2: 'font/woff2',
-};
-const assets = new Map();
-for (const name of readdirSync(root, { recursive: true })) {
-  const type = mime[name.split('.').at(-1)];
-  if (type) {
-    assets.set('/' + name.replaceAll('\\', '/'), {
-      type,
-      data: gzipSync(readFileSync(join(root, name))),
-    });
-  }
-}
-const server = createServer((request, response) => {
-  const path = request.url.split('?')[0];
-  const asset =
-    request.headers['sec-fetch-dest'] === 'document'
-      ? (assets.get(path.replace(/\/$/, '') + '/index.html') ??
-        assets.get('/app.html') ??
-        assets.get('/index.html'))
-      : assets.get(path);
-  if (!asset) return response.writeHead(404).end();
-  response.writeHead(200, { 'Content-Type': asset.type, 'Content-Encoding': 'gzip' });
-  response.end(asset.data);
-});
+const server = staticServer(root);
 
 const localUrl = (path) => 'http://127.0.0.1:' + server.address().port + path;
 async function mobilePage(browser) {

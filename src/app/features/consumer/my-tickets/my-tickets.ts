@@ -1,3 +1,5 @@
+import { OfflineAccess } from '../offline-access/offline-access';
+import { WalletAccess } from '../wallet-access';
 import { AccountTabs } from '../account-tabs';
 import { AccountLink } from '../account-link';
 import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
@@ -34,6 +36,7 @@ import { TicketRow } from '../ticket-row';
 @Component({
   selector: 'app-my-tickets',
   imports: [
+    OfflineAccess,
     AccountLink,
     AccountTabs,
     EventSummary,
@@ -52,6 +55,7 @@ import { TicketRow } from '../ticket-row';
 })
 export class MyTickets {
   private readonly auth = inject(MockAuth);
+  protected readonly access = inject(WalletAccess);
   protected readonly transfers = inject(Transfers);
   private readonly ticketsRepository = inject(TicketsRepository);
   private readonly pageState = createAsyncPageState();
@@ -65,6 +69,7 @@ export class MyTickets {
   protected readonly purchases = signal<PurchaseItem[]>([]);
   protected readonly tab = computed(() => {
     const view = this.params()?.get('vista');
+    if (view === 'compras' && !this.access.online()) return 'activas';
     return view === 'historial' || view === 'compras' ? view : 'activas';
   });
   protected readonly entries = computed(() =>
@@ -73,11 +78,16 @@ export class MyTickets {
       return { ...item, state, active: state === 'valid' || state === 'listed' };
     }),
   );
+  protected readonly hasValidTicket = computed(() =>
+    this.entries().some((e) => e.state === 'valid'),
+  );
   protected readonly activeCount = computed(() => this.entries().filter((e) => e.active).length);
   protected readonly tabs = computed(() => [
     { id: 'activas', name: 'Activas', count: this.activeCount() },
     { id: 'historial', name: 'Historial', count: this.entries().length - this.activeCount() },
-    { id: 'compras', name: 'Compras', count: this.purchases().length },
+    ...(this.access.online()
+      ? [{ id: 'compras', name: 'Compras', count: this.purchases().length }]
+      : []),
   ]);
   protected readonly groups = computed(() => {
     const active = this.tab() === 'activas';

@@ -1,3 +1,5 @@
+import { OfflineAccess } from '../offline-access/offline-access';
+import { WalletAccess } from '../wallet-access';
 import { AccountLink } from '../account-link';
 import { TicketPager, TicketPosition } from '../../../shared/ui/qr-ticket-card/ticket-pager';
 import { EventPlan } from '../event-plan';
@@ -29,6 +31,7 @@ import { QrTicketCard } from '../../../shared/ui/qr-ticket-card/qr-ticket-card';
 @Component({
   selector: 'app-ticket-detail',
   imports: [
+    OfflineAccess,
     AccountLink,
     TicketPager,
     EventPlan,
@@ -47,6 +50,7 @@ export class TicketDetail {
   private readonly route = inject(ActivatedRoute);
   protected readonly transfers = inject(Transfers);
   private readonly auth = inject(MockAuth);
+  protected readonly access = inject(WalletAccess);
   private readonly ticketsRepository = inject(TicketsRepository);
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly pageState = createAsyncPageState();

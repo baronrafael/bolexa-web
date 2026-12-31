@@ -1,7 +1,8 @@
+import { needsReview, releaseOrderHold } from '../payment-review';
 import { notifyEventChanges } from '../event-updates';
 import { eventErrors, inventoryError, TicketDraft } from '../event-rules';
 import { MockAuth } from '../../core/auth/mock-auth';
-import { fulfillOrder, releaseOrderHold } from './order-fulfillment';
+import { fulfillOrder } from './order-fulfillment';
 import { isOnSale } from '../event-availability';
 import { inject, Injectable } from '@angular/core';
 import { attendeeTicket } from '../ticket-state';
@@ -113,7 +114,7 @@ export class OrganizerRepository {
       quantities.set(item.orderId, (quantities.get(item.orderId) ?? 0) + item.quantity);
     const reviewCounts = new Map<string, number>();
     for (const order of orders)
-      if (order.status === 'manual_review')
+      if (needsReview(order))
         reviewCounts.set(order.eventId, (reviewCounts.get(order.eventId) ?? 0) + 1);
     const checkIns = state.checkIns.filter(
       (checkIn) => eventIds.has(checkIn.eventId) && checkIn.status === 'accepted',
@@ -369,6 +370,15 @@ export class OrganizerRepository {
     return this.getEvent(organizerId, eventId);
   }
 
+  orderRevision(organizerId: string, eventId: string) {
+    if (!this.eventBelongsToOrganizer(organizerId, eventId)) return '';
+    return this.database
+      .state()
+      .orders.filter((o) => o.eventId === eventId)
+      .map((o) => o.id + '/' + o.status)
+      .join(',');
+  }
+
   async listEventOrders(organizerId: string, eventId: string): Promise<OrganizerOrder[]> {
     await mockReadDelay();
 
@@ -402,21 +412,26 @@ export class OrganizerRepository {
   }
 
   approveManualReviewOrder(organizerId: string, eventId: string, orderId: string) {
-    return this.reviewOrder(organizerId, eventId, orderId, true);
+    return this.reviewOrder(organizerId, eventId, orderId, 'approve');
   }
 
   rejectManualReviewOrder(organizerId: string, eventId: string, orderId: string) {
-    return this.reviewOrder(organizerId, eventId, orderId, false);
+    return this.reviewOrder(organizerId, eventId, orderId, 'reject');
+  }
+
+  closeExpiredReview(organizerId: string, eventId: string, orderId: string) {
+    return this.reviewOrder(organizerId, eventId, orderId, 'close');
   }
 
   private async reviewOrder(
     organizerId: string,
     eventId: string,
     orderId: string,
-    approve: boolean,
-  ): Promise<OrganizerOrder | null> {
+    action: 'approve' | 'reject' | 'close',
+  ): Promise<(OrganizerOrder & { applied: boolean }) | null> {
     if (this.auth.currentOrganizerId() !== organizerId) return null;
     await mockDelay();
+    let applied = false;
     const authorized = await this.database.transaction(() => {
       if (
         this.auth.currentOrganizerId() !== organizerId ||
@@ -425,17 +440,27 @@ export class OrganizerRepository {
         return false;
       this.database.update((state) => {
         const order = state.orders.find((o) => o.id === orderId && o.eventId === eventId);
-        if (order?.status !== 'manual_review') return;
-        if (approve) fulfillOrder(state, order);
+        if (!order) return;
+        if (
+          action === 'close'
+            ? !(order.status === 'expired' && order.paymentCheckPending)
+            : order.status !== 'manual_review'
+        )
+          return;
+        applied = true;
+        if (action === 'approve') fulfillOrder(state, order);
         else {
           releaseOrderHold(state, order);
           order.status = 'cancelled';
+          delete order.paymentCheckPending;
           order.updatedAt = nowIso();
         }
       });
       return true;
     });
-    return authorized ? this.getOrganizerOrder(organizerId, eventId, orderId) : null;
+    if (!authorized) return null;
+    const current = await this.getOrganizerOrder(organizerId, eventId, orderId);
+    return current ? { ...current, applied } : null;
   }
 
   async listEventAttendees(organizerId: string, eventId: string): Promise<Attendee[]> {

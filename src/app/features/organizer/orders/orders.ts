@@ -1,3 +1,4 @@
+import { needsReview } from '../../../data-access/payment-review';
 import { ReferenceConflict } from '../../../data-access/repositories/checkout-intent';
 import { injectEventOperations } from '../event-operations';
 import { periods, parsePeriod, Period, salesWindow } from '../sales-window';
@@ -34,6 +35,8 @@ import { EmptyState, ErrorState, LoadingState } from '../../../shared/ui/page-st
 import { OrganizerListTools } from '../components/organizer-list-tools/organizer-list-tools';
 import { CsvExport } from '../components/csv-export';
 import { OrganizerOrderListItem } from '../components/organizer-order-list-item/organizer-order-list-item';
+
+type ReviewAction = 'approve' | 'reject' | 'close';
 
 interface FeedbackMessage {
   message: string;
@@ -91,7 +94,7 @@ export class Orders {
   protected readonly statusFilter = signal<OrderStatus | ''>('');
   protected readonly paymentMethodFilter = signal<PaymentMethod | ''>('');
   protected readonly manualReviewCount = computed(
-    () => this.data.orders().filter((entry) => entry.order.status === 'manual_review').length,
+    () => this.data.orders().filter((entry) => needsReview(entry.order)).length,
   );
   protected readonly filteredOrders = computed(() => {
     const included = salesWindow(this.period());
@@ -104,7 +107,10 @@ export class Orders {
     return this.data.orders().filter((entry) => {
       if (
         !included(entry.order.createdAt) ||
-        (status && entry.order.status !== status) ||
+        (status &&
+          (status === 'manual_review'
+            ? !needsReview(entry.order)
+            : entry.order.status !== status)) ||
         (paymentMethod && entry.order.paymentMethod !== paymentMethod)
       )
         return false;
@@ -179,13 +185,16 @@ export class Orders {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('reviewDialog');
   protected readonly decision = signal<{
     entry: OrganizerOrder;
-    action: 'approve' | 'reject';
+    action: ReviewAction;
   } | null>(null);
-  protected requestReview(orderId: string, action: 'approve' | 'reject'): void {
-    const entry = this.data
-      .orders()
-      .find((e) => e.order.id === orderId && e.order.status === 'manual_review');
-    if (!entry || this.reviewingOrderId()) return;
+  protected requestReview(orderId: string, action: ReviewAction): void {
+    const entry = this.data.orders().find((e) => e.order.id === orderId && needsReview(e.order));
+    if (
+      !entry ||
+      this.reviewingOrderId() ||
+      !!entry.order.paymentCheckPending !== (action === 'close')
+    )
+      return;
     this.decision.set({ entry, action });
     afterNextRender(
       () => {
@@ -204,7 +213,28 @@ export class Orders {
     if (choice && choice.entry.order.eventId === this.data.eventId())
       void this.reviewManualOrder(choice.entry.order.id, choice.action);
   }
+  private showChange(order: OrganizerOrder['order']) {
+    this.feedback.set({
+      tone: 'info',
+      title: 'La orden cambió',
+      message: order.paymentCheckPending
+        ? 'La reserva venció. Verifica el pago antes de cerrar la revisión.'
+        : 'La orden ya se resolvió en otra pestaña. Estado actual · ' +
+          this.labels.shared.statusBadge.order[order.status],
+    });
+  }
+
   constructor() {
+    effect(() => {
+      const choice = this.decision();
+      if (!choice) return;
+      const current = this.data.orders().find((e) => e.order.id === choice.entry.order.id);
+      if (current && current.order.status !== choice.entry.order.status) {
+        this.dialog().nativeElement.close();
+        this.decision.set(null);
+        this.showChange(current.order);
+      }
+    });
     effect(() => {
       this.data.eventId();
       const dialog = this.dialog().nativeElement;
@@ -257,7 +287,7 @@ export class Orders {
     return this.reviewingOrderId() === orderId;
   }
 
-  private async reviewManualOrder(orderId: string, action: 'approve' | 'reject'): Promise<void> {
+  private async reviewManualOrder(orderId: string, action: ReviewAction): Promise<void> {
     const organizerId = this.data.organizerId();
     const eventId = this.data.eventId();
 
@@ -272,7 +302,9 @@ export class Orders {
       const updatedOrder =
         action === 'approve'
           ? await this.organizerRepository.approveManualReviewOrder(organizerId, eventId, orderId)
-          : await this.organizerRepository.rejectManualReviewOrder(organizerId, eventId, orderId);
+          : action === 'close'
+            ? await this.organizerRepository.closeExpiredReview(organizerId, eventId, orderId)
+            : await this.organizerRepository.rejectManualReviewOrder(organizerId, eventId, orderId);
 
       if (eventId !== this.data.eventId()) return;
       if (!updatedOrder) {
@@ -280,6 +312,15 @@ export class Orders {
       }
 
       this.replaceOrder(updatedOrder);
+      if (!updatedOrder.applied) return this.showChange(updatedOrder.order);
+      if (action === 'close') {
+        this.feedback.set({
+          tone: 'success',
+          title: 'Revisión cerrada',
+          message: 'La orden se canceló sin emitir entradas.',
+        });
+        return;
+      }
       this.feedback.set({
         message:
           action === 'approve'

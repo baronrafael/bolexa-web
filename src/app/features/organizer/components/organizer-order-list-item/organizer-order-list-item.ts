@@ -25,6 +25,7 @@ export class OrganizerOrderListItem {
   readonly reviewing = input(false);
   readonly approve = output<string>();
   readonly reject = output<string>();
+  readonly resolvePayment = output<string>();
 
   protected readonly formatMoney = formatMoneyEsVe;
   protected readonly manualReviewStatus = 'manual_review';

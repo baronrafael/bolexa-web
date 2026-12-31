@@ -1,0 +1,40 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+// Serve the prerendered routes and the neutral application shell as in the static deployment.
+export function staticServer(root = 'dist/bolexa-web/browser') {
+  const mime = {
+    html: 'text/html; charset=utf-8',
+    js: 'text/javascript',
+    css: 'text/css',
+    avif: 'image/avif',
+    svg: 'image/svg+xml',
+    woff2: 'font/woff2',
+  };
+  const assets = new Map();
+  for (const name of readdirSync(root, { recursive: true })) {
+    const type = mime[name.split('.').at(-1)];
+    if (type) {
+      assets.set('/' + name.replaceAll('\\', '/'), {
+        type,
+        data: gzipSync(readFileSync(join(root, name))),
+      });
+    }
+  }
+  return createServer((request, response) => {
+    const path = request.url.split('?')[0];
+    const asset =
+      // A service worker forwarding a navigation may set Sec-Fetch-Dest to "empty".
+      request.headers['sec-fetch-dest'] === 'document' ||
+      request.headers.accept?.includes('text/html')
+        ? (assets.get(path.replace(/\/$/, '') + '/index.html') ??
+          assets.get('/app.html') ??
+          assets.get('/index.html'))
+        : assets.get(path);
+    if (!asset) return response.writeHead(404).end();
+    response.writeHead(200, { 'Content-Type': asset.type, 'Content-Encoding': 'gzip' });
+    response.end(asset.data);
+  });
+}

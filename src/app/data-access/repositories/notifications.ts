@@ -68,7 +68,9 @@ export class Notifications {
           kind: 'payment',
           id,
           read,
-          title: paymentLabels[order.status],
+          title: order.paymentCheckPending
+            ? 'Reserva vencida · Pago por verificar'
+            : paymentLabels[order.status],
           event: events.get(order.eventId) ?? 'Compra',
           order: {
             id: order.id,

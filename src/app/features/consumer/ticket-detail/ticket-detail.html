@@ -32,47 +32,52 @@
       [position]="position()"
       [state]="state()"
     />
-    <div class="actions">
-      @if (state() === 'valid') {
-        @if (cancelled() && !item.ticket.invitation) {
-          <p class="py-3 text-success" role="status">
-            Invitación cancelada. La entrada sigue en tu cuenta.
-          </p>
+    @if (state() === 'valid') {
+      <app-offline-access />
+    }
+    @if (access.online()) {
+      <div class="actions">
+        @if (state() === 'valid') {
+          @if (cancelled() && !item.ticket.invitation) {
+            <p class="py-3 text-success" role="status">
+              Invitación cancelada. La entrada sigue en tu cuenta.
+            </p>
+          }
+          @if (!transfers.persisted()) {
+            <p class="py-3 text-warning" role="alert">
+              Los cambios solo se guardaron en esta sesión.
+            </p>
+          }
+          <app-ticket-transfer
+            [item]="item"
+            [position]="position()"
+            (changed)="onTransfer(item.ticket.id, $event)"
+          />
         }
-        @if (!transfers.persisted()) {
-          <p class="py-3 text-warning" role="alert">
-            Los cambios solo se guardaron en esta sesión.
-          </p>
+        @if (state() === 'listed' || canList()) {
+          <a
+            appAccountLink="resale"
+            routerLink="/resale"
+            [queryParams]="{ ticket: item.ticket.id }"
+            >{{ state() === 'listed' ? 'Gestionar reventa' : 'Revender entrada' }}</a
+          >
         }
-        <app-ticket-transfer
-          [item]="item"
-          [position]="position()"
-          (changed)="onTransfer(item.ticket.id, $event)"
-        />
-      }
-      @if (state() === 'listed' || canList()) {
         <a
-          appAccountLink="resale"
-          routerLink="/resale"
+          appAccountLink="security"
+          routerLink="/security/history"
           [queryParams]="{ ticket: item.ticket.id }"
-          >{{ state() === 'listed' ? 'Gestionar reventa' : 'Revender entrada' }}</a
+          >Historial de titularidad</a
         >
+        <a
+          appAccountLink="report"
+          routerLink="/security/new"
+          [queryParams]="{ ticket: item.ticket.id }"
+          >Informar un problema</a
+        >
+      </div>
+      @if (state() === 'valid' && item.eventDetail; as detail) {
+        <app-event-plan [detail]="detail" />
       }
-      <a
-        appAccountLink="security"
-        routerLink="/security/history"
-        [queryParams]="{ ticket: item.ticket.id }"
-        >Historial de titularidad</a
-      >
-      <a
-        appAccountLink="report"
-        routerLink="/security/new"
-        [queryParams]="{ ticket: item.ticket.id }"
-        >Informar un problema</a
-      >
-    </div>
-    @if (state() === 'valid' && item.eventDetail; as detail) {
-      <app-event-plan [detail]="detail" />
     }
     @let pass = item.ticket;
     <details #info [open]="infoOpen()" (toggle)="infoOpen.set(info.open)">
@@ -83,7 +88,7 @@
         <dt>Identificador</dt>
         <dd>{{ pass.id }}</dd>
       </dl>
-      @if (transfers.ownsOrder(pass)) {
+      @if (access.online() && transfers.ownsOrder(pass)) {
         <a
           appAccountLink="purchases"
           [routerLink]="['/checkout', pass.eventId, 'confirmation', pass.orderId]"

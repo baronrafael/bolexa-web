@@ -1,4 +1,5 @@
-import { computed, DestroyRef, Injectable, signal } from '@angular/core';
+import { expireSeatReviews, nextReviewDeadline } from '../payment-review';
+import { computed, DestroyRef, effect, Injectable, signal } from '@angular/core';
 import { MockDatabaseState } from '../models';
 import { paidSalesByType } from '../paid-sales';
 import { guestBuyer, createInitialMockDatabase, refreshDemoDates } from './mock-data';
@@ -21,7 +22,26 @@ export class MockDatabase {
       if (event.key === this.storageKey && event.newValue) this.refreshFromStorage();
     };
     window.addEventListener('storage', sync);
-    destroyRef.onDestroy(() => window.removeEventListener('storage', sync));
+    // Recheck under the same lock as payment and approval, including after a suspended tab wakes.
+    const expire = () => {
+      if (nextReviewDeadline(this.state()) > Date.now()) return;
+      void this.transaction(() => {
+        if (nextReviewDeadline(this.state()) <= Date.now()) this.update();
+      });
+    };
+    effect((onCleanup) => {
+      const due = nextReviewDeadline(this.state());
+      if (!Number.isFinite(due)) return;
+      const timeout = setTimeout(expire, Math.max(0, due - Date.now()));
+      onCleanup(() => clearTimeout(timeout));
+    });
+    window.addEventListener('pageshow', expire);
+    document.addEventListener('visibilitychange', expire);
+    destroyRef.onDestroy(() => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('pageshow', expire);
+      document.removeEventListener('visibilitychange', expire);
+    });
   }
 
   refreshFromStorage(): void {
@@ -52,10 +72,11 @@ export class MockDatabase {
     return clone(this.stateSignal());
   }
 
-  update(mutator: (state: MockDatabaseState) => void): MockDatabaseState {
+  update(mutator?: (state: MockDatabaseState) => void): MockDatabaseState {
     const nextState = this.snapshot();
 
-    mutator(nextState);
+    expireSeatReviews(nextState, Date.now());
+    mutator?.(nextState);
     this.stateSignal.set(nextState);
     this.persist(nextState);
 

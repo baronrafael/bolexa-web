@@ -1,3 +1,4 @@
+import { needsReview, releaseOrderHold } from '../payment-review';
 import { formatDateEsVe } from '../../shared/formatting/formatters';
 import { appLabels } from '../../core/content/app-labels';
 import { calculateOrderTotals } from '../pricing/checkout-pricing';
@@ -106,13 +107,6 @@ function validatePendingOrder(state: MockDatabaseState, order: Order) {
   return checked;
 }
 
-export function releaseOrderHold(state: MockDatabaseState, order: Order) {
-  if (order.holdId)
-    state.seatHolds = state.seatHolds?.filter(
-      (h) => h.id !== order.holdId || h.eventId !== order.eventId || h.userId !== order.userId,
-    );
-}
-
 export function createPendingOrder(
   state: MockDatabaseState,
   userId: string,
@@ -210,7 +204,7 @@ function checkReference(state: MockDatabaseState, order: Order) {
       o.id !== order.id &&
       o.eventId === order.eventId &&
       o.paymentMethod === order.paymentMethod &&
-      (o.status === 'paid' || o.status === 'manual_review' || o.status === 'refunded') &&
+      (o.status === 'paid' || needsReview(o) || o.status === 'refunded') &&
       normalize(o.paymentReference) === reference,
   );
   if (claimed) throw new ReferenceConflict();

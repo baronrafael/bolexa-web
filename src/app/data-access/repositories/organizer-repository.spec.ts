@@ -43,6 +43,23 @@ describe('OrganizerRepository', () => {
     expect(tickets.every((ticket) => ticket.status === 'valid')).toBe(true);
   });
 
+  it.each([true, false])(
+    'only applies the first of two opposing decisions, approval first %s',
+    async (first) => {
+      const order = await createManualReviewOrder(1);
+      const decide = (approve: boolean) =>
+        approve
+          ? repository.approveManualReviewOrder('org-producciones-avila', order.eventId, order.id)
+          : repository.rejectManualReviewOrder('org-producciones-avila', order.eventId, order.id);
+      const winner = await decide(first);
+      const stale = await decide(!first);
+      expect(winner?.applied).toBe(true);
+      expect(stale?.applied).toBe(false);
+      expect(stale?.order.status).toBe(first ? 'paid' : 'cancelled');
+      expect(stale?.tickets).toHaveLength(first ? 1 : 0);
+    },
+  );
+
   it('rejects manual-review orders without issuing tickets', async () => {
     const order = await createManualReviewOrder(1);
 

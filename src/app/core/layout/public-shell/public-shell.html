@@ -4,95 +4,102 @@
   >
     <a
       class="brand-link my-1 lg:my-4"
-      routerLink="/"
-      [attr.aria-label]="labels.brand.homeAriaLabel"
+      [routerLink]="walletOffline() ? '/my-tickets' : '/'"
+      [attr.aria-label]="walletOffline() ? 'Bolexa · Mis entradas' : labels.brand.homeAriaLabel"
     >
       {{ labels.brand.name }}
     </a>
 
-    <nav
-      [class.dock-nav]="dock()"
-      class="nav-strip order-last w-full lg:order-none lg:w-auto lg:flex-1 lg:self-stretch"
-      [attr.aria-label]="labels.navigation.primaryAriaLabel"
-    >
-      @for (link of links; track link.path) {
-        @if (auth.hasRole('consumer') || link.path === '/events' || link.path === '/profile') {
+    @if (walletOffline()) {
+      <span class="text-muted text-sm ml-auto" role="status">Sin conexión</span>
+    } @else {
+      <nav
+        [class.dock-nav]="dock()"
+        class="nav-strip order-last w-full lg:order-none lg:w-auto lg:flex-1 lg:self-stretch"
+        [attr.aria-label]="labels.navigation.primaryAriaLabel"
+      >
+        @for (link of links; track link.path) {
+          @if (auth.hasRole('consumer') || link.path === '/events' || link.path === '/profile') {
+            <a
+              [class.home-link]="link.path === '/'"
+              [class.wallet-link]="link.path === '/my-tickets'"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{
+                paths: link.path === '/' ? 'exact' : 'subset',
+                queryParams: 'ignored',
+                matrixParams: 'ignored',
+                fragment: 'ignored',
+              }"
+              [routerLink]="link.path"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg>
+              @if (link.path === '/my-tickets') {
+                <span class="full-name">Mis entradas</span><span class="short-name">Entradas</span>
+              } @else {
+                <span>{{ link.label }}</span>
+              }
+            </a>
+          }
+        }
+        @if (!auth.hasRole('consumer')) {
+          <a [routerLink]="auth.defaultRouteForRole(auth.currentRole())">{{
+            auth.hasRole('organizer') ? 'Mi panel' : 'Escáner'
+          }}</a>
           <a
-            [class.home-link]="link.path === '/'"
-            [class.wallet-link]="link.path === '/my-tickets'"
-            routerLinkActive="active"
-            ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{
-              paths: link.path === '/' ? 'exact' : 'subset',
-              queryParams: 'ignored',
-              matrixParams: 'ignored',
-              fragment: 'ignored',
-            }"
-            [routerLink]="link.path"
+            class="sm:hidden"
+            [routerLink]="auth.hasRole('organizer') ? '/organizer/events/new' : '/sell'"
+            >{{ auth.hasRole('organizer') ? 'Crear evento' : 'Vender' }}</a
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg>
-            @if (link.path === '/my-tickets') {
-              <span class="full-name">Mis entradas</span><span class="short-name">Entradas</span>
-            } @else {
-              <span>{{ link.label }}</span>
+        }
+      </nav>
+
+      <div class="shell-actions">
+        @if (auth.hasRole('consumer')) {
+          <a
+            routerLink="/notifications"
+            routerLinkActive="text-link"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="'Notificaciones · ' + inbox.unread() + ' sin leer'"
+            class="relative inline-flex items-center justify-center size-11 rounded-full hover:bg-base-300"
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8Zm4 11a2.5 2.5 0 0 0 4 0" />
+            </svg>
+            @if (inbox.unread()) {
+              <span
+                class="absolute top-0 right-0 bg-primary text-primary-content rounded-full px-1 min-w-4 text-center text-[11px] font-bold"
+                >{{ inbox.unread() > 99 ? '99+' : inbox.unread() }}</span
+              >
             }
           </a>
         }
-      }
-      @if (!auth.hasRole('consumer')) {
-        <a [routerLink]="auth.defaultRouteForRole(auth.currentRole())">{{
-          auth.hasRole('organizer') ? 'Mi panel' : 'Escáner'
-        }}</a>
-        <a
-          class="sm:hidden"
-          [routerLink]="auth.hasRole('organizer') ? '/organizer/events/new' : '/sell'"
-          >{{ auth.hasRole('organizer') ? 'Crear evento' : 'Vender' }}</a
-        >
-      }
-    </nav>
-
-    <div class="shell-actions">
-      @if (auth.hasRole('consumer')) {
-        <a
-          routerLink="/notifications"
-          routerLinkActive="text-link"
-          ariaCurrentWhenActive="page"
-          [attr.aria-label]="'Notificaciones · ' + inbox.unread() + ' sin leer'"
-          class="relative inline-flex items-center justify-center size-11 rounded-full hover:bg-base-300"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <app-demo-controls />
+        <app-demo-role-switcher />
+        @if (auth.hasRole('organizer')) {
+          <a
+            class="btn btn-primary btn-sm hidden sm:inline-flex"
+            routerLink="/organizer/events/new"
           >
-            <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8Zm4 11a2.5 2.5 0 0 0 4 0" />
-          </svg>
-          @if (inbox.unread()) {
-            <span
-              class="absolute top-0 right-0 bg-primary text-primary-content rounded-full px-1 min-w-4 text-center text-[11px] font-bold"
-              >{{ inbox.unread() > 99 ? '99+' : inbox.unread() }}</span
-            >
-          }
-        </a>
-      }
-      <app-demo-controls />
-      <app-demo-role-switcher />
-      @if (auth.hasRole('organizer')) {
-        <a class="btn btn-primary btn-sm hidden sm:inline-flex" routerLink="/organizer/events/new">
-          {{ labels.navigation.actions.createEvent }}
-        </a>
-      } @else {
-        <a class="btn btn-outline btn-sm hidden sm:inline-flex" routerLink="/sell">
-          {{ labels.navigation.actions.sellEvent }}
-        </a>
-      }
-    </div>
+            {{ labels.navigation.actions.createEvent }}
+          </a>
+        } @else {
+          <a class="btn btn-outline btn-sm hidden sm:inline-flex" routerLink="/sell">
+            {{ labels.navigation.actions.sellEvent }}
+          </a>
+        }
+      </div>
+    }
   </header>
 
   <router-outlet />

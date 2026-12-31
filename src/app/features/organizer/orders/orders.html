@@ -103,6 +103,7 @@
             [reviewing]="isReviewing(entry.order.id)"
             (approve)="requestReview($event, 'approve')"
             (reject)="requestReview($event, 'reject')"
+            (resolvePayment)="requestReview($event, 'close')"
           />
         }
       </section>
@@ -131,7 +132,13 @@
   (close)="decision.set(null)"
 >
   <h2 id="decisionTitle" class="section-title" tabindex="-1" autofocus>
-    {{ decision()?.action === 'approve' ? 'Aprobar pago' : 'Rechazar pago' }}
+    {{
+      decision()?.action === 'approve'
+        ? 'Aprobar pago'
+        : decision()?.action === 'close'
+          ? 'Cerrar revisión'
+          : 'Rechazar pago'
+    }}
   </h2>
   @if (decision(); as choice) {
     @let order = choice.entry.order;
@@ -145,7 +152,9 @@
       {{
         choice.action === 'approve'
           ? 'Confirma que recibiste el pago. Se emitirán las entradas de esta orden.'
-          : 'Se cancelará la orden y se liberarán los cupos reservados.'
+          : choice.action === 'close'
+            ? 'La reserva venció. Confirma que no queda dinero por devolver al comprador. Esta acción no emite entradas ni mueve dinero.'
+            : 'Se cancelará la orden y se liberarán los cupos reservados.'
       }}
     </p>
   }
@@ -154,10 +163,17 @@
     <button
       class="btn"
       [class.btn-error]="decision()?.action === 'reject'"
+      [class.btn-primary]="decision()?.action === 'close'"
       [class.btn-success]="decision()?.action === 'approve'"
       (click)="confirmReview()"
     >
-      {{ decision()?.action === 'approve' ? 'Confirmar aprobación' : 'Confirmar rechazo' }}
+      {{
+        decision()?.action === 'approve'
+          ? 'Confirmar aprobación'
+          : decision()?.action === 'close'
+            ? 'Confirmar cierre'
+            : 'Confirmar rechazo'
+      }}
     </button>
   </div>
 </dialog>

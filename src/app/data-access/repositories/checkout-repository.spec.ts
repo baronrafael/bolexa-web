@@ -354,6 +354,49 @@ describe('CheckoutRepository', () => {
     ).rejects.toThrow('reserva');
   });
 
+  it('separates an expired seat from an unresolved payment and protects its reference', async () => {
+    database.update((s) => {
+      s.seatHolds = [hold];
+    });
+    const order = await repository.createOrder({ ...seated, holdId: hold.id });
+    await repository.payOrder({
+      orderId: order.id,
+      paymentMethod: 'zelle',
+      paymentReference: 'SEAT-1',
+      result: 'manual_review',
+    });
+    const auth = TestBed.inject(MockAuth);
+    auth.switchRole('organizer');
+    const org = TestBed.inject(OrganizerRepository);
+    const args = [organizerId, seated.eventId, order.id] as const;
+    database.update((s) => {
+      s.orders.find((o) => o.id === order.id)!.holdExpires = Date.now() - 1;
+    });
+    const late = await org.approveManualReviewOrder(...args);
+    expect(late?.applied).toBe(false);
+    expect(late?.order).toMatchObject({ status: 'expired', paymentCheckPending: true });
+    expect(late?.tickets).toHaveLength(0);
+    expect(database.state().seatHolds).toHaveLength(0);
+    expect((await org.rejectManualReviewOrder(...args))?.applied).toBe(false);
+    auth.switchRole('consumer');
+    database.update((s) => {
+      s.seatHolds = [{ ...hold, id: 'new', expires: Date.now() + 60000 }];
+    });
+    const next = await repository.createOrder({ ...seated, holdId: 'new' });
+    await expect(
+      repository.payOrder({
+        orderId: next.id,
+        paymentMethod: 'zelle',
+        paymentReference: 'seat-1',
+        result: 'approved',
+      }),
+    ).rejects.toThrow('referencia');
+    auth.switchRole('organizer');
+    expect((await org.closeExpiredReview(...args))?.order.status).toBe('cancelled');
+    expect((await org.closeExpiredReview(...args))?.applied).toBe(false);
+    expect(database.state().seatHolds?.[0].id).toBe('new');
+  });
+
   it('requires the organizer and a still valid seat reservation even at manual approval', async () => {
     database.update((s) => {
       s.seatHolds = [hold];

@@ -1,0 +1,49 @@
+@let ready = access.state() === 'ready';
+<div class="access" [class.ready]="ready">
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="2" width="14" height="20" rx="3" />
+    <path d="M11 19h2" />
+    @if (ready) {
+      <path d="m8.5 11 2.5 2.5 4.5-5" />
+    } @else {
+      <path d="M12 7v4m0 3h.01" />
+    }
+  </svg>
+  <div role="status" aria-live="polite">
+    @switch (access.state()) {
+      @case ('ready') {
+        <strong>{{
+          access.online() ? 'Acceso sin conexión listo' : 'Puedes mostrar tu QR'
+        }}</strong>
+        <p>
+          {{
+            access.online()
+              ? 'Guarda «Mis entradas» en los favoritos de este navegador para abrirlas sin señal.'
+              : 'Vuelve a conectarte para transferir o revender entradas.'
+          }}
+        </p>
+      }
+      @case ('preparing') {
+        <strong>Preparando el acceso sin conexión…</strong>
+        <p>Mantén la conexión hasta que termine.</p>
+      }
+      @case ('retry') {
+        <strong>No se pudo preparar el acceso sin conexión</strong>
+        <p>Mantén esta pestaña abierta para poder mostrar tu QR.</p>
+      }
+      @case ('temporary') {
+        <strong>Acceso solo en esta pestaña</strong>
+        <p>Comprueba tu cuenta y el almacenamiento antes de cerrar la página.</p>
+      }
+      @case ('session') {
+        <strong>Acceso solo en esta pestaña</strong>
+        <p>Para mostrar tu QR sin señal, mantén abierta esta página.</p>
+      }
+    }
+  </div>
+  @if (access.state() === 'retry' && access.online()) {
+    <button type="button" class="text-link min-h-11 font-semibold" (click)="access.prepare()">
+      Preparar de nuevo
+    </button>
+  }
+</div>

@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  signal,
   DestroyRef,
   DOCUMENT,
   inject,
@@ -27,6 +28,7 @@ import { DemoControls } from '../../demo/demo-controls/demo-controls';
 
 @Component({
   selector: 'app-public-shell',
+  host: { '(window:offline)': 'online.set(false)', '(window:online)': 'online.set(true)' },
   imports: [DemoControls, DemoRoleSwitcher, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './public-shell.html',
   styleUrl: './public-shell.scss',
@@ -61,14 +63,25 @@ export class PublicShell {
   }
 
   private readonly route = inject(ActivatedRoute);
-  private readonly purchaseBar = toSignal(
+  protected readonly online = signal(
+    typeof navigator === 'undefined' || navigator.onLine !== false,
+  );
+  private readonly current = toSignal(
     inject(Router).events.pipe(
       filter((e) => e instanceof NavigationEnd),
       startWith(null),
-      map(() => this.route.snapshot.firstChild?.data['purchaseBar'] === true),
+      map(() => this.route.snapshot.firstChild),
     ),
   );
-  protected readonly dock = computed(() => this.auth.hasRole('consumer') && !this.purchaseBar());
+  protected readonly walletOffline = computed(
+    () => !this.online() && this.current()?.url[0]?.path === 'my-tickets',
+  );
+  protected readonly dock = computed(
+    () =>
+      this.auth.hasRole('consumer') &&
+      !this.current()?.data['purchaseBar'] &&
+      !this.walletOffline(),
+  );
   protected readonly links = [
     { label: 'Inicio', path: '/', icon: 'M3 10 12 3l9 7v10H15v-7H9v7H3Z' },
     {

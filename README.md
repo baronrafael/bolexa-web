@@ -16,6 +16,7 @@ npm start
 npm run build
 npm run serve:ssr
 npm run test:ssr
+npm run test:offline
 npm run perf
 npm test
 npm run format
@@ -33,6 +34,16 @@ The public preview is a standalone Angular component rendered by [the public ren
 - `npm run test:ssr` checks the server template types, static output, HTTP responses, routing without JavaScript on mobile and desktop, and metadata during SPA navigation. It uses the same Playwright browser setting as the browser tests.
 
 Read [the sale authorization contract](docs/venta-segura.md) before connecting a BFF or payment provider. Caracas Music Fest is the only demo event with a waiting room. Choose **Ver fila virtual** on the home page and **Unirme a la fila** on the event. The first buyer enters the simulated line after 10 seconds. Expect about 24 seconds in line, 2 minutes to claim a turn and 10 minutes to finish the purchase. The same gate applies to direct checkout links. The browser cannot enforce admission, inventory or payment authorization across devices.
+
+## Offline tickets
+
+Open a paid receipt with a valid ticket, **Mis entradas** (active passes), or a valid QR while online. Wait for **Acceso sin conexión listo**. Bookmark `/my-tickets` or the pass itself in that browser. Reopen either URL without a network connection to view a valid pass, enlarge it, switch tickets or reveal the manual code. The receipt itself, transfers and the rest of the site require connectivity.
+
+The production build generates `wallet-sw.js` for HTTPS or localhost. It serves an account-neutral shell on failed wallet navigations and stores only the build's wallet dependencies, font and fallback illustration. It never snapshots the user's HTML, QR images or orders. The demo reads the selected account, ticket ownership and current local state from the existing browser storage. Clearing site data, switching profiles or browser eviction can remove access. Development builds and browsers without durable storage support the already open tab only. Keep that tab open if preparation fails.
+
+This is a frontend preview. An offline device cannot learn about a transfer, refund or admission on a different device. A live system needs server-side ownership, revocation and admission checks.
+
+Run `npm run build`, then `npm run test:offline` with the same browser settings as the tests below. It serves the static build locally, cuts the network at both the browser and test server, and verifies fresh navigation after closing the tab. It also tests recovery after cache eviction and the temporary fallback when storage or worker registration is blocked.
 
 ## Browser tests
 

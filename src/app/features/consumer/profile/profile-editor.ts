@@ -9,6 +9,11 @@ import { contactErrors, profileValues } from '../buyer-details';
 import { ProfileNotice } from './profile-notice';
 
 type BuyerProfile = ReturnType<typeof profileValues>;
+type Field = keyof BuyerProfile;
+interface LocalEdits {
+  before: Partial<BuyerProfile>;
+  values: Partial<BuyerProfile>;
+}
 function sameProfile(a: BuyerProfile, b: BuyerProfile) {
   return (Object.keys(a) as (keyof BuyerProfile)[]).every((key) => a[key] === b[key]);
 }
@@ -30,9 +35,21 @@ export class ProfileEditor {
   private readonly original = computed(() => profileValues(this.auth.currentUser()), {
     equal: sameProfile,
   });
-  protected readonly draft = linkedSignal(() => ({ ...this.original() }));
+  private readonly accountId = computed(() => this.original().id);
+  private readonly edits = linkedSignal<string, LocalEdits>({
+    source: this.accountId,
+    computation: () => ({ before: {}, values: {} }),
+  });
+  protected readonly draft = computed(() => ({ ...this.original(), ...this.edits().values }));
+  protected readonly conflict = computed(() => {
+    const { before, values } = this.edits(),
+      saved = this.original();
+    return (Object.keys(values) as Field[]).some(
+      (key) => saved[key] !== before[key] && saved[key] !== values[key],
+    );
+  });
   protected readonly dirty = computed(() => !sameProfile(this.original(), this.draft()));
-  protected readonly submitted = linkedSignal({ source: this.original, computation: () => false });
+  protected readonly submitted = linkedSignal({ source: this.accountId, computation: () => false });
 
   protected readonly errors = computed(() => {
     const draft = this.draft();
@@ -42,7 +59,30 @@ export class ProfileEditor {
       : errors;
   });
   protected patch(change: Partial<BuyerProfile>) {
-    this.draft.update((values) => ({ ...values, ...change }));
+    const saved = this.original();
+    const { before, values } = this.edits();
+    const next = { before: { ...before }, values: { ...values, ...change } };
+    for (const key of Object.keys(change) as Field[]) {
+      if (change[key] === saved[key]) {
+        delete next.before[key];
+        delete next.values[key];
+      } else if (!Object.hasOwn(values, key)) {
+        Object.assign(next.before, { [key]: saved[key] });
+      }
+    }
+    this.edits.set(next);
+  }
+
+  protected resolve(keep: boolean) {
+    const { before, values } = this.edits();
+    const saved = this.original();
+    const next = { ...values };
+    if (!keep)
+      for (const key of Object.keys(values) as Field[]) {
+        if (saved[key] !== before[key]) delete next[key];
+      }
+    this.edits.set({ before: saved, values: next });
+    this.focusAfterRender('button[type=submit], button.text-link');
   }
 
   canLeave(): boolean {
@@ -56,7 +96,7 @@ export class ProfileEditor {
     void this.router.navigateByUrl('/profile', { replaceUrl: true, info });
   }
   protected save() {
-    if (!this.dirty() || !this.auth.hasRole('consumer')) return;
+    if (!this.dirty() || this.conflict() || !this.auth.hasRole('consumer')) return;
     this.submitted.set(true);
     if (!this.payment && Object.values(this.errors()).some(Boolean)) {
       this.focusAfterRender('input[aria-invalid=true]');
@@ -65,7 +105,7 @@ export class ProfileEditor {
     const previous = this.original();
     const { prefillContact, paymentMethod, ...contact } = this.draft();
     const persisted = this.auth.saveBuyerProfile(contact, { prefillContact, paymentMethod });
-    this.draft.set(this.original());
+    this.edits.set({ before: {}, values: {} });
     this.back(
       this.payment
         ? new ProfileNotice(persisted, 'Pago preferido actualizado.', {

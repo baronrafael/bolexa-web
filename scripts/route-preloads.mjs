@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -257,3 +258,33 @@ if (!html.includes('data-route-preloads')) {
       .replace('</body>', `<script>(${preview})(${checkout})</script>${applyStyle}</body>`),
   );
 }
+
+// Generate the wallet worker from this build. Changes to the shell or the asset
+// graph install a new cache before retiring the previous one.
+const walletAssets = [
+  ...new Set([
+    ...initial,
+    ...imports('src/app/core/layout/public-shell/public-shell.ts'),
+    ...imports('src/app/features/consumer/wallet.ts'),
+    ...imports('src/app/shared/ui/access-denied/access-denied.ts'),
+    ...imports('angular:styles/global:styles'),
+    'fonts/outfit-latin-wght-normal.woff2',
+    'event-cover.svg',
+  ]),
+].map((file) => '/' + file);
+const worker = readFileSync(new URL('./wallet-worker.js', import.meta.url), 'utf8');
+const shell = readFileSync(index, 'utf8');
+const manifest =
+  'const walletAssets=' +
+  JSON.stringify(walletAssets) +
+  ';\nconst walletShell=' +
+  JSON.stringify(shell) +
+  ';\n';
+const version = createHash('sha256')
+  .update(manifest + worker)
+  .digest('hex')
+  .slice(0, 16);
+writeFileSync(
+  join(root, 'browser/wallet-sw.js'),
+  manifest + 'const walletCache="bolexa-wallet-' + version + '";\n' + worker,
+);

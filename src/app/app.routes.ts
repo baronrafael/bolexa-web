@@ -95,16 +95,14 @@ export const routes: Routes = [
         title: 'Mis entradas | Bolexa',
         canMatch: [demoRoleGuard],
         data: { requiredRole: 'consumer' },
-        loadComponent: () =>
-          import('./features/consumer/my-tickets/my-tickets').then((m) => m.MyTickets),
+        loadComponent: () => import('./features/consumer/wallet').then((m) => m.MyTickets),
       },
       {
         path: 'my-tickets/:ticketId',
         title: 'Entrada QR | Bolexa',
         canMatch: [demoRoleGuard],
         data: { requiredRole: 'consumer' },
-        loadComponent: () =>
-          import('./features/consumer/ticket-detail/ticket-detail').then((m) => m.TicketDetail),
+        loadComponent: () => import('./features/consumer/wallet').then((m) => m.TicketDetail),
       },
       ...profileRoutes,
       {

@@ -22,10 +22,16 @@ export function injectEventOperations(include: 'orders' | 'attendees' | 'both') 
   const orders = signal<OrganizerOrder[]>([]);
   const attendees = signal<Attendee[]>([]);
   const refresh = signal(0);
+  const revision = computed(() => {
+    const owner = organizerId(),
+      id = eventId();
+    return include === 'orders' && owner && id ? repository.orderRevision(owner, id) : '';
+  });
   effect(() => {
     const owner = organizerId(),
       id = eventId();
     refresh();
+    revision();
     if (owner && id) untracked(() => void load(owner, id));
   });
   async function load(owner: string, id: string) {

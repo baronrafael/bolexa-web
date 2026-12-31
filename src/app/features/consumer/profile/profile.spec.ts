@@ -109,6 +109,46 @@ describe('Buyer profile', () => {
       'zelle',
     );
   });
+  it('keeps pending contact fields when another tab changes the payment preferences', async () => {
+    await openScreen('edit');
+    await set('buyer-name', 'Julieta Prueba');
+    await set('buyer-email', 'julieta@example.com');
+    auth.saveBuyerProfile(auth.currentUser(), { prefillContact: false, paymentMethod: 'card' });
+    await settle();
+    expect(field('buyer-name').value).toBe('Julieta Prueba');
+    expect(field('buyer-email').value).toBe('julieta@example.com');
+    save().click();
+    await settle();
+    expect(auth.currentUser().purchasePreferences).toMatchObject({
+      prefillContact: false,
+      paymentMethod: 'card',
+    });
+    expect(auth.currentUser().name).toBe('Julieta Prueba');
+  });
+
+  it('keeps a local choice and compares each new edit with the latest saved value', async () => {
+    await openScreen('edit');
+    await set('buyer-name', 'Julieta Prueba');
+    const preferences = { prefillContact: false, paymentMethod: 'card' } as const;
+    auth.saveBuyerProfile({ ...auth.currentUser(), name: 'Otra Persona' }, preferences);
+    await settle();
+    expect(save().disabled).toBe(true);
+    page().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
+    await settle();
+    auth.saveBuyerProfile({ ...auth.currentUser(), email: 'cambio@example.com' }, preferences);
+    await settle();
+    expect(field('buyer-email').value).toBe('cambio@example.com');
+    await set('buyer-email', 'julieta@example.com');
+    expect(save().disabled).toBe(false);
+    save().click();
+    await settle();
+    expect(auth.currentUser()).toMatchObject({
+      name: 'Julieta Prueba',
+      email: 'julieta@example.com',
+      purchasePreferences: preferences,
+    });
+  });
+
   it('lets the buyer skip prefill and keep the preferred payment method', async () => {
     field('prefill').click();
     await settle();

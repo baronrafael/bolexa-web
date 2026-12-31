@@ -1,0 +1,29 @@
+.access {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-block: 1rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.access div {
+  flex: 1 1 13rem;
+}
+strong {
+  color: var(--color-base-content);
+  font-weight: 620;
+}
+svg {
+  margin-top: 0.08rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  color: var(--color-link);
+}
+.ready svg {
+  color: var(--color-success);
+}

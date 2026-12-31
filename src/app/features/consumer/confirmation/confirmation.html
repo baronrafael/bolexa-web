@@ -72,6 +72,13 @@
         </div>
         @if (isPaid()) {
           <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
+          @if (hasValidTicket()) {
+            @defer (on immediate) {
+              <app-offline-access />
+            } @error {
+              <p class="text-muted text-sm">Abre Mis entradas con conexión para preparar tu QR.</p>
+            }
+          }
         } @else if (eventDetail(); as detail) {
           @if (currentOrder.status === 'pending') {
             <div class="flex flex-wrap gap-3 mt-4">
@@ -99,7 +106,7 @@
             }
           }
           @if (
-            currentOrder.status === 'expired' ||
+            (currentOrder.status === 'expired' && !currentOrder.paymentCheckPending) ||
             currentOrder.status === 'failed' ||
             currentOrder.status === 'cancelled'
           ) {

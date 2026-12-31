@@ -17,6 +17,7 @@ import { seatLabel } from '../../../data-access/seating';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { BackLink } from '../back-link';
 import { AccountLink } from '../account-link';
+import { OfflineAccess } from '../wallet';
 import { TicketRow } from '../ticket-row';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { formatDateEsVe } from '../../../shared/formatting/formatters';
@@ -29,6 +30,7 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 @Component({
   selector: 'app-confirmation',
   imports: [
+    OfflineAccess,
     EmptyState,
     ErrorState,
     LoadingState,
@@ -75,6 +77,11 @@ export class Confirmation {
   protected readonly errorMessage = this.pageState.errorMessage;
   protected readonly notFound = this.pageState.notFound;
   protected readonly isPaid = computed(() => this.order()?.status === 'paid');
+  protected readonly hasValidTicket = computed(() =>
+    this.passes().some(
+      ({ ticket, state }) => ticket.userId === this.order()?.userId && state === 'valid',
+    ),
+  );
   protected readonly items = computed(() =>
     this.orderItems().map((item) => ({
       label: seatLabel(this.ticketTypeName(item.ticketTypeId), item.seats),
@@ -112,7 +119,12 @@ export class Confirmation {
           : { title: labels.paidTitle, description: labels.paidDescription };
       }
       case 'manual_review':
-        return { title: labels.manualReviewTitle, description: labels.manualReviewDescription };
+        return {
+          title: labels.manualReviewTitle,
+          description: this.order()?.holdExpires
+            ? 'Tu pago está en revisión. Si vence el plazo de reserva, la butaca se liberará y el organizador deberá verificar el pago.'
+            : labels.manualReviewDescription,
+        };
       case 'pending':
         if (interrupted(this.order()!))
           return {
@@ -133,6 +145,12 @@ export class Confirmation {
       case 'cancelled':
         return { title: 'Orden cancelada', description: 'Esta orden ya no permite el ingreso.' };
       case 'expired':
+        if (this.order()?.paymentCheckPending)
+          return {
+            title: 'La reserva venció',
+            description:
+              'La butaca se liberó sin emitir entradas. El organizador debe verificar tu pago. No vuelvas a pagar. Puedes informar el problema desde esta orden.',
+          };
         return {
           title: 'La orden venció',
           description: 'La reserva terminó. Vuelve al evento para consultar la disponibilidad.',

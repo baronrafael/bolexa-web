@@ -152,6 +152,7 @@ export interface Order {
   checkoutAttempt?: string;
   queuePassId?: string;
   holdExpires?: number;
+  paymentCheckPending?: boolean;
   holdId?: string;
   id: string;
   userId: string;

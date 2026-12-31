@@ -1,3 +1,4 @@
+import { releaseOrderHold } from '../payment-review';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { inject, Injectable } from '@angular/core';
 import {
@@ -94,10 +95,10 @@ export class CheckoutRepository {
   }
 
   cancelInterrupted(orderId: string): Promise<void> {
-    return this.write((actions, state, userId) => {
+    return this.write((_, state, userId) => {
       const order = state.orders.find((o) => o.id === orderId && o.userId === userId);
       if (!order || !interrupted(order)) throw new Error('La orden cambió. Actualiza su estado.');
-      actions.releaseOrderHold(state, order);
+      releaseOrderHold(state, order);
       order.status = 'cancelled';
       order.updatedAt = nowIso();
     });
