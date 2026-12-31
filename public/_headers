@@ -13,3 +13,23 @@
 
 /bolexa.svg
   Cache-Control: public, max-age=86400
+
+# Private deep links always start from the account-neutral CSR shell.
+/app.html
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
+/checkout/*
+  Cache-Control: private, no-store
+
+/my-tickets/*
+  Cache-Control: private, no-store
+
+/organizer/*
+  Cache-Control: private, no-store
+
+/scan/*
+  Cache-Control: private, no-store
+
+/profile/*
+  Cache-Control: private, no-store

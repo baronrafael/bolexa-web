@@ -143,21 +143,36 @@ describe('Event editor', () => {
     const event = await repo.saveEvent(org, null, input, [{ ...general, seatsPerRow: 6 }]);
     const tier = (await repo.getEvent(org, event.id))!.ticketTypes[0];
     const userId = db.state().users.find((u) => u.role === 'consumer')!.id;
+    TestBed.inject(MockAuth).switchUser(userId);
+    db.update((s) => {
+      s.seatHolds = [
+        {
+          id: 'layout',
+          userId,
+          eventId: event.id,
+          seats: { [tier.id]: ['A1', 'D2'] },
+          expires: Date.now() + 600000,
+        },
+      ];
+    });
     const order = (seats: string[]) =>
       checkout.createOrder({
         userId,
+        holdId: 'layout',
         eventId: event.id,
         items: [{ ticketTypeId: tier.id, quantity: seats.length, seats }],
       });
     await expect(order(['A1', 'A1'])).rejects.toThrow('butacas');
     await expect(order(['D3'])).rejects.toThrow('butacas');
     const first = await order(['A1', 'D2']);
-    const second = await order(['A1']);
+    await expect(order(['A1'])).rejects.toThrow('reserva');
+    const second = await order(['A1', 'D2']);
     const pay = (orderId: string) =>
       checkout.payOrder({ orderId, paymentMethod: 'card', result: 'approved' });
     expect((await pay(first.id)).tickets.map((t) => t.seat)).toEqual(['A1', 'D2']);
     await expect(pay(second.id)).rejects.toThrow('butacas');
     const wallet = await TestBed.inject(TicketsRepository).listMyTicketItems(userId);
+    TestBed.inject(MockAuth).switchRole('organizer');
     expect(wallet.some((t) => t.ticketTypeName?.includes('Butaca D2'))).toBe(true);
     await expect(
       repo.saveEvent(org, event.id, input, [{ ...tier, seatsPerRow: 4 }]),

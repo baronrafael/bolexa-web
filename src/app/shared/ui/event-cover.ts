@@ -1,6 +1,6 @@
 import { computed, Directive, input, linkedSignal } from '@angular/core';
 import { coverImage, type CoverKind } from './cover-sources';
-export { coverImage, coverSizes } from './cover-sources';
+export { bundledCover, coverImage, coverSizes } from './cover-sources';
 
 @Directive({
   selector: 'img[appEventCover]',

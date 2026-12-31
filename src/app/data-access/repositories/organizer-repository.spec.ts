@@ -1,3 +1,4 @@
+import { MockAuth } from '../../core/auth/mock-auth';
 import { TestBed } from '@angular/core/testing';
 import { MockDatabase } from '../mock/mock-database';
 import { CheckoutRepository } from './checkout-repository';
@@ -107,6 +108,7 @@ describe('OrganizerRepository', () => {
       result: 'manual_review',
     });
 
+    TestBed.inject(MockAuth).switchRole('organizer');
     return order;
   }
 });

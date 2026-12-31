@@ -1,6 +1,11 @@
 import { demoCovers } from '../../data-access/mock/demo-covers';
 
-const bundled = new Set(Object.values(demoCovers));
+const bundled = new Map(
+  Object.values(demoCovers).map((url) => [
+    url,
+    '/covers/' + new URL(url).pathname.slice('/photo-'.length),
+  ]),
+);
 const fallback = '/event-cover.svg';
 
 export const coverSizes = {
@@ -11,6 +16,11 @@ export const coverSizes = {
   poster:
     '(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
 };
+
+export function bundledCover(url: string | undefined, width: number) {
+  const base = url && bundled.get(url);
+  return base ? base + '-' + width + '.avif' : undefined;
+}
 
 // Sharing width candidates lets the browser reuse a cover between discovery and checkout.
 export type CoverKind = keyof typeof covers;
@@ -26,10 +36,8 @@ export function coverImage(url: string | undefined, kind: CoverKind) {
   if (!url?.startsWith('https://images.unsplash.com/'))
     return { src: url || fallback, srcset: null };
 
-  const image = new URL(url);
   if (bundled.has(url)) {
-    const source = (w: number) =>
-      '/covers/' + image.pathname.slice('/photo-'.length) + '-' + w + '.avif';
+    const source = (w: number) => bundledCover(url, w)!;
     const widths =
       kind === 'thumbnail'
         ? [160, 320]
@@ -43,6 +51,7 @@ export function coverImage(url: string | undefined, kind: CoverKind) {
       srcset: widths.map((w) => source(w) + ' ' + w + 'w').join(', '),
     };
   }
+  const image = new URL(url);
   const params = image.searchParams;
   if (params.has('s') || params.has('sig')) return { src: url, srcset: null };
   params.set('auto', 'format');

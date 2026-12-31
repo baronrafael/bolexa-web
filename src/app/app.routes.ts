@@ -14,18 +14,15 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: 'Bolexa | Entradas para Venezuela',
         loadComponent: () => import('./features/consumer/home/home').then((m) => m.Home),
       },
       {
         path: 'events',
-        title: 'Eventos | Bolexa',
         loadComponent: () =>
           import('./features/consumer/events-list/events-list').then((m) => m.EventsList),
       },
       {
         path: 'events/:eventSlug',
-        title: 'Detalle de evento | Bolexa',
         loadComponent: purchasePages.event,
         data: { purchaseBar: true },
       },

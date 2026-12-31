@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { MockAuth } from '../../core/auth/mock-auth';
+import { queuePassFor } from '../../data-access/event-availability';
 import type { Seats } from '../../data-access/seating';
 
 const fallback = crypto.randomUUID();
@@ -74,6 +75,14 @@ export class SeatHoldService {
     this.now.set(now);
     this.notice.set('');
     const active = Object.entries(seats).filter(([, list]) => list?.length);
+    if (active.length) {
+      try {
+        queuePassFor(this.db.state(), this.eventId(), this.auth.currentUser().id);
+      } catch (error) {
+        this.notice.set((error as Error).message);
+        return false;
+      }
+    }
     const previous = this.mine();
     const blocked = this.blocked();
     for (const [id, codes] of active) {

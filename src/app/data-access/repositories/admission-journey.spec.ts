@@ -1,3 +1,4 @@
+import { MockAuth } from '../../core/auth/mock-auth';
 import { TestBed } from '@angular/core/testing';
 import { MockDatabase } from '../mock/mock-database';
 import { OrganizerRepository } from './organizer-repository';
@@ -55,6 +56,7 @@ it('takes a new event from publication through payment review to one recorded ad
     result: 'manual_review',
   });
   expect(pending.tickets).toHaveLength(0);
+  TestBed.inject(MockAuth).switchRole('organizer');
   const paid = await organizer.approveManualReviewOrder(org, event.id, order.id);
   expect(paid?.order.subtotal).toBe(12.5);
   const ticket = await wallet.getTicketById(paid!.tickets[0].id, buyer);

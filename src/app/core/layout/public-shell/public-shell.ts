@@ -1,6 +1,16 @@
 import { Notifications } from '../../../data-access/repositories/notifications';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { isOnSale } from '../../../data-access/event-availability';
+import { MockDatabase } from '../../../data-access/mock/mock-database';
+import { clearPublicMetadata, setPublicMetadata } from '../../content/public-metadata';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  inject,
+} from '@angular/core';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import {
   ActivatedRoute,
@@ -26,6 +36,29 @@ export class PublicShell {
   protected readonly inbox = inject(Notifications);
   protected readonly labels = appLabels;
   protected readonly auth = inject(MockAuth);
+
+  constructor() {
+    const doc = inject(DOCUMENT);
+    const database = inject(MockDatabase);
+    const router = inject(Router);
+    let previous: string | undefined;
+    const sync = (url: string) => {
+      const page = url.split(/[?#]/)[0].replace(/\/$/, '') || '/';
+      if (page === previous) return;
+      previous = page;
+      const detail = page.startsWith('/events/');
+      const selected = detail
+        ? database.state().events.find((e) => '/events/' + e.slug === page && isOnSale(e))
+        : undefined;
+      if (detail && !selected) doc.title = 'Evento no disponible | Bolexa';
+      setPublicMetadata(doc, page, selected);
+    };
+    sync(router.url);
+    router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationEnd) sync(event.urlAfterRedirects);
+    });
+    inject(DestroyRef).onDestroy(() => clearPublicMetadata(doc));
+  }
 
   private readonly route = inject(ActivatedRoute);
   private readonly purchaseBar = toSignal(

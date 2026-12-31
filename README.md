@@ -14,11 +14,25 @@ Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused o
 ```bash
 npm start
 npm run build
+npm run serve:ssr
+npm run test:ssr
 npm run perf
 npm test
 npm run format
 npm run format:check
 ```
+
+## Public HTML, SEO and sales
+
+The public preview is a standalone Angular component rendered by [the public renderer](server/public-page.ts). Run `npm run build` first.
+
+- Netlify serves prerendered HTML for the home page, the catalog and each published, upcoming demo event. Publish only `dist/bolexa-web/browser`. Other URLs fall back to the neutral `app.html` shell through [the Netlify rewrite](public/_redirects). The static snapshot follows the sample dates at build time. Rebuild when the catalog changes.
+- `npm run serve:ssr` serves the same public component per request on `http://127.0.0.1:4000`. This is a local Node adapter. A missing public event returns HTTP 404 with the neutral shell, so Angular can still open a local draft that was later published in the demo. URLs for checkout, the wallet, accounts, organizers and scanners use client rendering.
+- Angular boots the interactive application once the first route is ready and replaces the read-only server preview. The preview uses a projection of public fields, ignores cookies and query strings, and never serializes the mock database. The browser still ships a fictitious data set. Keep real personal data and credentials out of it.
+- The canonical domain comes from `appLabels.brand.demoDomain`. Only public routes receive canonical URLs, descriptions and sharing metadata. Every demo page uses `noindex` because the events and payment flows are fictional. The build generates `dist/bolexa-web/sitemap-preview.xml` outside the published directory. Before indexing, connect a verified public catalog, set the definitive origin, publish a sitemap of indexable pages, keep private pages excluded and arrange invalidation on publication, cancellation and date changes.
+- `npm run test:ssr` checks the server template types, static output, HTTP responses, routing without JavaScript on mobile and desktop, and metadata during SPA navigation. It uses the same Playwright browser setting as the browser tests.
+
+Read [the sale authorization contract](docs/venta-segura.md) before connecting a BFF or payment provider. Queue passes are optional test fixtures. The browser cannot enforce admission, inventory or payment authorization across devices.
 
 ## Browser tests
 
@@ -47,7 +61,7 @@ The script serves the build on loopback with gzip compression. It takes the medi
 
 Add `--operations` to measure the organizer dashboard, the event picker at the gate and the scanner with their respective demo accounts. For example, run `npm run perf -- --operations --real-images --check`. The page timing and layout limits also apply to these routes. The photo budgets below apply to buyer routes only. The scanner starts with the camera off.
 
-Bolexa is a client-rendered Angular SPA. The production build inlines the styles for a short preview in the static HTML and preloads the full stylesheet. The preview can paint while that stylesheet is still downloading. Angular takes over with the full styles available and removes the preview once stable. There is no per-request server rendering.
+The performance suite requests each public route's prerendered HTML or the private client shell. Both inline the initial styles and preload the full stylesheet. Angular removes the preview once the first view is ready. These measurements cover the static deployment. They do not include Node request-time rendering.
 
 The first paint can be the Bolexa header. A poster or checkout title can be the largest paint. The separate `Vista (ms)` column records the first animation frame after the home headline, the first catalog card, ticket options or checkout actions enter the DOM. Use `Vista − TTFB` to compare how quickly the page becomes available after receiving the first byte. Use the browser tests to verify interactions.
 

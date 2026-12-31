@@ -55,7 +55,12 @@ for (const name of readdirSync(root, { recursive: true })) {
 }
 const server = createServer((request, response) => {
   const path = request.url.split('?')[0];
-  const asset = assets.get(request.headers['sec-fetch-dest'] === 'document' ? '/index.html' : path);
+  const asset =
+    request.headers['sec-fetch-dest'] === 'document'
+      ? (assets.get(path.replace(/\/$/, '') + '/index.html') ??
+        assets.get('/app.html') ??
+        assets.get('/index.html'))
+      : assets.get(path);
   if (!asset) return response.writeHead(404).end();
   response.writeHead(200, { 'Content-Type': asset.type, 'Content-Encoding': 'gzip' });
   response.end(asset.data);

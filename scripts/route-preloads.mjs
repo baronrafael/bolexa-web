@@ -127,12 +127,26 @@ function preview(checkout) {
     return;
   }
   const hero = document.querySelector('link[data-first-cover]');
+  if (start.matches('app-public-page')) {
+    start.dataset.preview = '';
+    if (!hero?.imageSrcset) {
+      start.querySelector('main').hidden = true;
+      start.querySelector('.work-start').hidden = false;
+      return;
+    }
+    if (start.querySelector('.detail-start')) start.dataset.page = 'events';
+    if (start.querySelector('.catalog-start'))
+      start.dataset.view =
+        new URLSearchParams(location.search).get('view') ||
+        (matchMedia('(max-width:639px)').matches ? 'list' : 'grid');
+  }
   if (!hero?.imageSrcset) return;
   const detail = start.dataset.page === 'events';
   const selector = detail ? '.detail-start' : start.dataset.view ? '.catalog-start' : '.home-start';
   const section = start.querySelector(selector);
   const image = section.querySelector('img');
   image.onerror = () => (image.hidden = true);
+  image.loading = 'eager';
   image.fetchPriority = 'high';
   image.sizes = hero.imageSizes;
   image.srcset = hero.imageSrcset;

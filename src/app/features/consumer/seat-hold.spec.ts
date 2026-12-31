@@ -58,16 +58,32 @@ describe('Seat suggestions and temporary holds', () => {
     service.open(id, seats);
     expect(service.time()).toBe('8:30');
     const items = [{ ticketTypeId: type, quantity: 2, seats: ['B1', 'B2'] }];
-    expect(() => validateSelection(db.snapshot(), id, items)).toThrow('reservadas');
+    const submit = () => validateSelection(db.snapshot(), id, items, 'user-andrea', service.id());
+    expect(submit).not.toThrow();
+    expect(() => validateSelection(db.snapshot(), id, items, 'other', service.id())).toThrow(
+      'reserva',
+    );
     vi.advanceTimersByTime(510000);
     expect(service.canPay()).toBe(false);
-    expect(() => validateSelection(db.snapshot(), id, items)).not.toThrow();
+    expect(submit).toThrow('reserva');
     service.open(id, seats);
     expect(service.expired()).toBe(true);
     expect(service.reserve(seats)).toBe(true);
+    expect(submit).not.toThrow();
     expect(service.time()).toBe('10:00');
     service.reserve({});
     expect(db.state().seatHolds).toEqual([]);
+  });
+  it('does not lock seats for a gated event without a turn', () => {
+    const db = TestBed.inject(MockDatabase);
+    const service = TestBed.inject(SeatHoldService);
+    const eventId = 'event-noches-stand-up';
+    db.update((s) => {
+      s.events.find((e) => e.id === eventId)!.requiresQueue = true;
+    });
+    expect(service.open(eventId, { 'tt-standup-platea': ['B1'] })).toEqual({});
+    expect(service.notice()).toContain('turno');
+    expect(db.state().seatHolds ?? []).toEqual([]);
   });
   it('blocks another session until its reservation expires', () => {
     const service = TestBed.inject(SeatHoldService),

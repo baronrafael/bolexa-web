@@ -1,8 +1,16 @@
+import { MockAuth } from '../../core/auth/mock-auth';
 import { inject, Injectable } from '@angular/core';
-import { CreateOrderInput, EventDetail, Order, OrderItem, PayOrderInput, Ticket } from '../models';
+import {
+  CreateOrderInput,
+  EventDetail,
+  MockDatabaseState,
+  Order,
+  OrderItem,
+  PayOrderInput,
+  Ticket,
+} from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, createMockId, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
-import { calculateOrderTotals } from '../pricing/checkout-pricing';
+import { clone, mockDelay, mockReadDelay } from '../mock/mock-helpers';
 
 // Load validation and issuance concurrently with the simulated write, before opening the transaction.
 async function loadOrderActions() {
@@ -17,6 +25,19 @@ async function loadOrderActions() {
   return actions;
 }
 
+function receiptTicket(ticket: Ticket, userId: string): Ticket {
+  if (ticket.userId === userId) return ticket;
+  return {
+    ...ticket,
+    userId: '',
+    holderName: '',
+    holderEmail: '',
+    qrCode: '',
+    invitation: undefined,
+    listing: undefined,
+  };
+}
+
 export interface ConfirmationReadModel {
   order: Order;
   orderItems: OrderItem[];
@@ -29,123 +50,52 @@ export interface ConfirmationReadModel {
 })
 export class CheckoutRepository {
   private readonly database = inject(MockDatabase);
+  private readonly auth = inject(MockAuth);
 
-  async createOrder(input: CreateOrderInput): Promise<Order> {
-    const { validateSelection } = await loadOrderActions();
-
+  private async write<T>(
+    apply: (
+      actions: Awaited<ReturnType<typeof loadOrderActions>>,
+      state: MockDatabaseState,
+      userId: string,
+    ) => T,
+  ): Promise<T> {
+    const userId = this.auth.currentUser().id;
+    const actions = await loadOrderActions();
     return this.database.transaction(() => {
-      const state = this.database.state();
-      const ticketTypes = validateSelection(
-        state,
-        input.eventId,
-        input.items,
-        input.holdId,
-        input.userId,
-      );
-      const totals = calculateOrderTotals(
-        ticketTypes.map(({ item, ticketType }) => ({
-          currency: ticketType.currency,
-          quantity: item.quantity,
-          unitPrice: ticketType.price,
-        })),
-      );
-      const now = nowIso();
-      const orderId = createMockId('order');
-      const order: Order = {
-        id: orderId,
-        holdId: input.holdId,
-        userId: input.userId,
-        eventId: input.eventId,
-        buyerName: input.buyerName?.trim() || undefined,
-        buyerEmail: input.buyerEmail?.trim() || undefined,
-        buyerPhone: input.buyerPhone?.trim() || undefined,
-        status: 'pending',
-        subtotal: totals.subtotal,
-        fees: totals.fees,
-        total: totals.total,
-        currency: totals.currency,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-      this.database.update((nextState) => {
-        nextState.orders.push(order);
-        for (const { item, ticketType } of ticketTypes) {
-          nextState.orderItems.push({
-            id: createMockId('order_item'),
-            orderId,
-            ticketTypeId: ticketType.id,
-            quantity: item.quantity,
-            seats: item.seats?.slice(),
-            unitPrice: ticketType.price,
-            currency: ticketType.currency,
-            createdAt: now,
-          });
-        }
+      if (!this.auth.hasRole('consumer') || this.auth.currentUser().id !== userId)
+        throw new Error('Comprueba tu cuenta de comprador.');
+      let result!: T;
+      this.database.update((state) => {
+        result = apply(actions, state, userId);
       });
-
-      return clone(order);
+      return clone(result);
     });
   }
 
-  async payOrder(input: PayOrderInput): Promise<{ order: Order; tickets: Ticket[] }> {
-    const { validateSelection, fulfillOrder } = await loadOrderActions();
+  createOrder(input: CreateOrderInput): Promise<Order> {
+    return this.write((actions, state, userId) => actions.createPendingOrder(state, userId, input));
+  }
 
-    return this.database.transaction(() => {
-      let paidOrder: Order | undefined;
-      let issuedTickets: Ticket[] = [];
-
-      this.database.update((state) => {
-        const order = state.orders.find((candidate) => candidate.id === input.orderId);
-
-        if (!order) {
-          throw new Error('Order not found.');
-        }
-
-        if (order.status === 'paid') {
-          issuedTickets = fulfillOrder(state, order);
-        } else {
-          if (order.status !== 'pending') throw new Error('Esta orden ya fue procesada.');
-          order.paymentMethod = input.paymentMethod;
-          order.paymentReference = input.paymentReference;
-          if (input.result === 'approved') issuedTickets = fulfillOrder(state, order);
-          else {
-            if (input.result === 'manual_review') {
-              validateSelection(
-                state,
-                order.eventId,
-                state.orderItems.filter((line) => line.orderId === order.id),
-                order.holdId,
-                order.userId,
-              );
-            }
-            order.status = input.result;
-            order.updatedAt = nowIso();
-          }
-          if (order.holdId && input.result !== 'failed')
-            state.seatHolds = state.seatHolds?.filter((h) => h.id !== order.holdId);
-        }
-        paidOrder = order;
-      });
-
-      if (!paidOrder) {
-        throw new Error('Order not found.');
-      }
-
-      return {
-        order: clone(paidOrder),
-        tickets: clone(issuedTickets),
-      };
+  payOrder(input: PayOrderInput): Promise<{ order: Order; tickets: Ticket[] }> {
+    return this.write((actions, state, userId) => {
+      const { order, tickets } = actions.applyDemoPayment(state, userId, input);
+      return { order, tickets: tickets.map((t) => receiptTicket(t, userId)) };
     });
   }
 
   async getConfirmation(orderId: string): Promise<ConfirmationReadModel | null> {
+    const userId = this.auth.currentUser().id;
     await mockReadDelay();
 
     const state = this.database.state();
     const order = state.orders.find((candidate) => candidate.id === orderId);
 
-    if (!order) {
+    if (
+      !order ||
+      order.userId !== userId ||
+      this.auth.currentUser().id !== userId ||
+      !this.auth.hasRole('consumer')
+    ) {
       return null;
     }
 
@@ -169,7 +119,9 @@ export class CheckoutRepository {
     return clone({
       order,
       orderItems: state.orderItems.filter((item) => item.orderId === order.id),
-      tickets: state.tickets.filter((ticket) => ticket.orderId === order.id),
+      tickets: state.tickets
+        .filter((ticket) => ticket.orderId === order.id)
+        .map((t) => receiptTicket(t, userId)),
       eventDetail,
     });
   }

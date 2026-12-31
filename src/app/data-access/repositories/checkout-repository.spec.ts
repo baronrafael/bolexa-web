@@ -1,3 +1,5 @@
+import { Injector } from '@angular/core';
+import { MockAuth } from '../../core/auth/mock-auth';
 import { OrganizerRepository } from './organizer-repository';
 import { EventsRepository } from './events-repository';
 import { formatDateEsVe } from '../../shared/formatting/formatters';
@@ -103,6 +105,7 @@ describe('CheckoutRepository', () => {
       result: 'manual_review',
     });
     await pay((await repository.createOrder(input)).id);
+    TestBed.inject(MockAuth).switchRole('organizer');
     await expect(
       TestBed.inject(OrganizerRepository).approveManualReviewOrder(organizerId, eventId, manual.id),
     ).rejects.toThrow('No quedan suficientes');
@@ -116,12 +119,28 @@ describe('CheckoutRepository', () => {
       type.quantityTotal = type.quantitySold + 5;
     });
     const before = database.snapshot();
+    const second = Injector.create({
+      parent: TestBed.inject(Injector),
+      providers: [MockAuth, CheckoutRepository],
+    });
+    second.get(MockAuth).switchUser('user-lucia');
+    const other = second.get(CheckoutRepository);
     const orders = await Promise.all(
       Array.from({ length: 40 }, (_, index) =>
-        repository.createOrder({ ...input, userId: index % 2 ? 'user-lucia' : input.userId }),
+        index % 2
+          ? other.createOrder({ ...input, userId: 'user-lucia' })
+          : repository.createOrder(input),
       ),
     );
-    const results = await Promise.allSettled(orders.flatMap((o) => [pay(o.id), pay(o.id)]));
+    const results = await Promise.allSettled(
+      orders.flatMap((o) => {
+        const repo = o.userId === input.userId ? repository : other;
+        const attempt = () =>
+          repo.payOrder({ orderId: o.id, paymentMethod: 'zelle', result: 'approved' });
+        return [attempt(), attempt()];
+      }),
+    );
+    second.destroy();
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
     const issued = database.state().tickets.slice(before.tickets.length);
     expect(issued).toHaveLength(5);
@@ -190,6 +209,201 @@ describe('CheckoutRepository', () => {
     expect(await pay(order.id)).toEqual(paid);
     expect(database.state().seatHolds).toEqual(newer.seatHolds);
   });
+  it('binds creation, payment, retries and receipts to the active buyer', async () => {
+    const auth = TestBed.inject(MockAuth);
+    await expect(repository.createOrder({ ...input, userId: 'user-lucia' })).rejects.toThrow(
+      'cuenta',
+    );
+    const order = await repository.createOrder(input);
+    const pending = pay(order.id);
+    auth.switchUser('user-lucia');
+    await expect(pending).rejects.toThrow('cuenta');
+    await expect(pay(order.id)).rejects.toThrow('Orden');
+    expect(await repository.getConfirmation(order.id)).toBeNull();
+    auth.switchUser(input.userId);
+    await pay(order.id);
+    auth.switchRole('organizer');
+    await expect(pay(order.id)).rejects.toThrow('cuenta');
+    await expect(
+      repository.createOrder({ ...input, userId: auth.currentUser().id }),
+    ).rejects.toThrow('cuenta');
+  });
+
+  const seated = {
+    ...input,
+    eventId: 'event-noches-stand-up',
+    items: [{ ticketTypeId: 'tt-standup-platea', quantity: 1, seats: ['B1'] }],
+  };
+  const hold = {
+    id: 'hold',
+    userId: input.userId,
+    eventId: seated.eventId,
+    seats: { 'tt-standup-platea': ['B1'] },
+    expires: Date.now() + 600000,
+  };
+  it('requires the exact active seat reservation and rejects an unrelated one on general admission', async () => {
+    database.update((s) => {
+      s.seatHolds = [hold];
+    });
+    const before = database.snapshot();
+    await Promise.all(
+      [seated, { ...seated, holdId: 'other' }, { ...input, holdId: hold.id }].map((data) =>
+        expect(repository.createOrder(data)).rejects.toThrow('reserva'),
+      ),
+    );
+    expect(database.state()).toEqual(before);
+    TestBed.inject(MockAuth).switchUser('user-lucia');
+    await expect(
+      repository.createOrder({ ...seated, userId: 'user-lucia', holdId: hold.id }),
+    ).rejects.toThrow('reserva');
+  });
+
+  it('requires the organizer and a still valid seat reservation even at manual approval', async () => {
+    database.update((s) => {
+      s.seatHolds = [hold];
+    });
+    const order = await repository.createOrder({ ...seated, holdId: hold.id });
+    await repository.payOrder({
+      orderId: order.id,
+      paymentMethod: 'manual',
+      result: 'manual_review',
+    });
+    const approve = () =>
+      TestBed.inject(OrganizerRepository).approveManualReviewOrder(
+        organizerId,
+        seated.eventId,
+        order.id,
+      );
+    expect(await approve()).toBeNull();
+    TestBed.inject(MockAuth).switchRole('organizer');
+    database.update((s) => {
+      s.seatHolds![0].expires = Date.now() - 1;
+    });
+    const before = database.snapshot();
+    await expect(approve()).rejects.toThrow('reserva');
+    expect(database.state()).toEqual(before);
+  });
+
+  it('enforces queue admission by event, buyer, deadline and order, including concurrent attempts', async () => {
+    const pass = { id: 'turn', userId: input.userId, eventId, expires: Date.now() + 60000 };
+    database.update((s) => {
+      s.events.find((e) => e.id === eventId)!.requiresQueue = true;
+      s.queuePasses = [
+        { ...pass, id: 'wrong', userId: 'user-lucia' },
+        { ...pass, id: 'other', eventId: seated.eventId },
+        { ...pass, id: 'old', expires: Date.now() - 1 },
+      ];
+    });
+    await expect(repository.createOrder(input)).rejects.toThrow('turno');
+    database.update((s) => {
+      s.queuePasses!.push(pass);
+    });
+    const attempts = await Promise.allSettled([
+      repository.createOrder(input),
+      repository.createOrder(input),
+    ]);
+    expect(attempts.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+    const id = database.state().queuePasses!.find((p) => p.id === pass.id)!.orderId!;
+    database.update((s) => {
+      s.queuePasses!.find((p) => p.id === pass.id)!.expires = Date.now() - 1;
+    });
+    const before = database.snapshot();
+    await expect(pay(id)).rejects.toThrow('turno');
+    expect(database.state()).toEqual(before);
+    database.update((s) => {
+      s.queuePasses!.push({ ...pass, id: 'new' });
+    });
+    const order = await repository.createOrder(input);
+    expect((await pay(order.id)).tickets).toHaveLength(1);
+    await expect(repository.createOrder(input)).rejects.toThrow('turno');
+  });
+
+  it('never lets a previous pending order use a renewed reservation for the same seat', async () => {
+    database.update((s) => {
+      s.seatHolds = [hold];
+    });
+    const order = await repository.createOrder({ ...seated, holdId: hold.id });
+    database.update((s) => {
+      s.seatHolds![0].expires += 600000;
+    });
+    const before = database.snapshot();
+    await expect(pay(order.id)).rejects.toThrow('reserva');
+    expect(database.state()).toEqual(before);
+  });
+
+  it('preserves the exact seat and deadline through manual payment and releases it on approval', async () => {
+    database.update((s) => {
+      s.seatHolds = [hold];
+    });
+    const order = await repository.createOrder({ ...seated, holdId: hold.id });
+    await repository.payOrder({
+      orderId: order.id,
+      paymentMethod: 'manual',
+      result: 'manual_review',
+    });
+    const original = database.state().seatHolds![0];
+    expect(original.id).not.toBe(hold.id);
+    expect(original.expires).toBe(hold.expires);
+    TestBed.inject(MockAuth).switchRole('organizer');
+    const approved = await TestBed.inject(OrganizerRepository).approveManualReviewOrder(
+      organizerId,
+      seated.eventId,
+      order.id,
+    );
+    expect(approved?.tickets.map((t) => t.seat)).toEqual(['B1']);
+    expect(database.state().seatHolds).toEqual([]);
+  });
+
+  it('does not reveal a new holder or QR in a previous purchase or a payment retry', async () => {
+    const order = await repository.createOrder(input);
+    const [issued] = (await pay(order.id)).tickets;
+    database.update((s) => {
+      Object.assign(s.tickets.find((t) => t.id === issued.id)!, {
+        userId: 'user-lucia',
+        holderEmail: 'other@example.com',
+        holderName: 'Otra persona',
+        qrCode: 'NEW-QR',
+      });
+    });
+    for (const result of [await pay(order.id), await repository.getConfirmation(order.id)]) {
+      expect(result?.tickets[0]).toMatchObject({
+        userId: '',
+        holderEmail: '',
+        holderName: '',
+        qrCode: '',
+      });
+    }
+  });
+
+  it('rejects unsupported simulated payment states and a closed sale window without issuing', async () => {
+    const order = await repository.createOrder(input);
+    await expect(
+      repository.payOrder({
+        orderId: order.id,
+        paymentMethod: 'card',
+        result: 'paid' as 'approved',
+      }),
+    ).rejects.toThrow('inválido');
+    database.update((s) => {
+      s.ticketTypes.find((t) => t.id === item.ticketTypeId)!.saleEndsAt = new Date(
+        Date.now() - 1,
+      ).toISOString();
+    });
+    const before = database.snapshot();
+    await expect(pay(order.id)).rejects.toThrow('disponible');
+    expect(database.state()).toEqual(before);
+  });
+
+  it('denies early orders and reports the ticket sale start in Caracas time', async () => {
+    const start = new Date(Date.now() + 3600000).toISOString();
+    database.update((s) => {
+      s.ticketTypes.find((t) => t.id === item.ticketTypeId)!.saleStartsAt = start;
+    });
+    const before = database.snapshot();
+    await expect(repository.createOrder(input)).rejects.toThrow(formatDateEsVe(start));
+    expect(database.state()).toEqual(before);
+  });
+
   it('rejects malformed selections', async () => {
     await Promise.all(
       [[], [item, item], [{ ...item, quantity: -1 }], [{ ...item, quantity: 0.5 }]].map((items) =>

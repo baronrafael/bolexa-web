@@ -81,7 +81,17 @@ export interface Venue {
   updatedAt: string;
 }
 
+// Only the queue service can issue these in production. Demo grants live in test fixtures.
+export interface QueuePass {
+  id: string;
+  eventId: string;
+  userId: string;
+  expires: number;
+  orderId?: string;
+}
+
 export interface Event {
+  requiresQueue?: boolean;
   zoneOrder?: string[];
   id: string;
   organizerId: string;
@@ -130,6 +140,8 @@ export interface OrderItem {
 }
 
 export interface Order {
+  queuePassId?: string;
+  holdExpires?: number;
   holdId?: string;
   id: string;
   userId: string;
@@ -320,6 +332,7 @@ export interface Incident {
 }
 
 export interface MockDatabaseState {
+  queuePasses?: QueuePass[];
   ownershipChanges?: OwnershipChange[];
   incidents?: Incident[];
   buyerUpdates?: BuyerUpdate[];
