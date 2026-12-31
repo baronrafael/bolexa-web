@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { readState as state, savedState, saveState } from './demo-state';
+import { holdPayments, readState as state, savedState, saveState } from './demo-state';
 import { enterSale } from '../scripts/enter-sale.mjs';
 
 const event = 'event-final-temporada';
@@ -131,30 +131,12 @@ test('two tabs cannot claim one payment reference', async ({ page, context }) =>
   await Promise.all(tabs.map((p) => enter(p)));
   // Queue both actions before releasing the lock. Sequential clicks alone
   // can mask a stale cross-process storage read on the second tab.
-  const release = await page.evaluateHandle(
-    () =>
-      new Promise<() => void>((resolve) => {
-        void navigator.locks.request(
-          'bolexa-demo-inventory',
-          () => new Promise<void>((unlock) => resolve(unlock)),
-        );
-      }),
-  );
+  const gate = await holdPayments(page);
   try {
     await Promise.all(tabs.map((p) => approve(p).click()));
-    await expect
-      .poll(() =>
-        page.evaluate(
-          async () =>
-            (await navigator.locks.query()).pending?.filter(
-              (lock) => lock.name === 'bolexa-demo-inventory',
-            ).length,
-        ),
-      )
-      .toBe(2);
+    await expect.poll(gate.pending).toBe(2);
   } finally {
-    await release.evaluate((unlock) => unlock());
-    await release.dispose();
+    await gate.release();
   }
   await Promise.all(
     tabs.map((p) =>
@@ -338,4 +320,44 @@ test('attribution never looks like a lost ticket but missing inventory does', as
   await page.goto('/checkout/' + event + '?tt-deleted=1&utm_source=instagram');
   await expect(page.getByText(/La disponibilidad cambió/)).toBeVisible();
   await expect(button(page, /Listo/)).toBeDisabled();
+});
+
+test('four simultaneous payments keep distinct purchases and reject a duplicate reference', async ({
+  page,
+  context,
+}) => {
+  const references = ['PM-604301', 'pm-604301', 'PM-604302', 'PM-604303'];
+  const tabs = [page, ...(await Promise.all(references.slice(1).map(() => context.newPage())))];
+  await Promise.all(tabs.map((tab, i) => enter(tab, references[i])));
+  const gate = await holdPayments(page);
+  try {
+    await Promise.all(tabs.map((tab) => approve(tab).click()));
+    await expect.poll(gate.pending).toBe(tabs.length);
+  } finally {
+    await gate.release();
+  }
+  const duplicate = (tab: Page) => tab.getByText(/referencia ya está registrada/);
+  await Promise.all(tabs.map((tab) => expect(receipt(tab).or(duplicate(tab))).toBeVisible()));
+  const outcomes = await Promise.all(tabs.map((tab) => receipt(tab).isVisible()));
+  expect(outcomes.slice(0, 2).sort()).toEqual([false, true]);
+  expect(outcomes.slice(2)).toEqual([true, true]);
+  const successful = tabs.filter((_, i) => outcomes[i]);
+  const ids = successful.map((tab) => new URL(tab.url()).pathname.split('/').at(-1));
+  await Promise.all(
+    successful.map(async (tab) => {
+      await tab.reload();
+      await expect(receipt(tab)).toBeVisible();
+    }),
+  );
+  const saved = await savedState(page);
+  const paid = saved.orders.filter((order) => order.eventId === event);
+  expect(paid.map((order) => order.id).sort()).toEqual(ids.sort());
+  expect(paid.map((order) => order.paymentReference?.toUpperCase()).sort()).toEqual([
+    'PM-604301',
+    'PM-604302',
+    'PM-604303',
+  ]);
+  const issued = saved.tickets.filter((ticket) => ticket.eventId === event);
+  expect(issued.map((ticket) => ticket.orderId).sort()).toEqual(ids);
+  expect(new Set(issued.map((ticket) => ticket.qrCode)).size).toBe(3);
 });

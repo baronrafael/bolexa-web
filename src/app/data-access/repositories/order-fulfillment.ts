@@ -6,6 +6,7 @@ import { validSeats } from '../seating';
 import { CreateOrderInput, MockDatabaseState, Order, PayOrderInput, Ticket } from '../models';
 import {
   type CheckoutIntent,
+  InventoryChanged,
   previousCheckout,
   QuoteChanged,
   ReferenceConflict,
@@ -50,15 +51,15 @@ export function validateSelection(
       throw new Error(
         'La venta de esta entrada comienza el ' + formatDateEsVe(ticketType.saleStartsAt) + '.',
       );
+    if (!ticketType || ticketType.status !== 'active')
+      throw new InventoryChanged('Este tipo de entrada ya no está disponible.');
     if (
-      !ticketType ||
-      ticketType.status !== 'active' ||
       (ticketType.saleStartsAt && !Number.isFinite(Date.parse(ticketType.saleStartsAt))) ||
       (ticketType.saleEndsAt && !(Date.parse(ticketType.saleEndsAt) > now))
     )
       throw new Error('Este tipo de entrada ya no está disponible.');
     if (availableQuantity(ticketType) < item.quantity)
-      throw new Error('No quedan suficientes entradas. Actualiza la selección.');
+      throw new InventoryChanged('No quedan suficientes entradas. Revisa la nueva selección.');
     if (
       (item.seats !== undefined && !Array.isArray(item.seats)) ||
       !validSeats(ticketType, item.seats ?? [], item.quantity)

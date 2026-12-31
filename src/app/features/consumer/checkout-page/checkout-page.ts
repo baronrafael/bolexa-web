@@ -11,6 +11,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -19,11 +20,11 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, ParamMap, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { availableQuantity, isOnSale } from '../../../data-access/event-availability';
-import { QuoteChanged } from '../../../data-access/repositories/checkout-intent';
+import { InventoryChanged, QuoteChanged } from '../../../data-access/repositories/checkout-intent';
 import type { EventDetail, Order, PaymentMethod } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -63,6 +64,7 @@ export class CheckoutPage {
   private readonly focusAfterRender = injectFocusAfterRender();
   protected readonly editing = signal(false);
   protected readonly inventoryNotice = signal('');
+  private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -153,6 +155,12 @@ export class CheckoutPage {
   protected async updateSelection(change: TicketChange) {
     const id = this.eventDetail()?.event.id;
     if (!id || !(await this.selection.update(change))) return;
+    this.inventoryNotice.set('');
+    this.syncSelectionUrl(id);
+  }
+
+  private syncSelectionUrl(id: string) {
+    if (this.destroyRef.destroyed || this.eventDetail()?.event.id !== id) return;
     // An explicitly emptied cart must survive reloads. A direct link has its own default.
     const queryParams = this.selection.count()
       ? this.returnParams()
@@ -208,6 +216,7 @@ export class CheckoutPage {
       : undefined;
     this.processing.set(true);
     this.error.set(null);
+    this.inventoryNotice.set('');
 
     try {
       // A queued sale already recovers the order by its pass. Each new turn is independent.
@@ -251,8 +260,17 @@ export class CheckoutPage {
         .navigate(['/checkout', order.eventId, 'confirmation', order.id])
         .catch(() => false);
     } catch (error) {
-      if (this.recorded()) return;
-      if (error instanceof QuoteChanged) {
+      if (this.recorded() || this.destroyRef.destroyed || this.eventDetail() !== eventDetail)
+        return;
+      if (error instanceof InventoryChanged) {
+        // Reconcile the current basket, including edits since navigation. Never retry payment automatically.
+        const query = convertToParamMap(this.selection.params());
+        this.eventDetail.set(this.eventsRepository.toEventDetail(eventDetail.event));
+        await this.selection.restore(query);
+        this.syncSelectionUrl(eventDetail.event.id);
+        this.inventoryNotice.set(error.message);
+        this.editing.set(true);
+      } else if (error instanceof QuoteChanged) {
         const before = this.selection.totals();
         this.previousAmount.set(this.formatMoney(before.total, before.currency));
         this.eventDetail.set({ ...eventDetail, ticketTypes: error.ticketTypes });

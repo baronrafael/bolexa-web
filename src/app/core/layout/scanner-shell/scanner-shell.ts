@@ -10,7 +10,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { DemoRoleSwitcher } from '../../auth/demo-role-switcher/demo-role-switcher';
-import { appLabels } from '../../content/app-labels';
+import { scannerLabels } from '../../content/scanner-labels';
 import { DemoControls } from '../../demo/demo-controls/demo-controls';
 
 @Component({
@@ -21,7 +21,7 @@ import { DemoControls } from '../../demo/demo-controls/demo-controls';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScannerShell {
-  protected readonly labels = appLabels;
+  protected readonly labels = scannerLabels.shell;
   private readonly route = inject(ActivatedRoute);
   private readonly eventId = toSignal(
     inject(Router).events.pipe(
@@ -31,7 +31,7 @@ export class ScannerShell {
     ),
   );
   protected readonly navLinks = computed(() => {
-    const labels = appLabels.navigation.scannerLinks;
+    const labels = this.labels.links;
     const id = this.eventId();
     const links: { label: string; path: string }[] = [
       { label: labels.events, path: '/scan/events' },

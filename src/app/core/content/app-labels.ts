@@ -4,18 +4,10 @@ export const appLabels = {
   brand: {
     name: 'Bolexa',
     demoDomain: 'bolexa.netlify.app',
-    scannerName: 'Bolexa Scan',
     homeAriaLabel: 'Inicio de Bolexa',
   },
   navigation: {
     primaryAriaLabel: 'Principal',
-    scannerAriaLabel: 'Escáner',
-    scannerLinks: {
-      events: 'Eventos',
-      scanner: 'Escáner',
-      attendees: 'Asistentes',
-      stats: 'Estadísticas',
-    },
     actions: {
       sellEvent: 'Vende tu evento',
       createEvent: 'Crear evento',
@@ -38,7 +30,6 @@ export const appLabels = {
     temporary:
       'Este navegador no permite guardar la compra. Si recargas o cierras la página, perderás la orden y las entradas de la demo.',
     buyerInfo: 'Tus datos',
-    tickets: 'Entradas',
     payment: 'Método de pago',
     fields: {
       name: 'Nombre completo',
@@ -133,12 +124,9 @@ export const appLabels = {
       } satisfies Record<EventCategory, string>,
     },
     ticketTypeSelector: {
-      each: 'c/u',
-      available: 'disponibles',
       quantity: 'Cantidad',
       decrement: 'Quitar entrada',
       increment: 'Agregar entrada',
-      unavailable: 'No disponible',
     },
     orderSummary: {
       title: 'Resumen de compra',

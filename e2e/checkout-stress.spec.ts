@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { savedState as database, saveState } from './demo-state';
+import { holdPayments, savedState as database, saveState } from './demo-state';
 
 const seats = '/checkout/event-noches-stand-up?tt-standup-platea=B1';
 const general = '/checkout/event-caracas-music-fest?tt-cmf-general=1';
@@ -70,8 +70,121 @@ test('two tabs compete for the last ticket and the loser can return to the event
   expect(after.tickets).toHaveLength(seed.tickets.length + 1);
   expect(after.ticketTypes.find((t) => t.id === type.id)?.quantitySold).toBe(type.quantityTotal);
   const loser = (await soldOut(page).isVisible()) ? page : pages[1];
-  await expect(soldOut(loser)).toBeVisible();
+  await expect(soldOut(loser)).toBeFocused();
+  await expect(loser.locator('app-ticket-options')).toBeVisible();
+  await expect(
+    loser.locator('app-ticket-type-selector').filter({ hasText: 'General' }),
+  ).toContainText('Agotadas');
+  await expect(
+    loser.locator('app-ticket-type-selector').filter({ hasText: 'General' }).getByRole('button'),
+  ).toHaveCount(0);
+  await expect(loser.locator('app-checkout-actions button')).toBeDisabled();
   await loser.getByRole('link', { name: /Volver al evento/ }).click();
   await expect(loser.getByRole('heading', { level: 1, name: /Caracas Music Fest/ })).toBeVisible();
   await expect(loser.getByRole('button', { name: /General.*Agotadas/ })).toBeDisabled();
+});
+
+test('a stale cart can recover the last remaining ticket without paying the old quantity', async ({
+  page,
+  context,
+}) => {
+  const { before, type, ref } = await preparePartialSale(page, await context.newPage());
+  await approve(page).click();
+  await expect(page.getByText(/No quedan suficientes entradas/)).toBeFocused();
+  await expect(page.locator('app-ticket-options')).toBeVisible();
+  await expect(page.locator('app-ticket-type-selector')).toContainText('Última entrada');
+  await expect(page.getByRole('button', { name: 'Agregar entrada General' })).toBeDisabled();
+  await expect(page.locator('app-ticket-options output')).toHaveText('1');
+  await expect(ref).toHaveValue('PM-302952');
+  await expect(page).toHaveURL(/tt-final-general=1/);
+  await page.getByRole('button', { name: /Listo.*21,60/ }).click();
+  await expect(approve(page)).toHaveAccessibleName(/21,60/);
+  await approve(page).click();
+  await expect(page.getByRole('heading', { name: 'Tu entrada está lista' })).toBeVisible();
+  const after = await database(page);
+  expect(after.orders.filter((o) => o.eventId === type.eventId).map((o) => o.total)).toEqual([
+    21.6, 21.6,
+  ]);
+  expect(after.tickets).toHaveLength(before.tickets.length + 2);
+  expect(after.ticketTypes.find((t) => t.id === type.id)?.quantitySold).toBe(type.quantityTotal);
+});
+
+test('a seat that expires while payment is queued can only be sold to its new holder', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  await page.goto(seats);
+  await reference(page);
+  await expect(page.getByRole('timer')).toBeVisible();
+  const before = await database(page);
+  const gate = await holdPayments(page);
+  try {
+    await approve(page).click();
+    await expect.poll(gate.pending).toBe(1);
+    await page.clock.fastForward(601000);
+    await expect(page.getByText('Reserva vencida', { exact: true })).toBeVisible();
+  } finally {
+    await gate.release();
+  }
+  await expect(page.getByText(/La reserva venció o cambió/)).toBeVisible();
+  await expect(approve(page)).toBeDisabled();
+  const interrupted = await database(page);
+  expect(interrupted.orders).toEqual(before.orders);
+  expect(interrupted.tickets).toEqual(before.tickets);
+
+  const fresh = await context.newPage();
+  await fresh.goto(seats);
+  await reference(fresh);
+  await expect(fresh.getByRole('timer')).toBeVisible();
+  await approve(fresh).click();
+  await expect(fresh.getByRole('link', { name: /Ver entrada QR/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a reservar' }).click();
+  await expect(page.getByText(/Una butaca ya no está disponible/)).toBeVisible();
+  await expect(approve(page)).toBeDisabled();
+  const after = await database(fresh);
+  expect(after.tickets).toHaveLength(before.tickets.length + 1);
+  expect(after.tickets.at(-1)?.seat).toBe('B1');
+  expect(after.orders).toHaveLength(before.orders.length + 1);
+  expect(after.seatHolds).toHaveLength(0);
+});
+
+async function preparePartialSale(page: Page, other: Page) {
+  await page.goto(seats);
+  await expect(page.getByRole('timer')).toBeVisible();
+  const before = await database(page);
+  const type = before.ticketTypes.find((t) => t.id === 'tt-final-general')!;
+  type.quantityTotal = type.quantitySold + 2;
+  await saveState(page, before);
+  const path = '/checkout/event-final-temporada?tt-final-general=';
+  await page.goto(path + 2);
+  const ref = page.getByRole('textbox', { name: 'Referencia de pago' });
+  await ref.fill('PM-302952');
+  await other.goto(path + 1);
+  await reference(other);
+  await approve(other).click();
+  await expect(other.getByRole('link', { name: /Ver entrada QR/ })).toBeVisible();
+  return { before, type, ref };
+}
+
+test('a late inventory error must not replace the address of a different page', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage();
+  await preparePartialSale(page, other);
+  const gate = await holdPayments(other);
+  try {
+    await approve(page).click();
+    await expect.poll(gate.pending).toBe(1);
+    await page.locator('.shell-header a[href="/events"]').first().click();
+    await expect(page).toHaveURL(/\/events$/);
+    await expect(page.locator('app-checkout-page')).toHaveCount(0);
+  } finally {
+    await gate.release();
+  }
+  await other.evaluate(() => navigator.locks.request('bolexa-demo-inventory', () => undefined));
+  await page.reload();
+  await expect(page).toHaveURL(/\/events$/);
+  await expect(page.locator('app-checkout-page')).toHaveCount(0);
 });

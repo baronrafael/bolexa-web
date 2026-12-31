@@ -2,6 +2,16 @@ import { actionFeedback } from './action-feedback';
 import type { ScanResultStatus } from '../../data-access/models';
 
 export const scannerLabels = {
+  shell: {
+    name: 'Bolexa Scan',
+    ariaLabel: 'Escáner',
+    links: {
+      events: 'Eventos',
+      scanner: 'Escáner',
+      attendees: 'Asistentes',
+      stats: 'Estadísticas',
+    },
+  },
   actionFeedback,
   scanResultPanel: {
     idleTitle: 'Esperando una entrada',

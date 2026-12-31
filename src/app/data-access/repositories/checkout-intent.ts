@@ -6,6 +6,8 @@ export interface CheckoutIntent extends CreateOrderInput, Omit<PayOrderInput, 'o
   quote: CheckoutTotals & { unitPrices: Record<string, number> };
 }
 
+export class InventoryChanged extends Error {}
+
 export class QuoteChanged extends Error {
   constructor(readonly ticketTypes: TicketType[]) {
     super('Cambiaron las tarifas. Revisa el nuevo total antes de pagar.');

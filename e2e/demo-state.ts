@@ -42,3 +42,27 @@ export async function saveState(page: Page, state: MockDatabaseState) {
     await store.dispose();
   }
 }
+
+// Stop only this browser's simulated inventory while the test queues real UI actions.
+export async function holdPayments(controller: Page) {
+  const release = await controller.evaluateHandle(
+    () =>
+      new Promise<() => void>((resolve) => {
+        void navigator.locks.request('bolexa-demo-inventory', () => new Promise<void>(resolve));
+      }),
+  );
+  const pending = () =>
+    controller.evaluate(
+      async () =>
+        (await navigator.locks.query()).pending?.filter(
+          (lock) => lock.name === 'bolexa-demo-inventory',
+        ).length,
+    );
+  return {
+    pending,
+    release: async () => {
+      await release.evaluate((unlock) => unlock());
+      await release.dispose();
+    },
+  };
+}

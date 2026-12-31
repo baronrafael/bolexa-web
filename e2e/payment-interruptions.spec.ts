@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readState, savedState } from './demo-state';
+import { holdPayments, readState, savedState, waitForSnapshot } from './demo-state';
 
 const checkout = '/checkout/event-final-temporada?tt-final-general=2';
 const approve = (page: Page) => page.getByRole('button', { name: /Simular pago aprobado/ });
@@ -9,29 +9,6 @@ const prepare = async (page: Page) => {
   await page.getByRole('textbox', { name: 'Referencia de pago' }).fill('PM-490112');
   await expect(approve(page)).toBeEnabled();
 };
-
-async function holdPayments(controller: Page) {
-  const release = await controller.evaluateHandle(
-    () =>
-      new Promise<() => void>((resolve) => {
-        void navigator.locks.request('bolexa-demo-inventory', () => new Promise<void>(resolve));
-      }),
-  );
-  const pending = () =>
-    controller.evaluate(
-      async () =>
-        (await navigator.locks.query()).pending?.filter(
-          (lock) => lock.name === 'bolexa-demo-inventory',
-        ).length,
-    );
-  return {
-    pending,
-    release: async () => {
-      await release.evaluate((unlock) => unlock());
-      await release.dispose();
-    },
-  };
-}
 
 async function expectSinglePayment(page: Page) {
   await expect(receipt(page)).toBeVisible();
@@ -203,4 +180,41 @@ test('a reset closes an expanded QR and the old ticket cannot replace a new purc
   await expect(qr).toHaveCount(0);
   await other.reload();
   expect(await expectSinglePayment(other)).toBe(fresh);
+});
+
+test('closing offline after the first save keeps one recoverable order even without a receipt', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/profile');
+  const buyer = await context.newPage();
+  await prepare(buyer);
+  const gate = await holdPayments(page);
+  try {
+    // Let the payment module load, then lose the network before the receipt can download.
+    try {
+      await approve(buyer).click();
+      await expect.poll(gate.pending).toBe(1);
+      await context.setOffline(true);
+    } finally {
+      await gate.release();
+    }
+    await waitForSnapshot(page);
+    await expect(receipt(buyer)).toHaveCount(0);
+    await buyer.close({ runBeforeUnload: false });
+  } finally {
+    await context.setOffline(false);
+  }
+
+  const fresh = await context.newPage();
+  await fresh.goto('/my-tickets?vista=compras');
+  const purchase = fresh.locator('app-purchase-list a').filter({ hasText: 'Final de Temporada' });
+  await expect(purchase).toHaveCount(1);
+  await purchase.click();
+  const id = await expectSinglePayment(fresh);
+  await prepare(page);
+  await approve(page).click();
+  await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');
+  await fresh.reload();
+  expect(await expectSinglePayment(fresh)).toBe(id);
 });

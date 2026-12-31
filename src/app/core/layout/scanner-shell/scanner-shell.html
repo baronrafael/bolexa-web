@@ -2,7 +2,7 @@
   <header class="border-b border-line">
     <div class="shell-header mx-auto max-w-5xl gap-2">
       <div>
-        <a class="brand-link" routerLink="/">{{ labels.brand.scannerName }}</a>
+        <a class="brand-link" routerLink="/">{{ labels.name }}</a>
       </div>
 
       <div class="shell-actions">
@@ -28,7 +28,7 @@
   @if (navLinks().length > 1) {
     <nav
       class="nav-strip mx-auto max-w-5xl border-b border-line"
-      [attr.aria-label]="labels.navigation.scannerAriaLabel"
+      [attr.aria-label]="labels.ariaLabel"
     >
       @for (link of navLinks(); track link.path) {
         <a
