@@ -149,6 +149,7 @@ export interface OrderItem {
 }
 
 export interface Order {
+  checkoutAttempt?: string;
   queuePassId?: string;
   holdExpires?: number;
   holdId?: string;

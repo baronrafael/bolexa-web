@@ -13,6 +13,7 @@ import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
 import { fromEvent, map } from 'rxjs';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catalogLabels } from '../../../core/content/catalog-labels';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventCategory, EventDetail } from '../../../data-access/models';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -53,7 +54,7 @@ export class EventsList {
     loader: () => this.eventsRepository.listEvents(),
   });
 
-  protected readonly labels = appLabels;
+  protected readonly labels = catalogLabels;
   protected readonly events = computed(() =>
     this.eventsResource.hasValue() ? this.eventsResource.value() : [],
   );
@@ -160,10 +161,10 @@ export class EventsList {
     value,
   }));
   protected readonly dateOptions: Array<{ label: string; value: DateFilter }> = [
-    { label: appLabels.eventsList.filters.allDates, value: 'all' },
-    { label: appLabels.eventsList.filters.next30Days, value: 'next_30_days' },
-    { label: appLabels.eventsList.filters.next90Days, value: 'next_90_days' },
-    { label: appLabels.eventsList.filters.later, value: 'later' },
+    { label: catalogLabels.eventsList.filters.allDates, value: 'all' },
+    { label: catalogLabels.eventsList.filters.next30Days, value: 'next_30_days' },
+    { label: catalogLabels.eventsList.filters.next90Days, value: 'next_90_days' },
+    { label: catalogLabels.eventsList.filters.later, value: 'later' },
   ];
   protected readonly cityOptions = computed(() => {
     const cities = new Set(this.events().map((eventDetail) => eventDetail.venue.city));

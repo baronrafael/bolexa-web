@@ -21,7 +21,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
-import { Currency, Event, EventCategory, Venue } from '../../../data-access/models';
+import { Currency, Event, EventCategory, TicketType, Venue } from '../../../data-access/models';
 import {
   OrganizerRepository,
   SaveOrganizerEventInput,
@@ -159,6 +159,7 @@ export class EventForm {
     ),
   );
   protected readonly hasErrors = computed(() => Object.values(this.errors()).some(Boolean));
+  private originalTypes?: TicketType[];
   private readonly baseline = signal('');
   private readonly snapshot = computed(() =>
     JSON.stringify([this.form(), this.types(), this.currency(), this.showZoneMap()]),
@@ -226,6 +227,7 @@ export class EventForm {
       }
       this.venues.set(venues);
       this.current.set(detail?.event);
+      this.originalTypes = detail?.ticketTypes;
       this.form.set(values(detail?.event));
       const zones = mappedTiers(detail);
       this.showZoneMap.set(zones.length > 0);
@@ -325,7 +327,13 @@ export class EventForm {
     if (!org || this.saving() || this.saved() || !this.validate(status)) return;
     this.saving.set(true);
     try {
-      const result = await this.repo.saveEvent(org, this.eventId(), this.input(), this.types());
+      const result = await this.repo.saveEvent(
+        org,
+        this.eventId(),
+        this.input(),
+        this.types(),
+        this.originalTypes,
+      );
       this.persisted.set(this.repo.lastSavePersisted());
       this.saved.set(result);
       this.focusAfterRender('#result');

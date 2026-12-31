@@ -32,7 +32,10 @@ describe('Order confirmation', () => {
         provideRouter([
           { path: 'checkout/:eventId/confirmation/:orderId', component: Confirmation },
         ]),
-        { provide: CheckoutRepository, useValue: { getConfirmation: async () => confirmation } },
+        {
+          provide: CheckoutRepository,
+          useValue: { persisted: () => true, getConfirmation: async () => confirmation },
+        },
       ],
     });
     TestBed.inject(MockAuth).switchRole('consumer');

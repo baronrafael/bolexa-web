@@ -19,6 +19,7 @@ import { EventCollections } from './event-collections';
 import { featuredEvents } from './collections';
 import { DiscoveryTools } from './discovery-tools';
 import { Router, RouterLink } from '@angular/router';
+import { catalogLabels } from '../../../core/content/catalog-labels';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import {
@@ -65,9 +66,9 @@ export class Home {
     loader: () => this.eventsRepository.listEvents(),
   });
 
-  protected readonly labels = appLabels.home;
+  protected readonly labels = catalogLabels.home;
   protected readonly sizes = coverSizes;
-  protected readonly catalog = appLabels.eventsList;
+  protected readonly catalog = catalogLabels.eventsList;
   protected readonly categories = appLabels.shared.eventCard.categories;
   protected readonly events = computed(() =>
     this.eventsResource.hasValue() ? this.eventsResource.value() : [],

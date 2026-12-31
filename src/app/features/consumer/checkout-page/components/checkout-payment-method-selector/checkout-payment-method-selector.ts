@@ -25,6 +25,10 @@ export class CheckoutPaymentMethodSelector {
   protected readonly selectedPaymentDescription = computed(
     () => this.labels().methodDescriptions[this.paymentMethod()],
   );
+  protected useDemoReference() {
+    this.paymentReferenceChange.emit('DEMO-' + crypto.randomUUID().slice(0, 8).toUpperCase());
+  }
+
   protected updatePaymentReference(event: Event): void {
     this.paymentReferenceChange.emit((event.target as HTMLInputElement).value);
   }

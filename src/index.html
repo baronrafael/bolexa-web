@@ -513,6 +513,11 @@
           view.className = 'm-auto w-11/12 max-w-md bg-transparent text-base-content';
           view.setAttribute('aria-labelledby', 'load-title');
           view.append(document.getElementById('load-failure').content.cloneNode(true));
+          if (target.pathname.includes('/confirmation/')) {
+            view.querySelector('h1').textContent = 'No pudimos abrir el recibo';
+            view.querySelector('p').textContent =
+              'Reintentar solo abre la orden. Revisa su estado antes de volver a pagar.';
+          }
           const retry = view.querySelector('button');
           retry.onclick = () => {
             if (target.href === location.href) location.reload();

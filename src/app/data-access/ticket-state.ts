@@ -42,6 +42,16 @@ export function ticketState(ticket: Ticket, event: Event | undefined, now: numbe
   return ticket.listing ? 'listed' : 'valid';
 }
 
+export function transferable(state: MockDatabaseState, ticket: Ticket) {
+  return (
+    ticketState(
+      ticket,
+      state.events.find((e) => e.id === ticket.eventId),
+      Date.now(),
+    ) === 'valid' && state.orders.some((o) => o.id === ticket.orderId && o.status === 'paid')
+  );
+}
+
 export function renewCode(ticket: Ticket) {
   ticket.qrCode = 'BLX-' + crypto.randomUUID().toUpperCase();
 }

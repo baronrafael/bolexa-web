@@ -32,6 +32,9 @@
       @if (heading().description; as message) {
         <p class="text-muted">{{ message }}</p>
       }
+      @if (!persisted()) {
+        <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
+      }
     </header>
     <div class="layout">
       <section>
@@ -70,7 +73,36 @@
         @if (isPaid()) {
           <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
         } @else if (eventDetail(); as detail) {
-          @if (currentOrder.status === 'expired' || currentOrder.status === 'failed') {
+          @if (currentOrder.status === 'pending') {
+            <div class="flex flex-wrap gap-3 mt-4">
+              @if (interrupted(currentOrder)) {
+                <button
+                  class="btn btn-primary"
+                  type="button"
+                  (click)="cancel(currentOrder)"
+                  [disabled]="closing()"
+                >
+                  Cancelar intento sin pago
+                </button>
+              }
+              <button
+                class="btn btn-outline"
+                type="button"
+                (click)="retryLoad()"
+                [disabled]="closing()"
+              >
+                Actualizar estado
+              </button>
+            </div>
+            @if (closeError()) {
+              <p class="mt-2 text-error" role="alert">{{ closeError() }}</p>
+            }
+          }
+          @if (
+            currentOrder.status === 'expired' ||
+            currentOrder.status === 'failed' ||
+            currentOrder.status === 'cancelled'
+          ) {
             <a class="btn btn-outline mt-4" [routerLink]="['/events', detail.event.slug]"
               >Volver al evento</a
             >
@@ -116,7 +148,11 @@
       actionLink="/events"
       [actionLabel]="labels.navigation.actions.viewMarketplace"
       [title]="confirmation.notFoundTitle"
-      [description]="confirmation.notFoundDescription"
+      [description]="
+        persisted()
+          ? confirmation.notFoundDescription
+          : 'Este navegador bloqueó el almacenamiento. Las compras de prueba se pierden al recargar o cerrar la página.'
+      "
     />
   }
 </main>

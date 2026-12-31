@@ -1,3 +1,4 @@
+import { ReferenceConflict } from '../../../data-access/repositories/checkout-intent';
 import { injectEventOperations } from '../event-operations';
 import { periods, parsePeriod, Period, salesWindow } from '../sales-window';
 import {
@@ -290,10 +291,13 @@ export class Orders {
             : this.labels.organizerOrders.manualReview.rejectedTitle,
         tone: 'success',
       });
-    } catch {
+    } catch (error) {
       if (eventId !== this.data.eventId()) return;
       this.feedback.set({
-        message: this.labels.organizerOrders.manualReview.failedMessage,
+        message:
+          error instanceof ReferenceConflict
+            ? error.message
+            : this.labels.organizerOrders.manualReview.failedMessage,
         title: this.labels.organizerOrders.manualReview.failedTitle,
         tone: 'error',
       });

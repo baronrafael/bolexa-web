@@ -32,7 +32,11 @@ test('a small thumbnail and the main poster load before distant cards', async ({
   await expect(preload).toHaveCount(0);
   const size = await thumbnail.evaluate(width);
   expect(size).toBeGreaterThan(0);
-  expect(size).toBeLessThanOrEqual(160);
+  // At 144 CSS pixels a 2x tablet needs the 320px variant. Phones still use 160px.
+  const pixels = await thumbnail.evaluate(
+    (el) => el.getBoundingClientRect().width * devicePixelRatio,
+  );
+  expect(size).toBeLessThanOrEqual(pixels > 160 ? 320 : 160);
 });
 
 async function duringStartup<T>(page: Page, path: string, read: () => Promise<T>): Promise<T> {
@@ -46,7 +50,7 @@ async function duringStartup<T>(page: Page, path: string, read: () => Promise<T>
   });
   try {
     await page.goto(path, { waitUntil: 'commit' });
-    await expect(page.locator('.startup[role=status]')).toBeVisible();
+    await expect(page.locator('.startup[role=status], app-public-page.startup')).toBeVisible();
     return await read();
   } finally {
     resume();
@@ -105,7 +109,7 @@ test('the home poster keeps its size and position as the page takes over', async
 test('the initial header persists while the application loads and gives way to the event', async ({
   page,
 }) => {
-  const startup = page.locator('.startup[role=status]');
+  const startup = page.locator('.startup[role=status], app-public-page.startup');
   await duringStartup(page, '/events/noches-de-stand-up', async () => {
     await expect(startup).toContainText('Bolexa');
     await expect(startup.locator('.brand-link')).toHaveCSS('color', 'rgb(248, 250, 252)');

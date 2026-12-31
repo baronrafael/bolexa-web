@@ -9,9 +9,8 @@ import { clone } from './mock-helpers';
 })
 export class MockDatabase {
   private readonly storageKey = 'bolexa.mock-db.v1';
-  private readonly stateSignal = signal<MockDatabaseState>(this.loadInitialState());
-
   private readonly persisted = signal(true);
+  private readonly stateSignal = signal<MockDatabaseState>(this.loadInitialState());
   readonly lastSavePersisted = this.persisted.asReadonly();
   readonly state = this.stateSignal.asReadonly();
   readonly paidSales = computed(() => paidSalesByType(this.state()));
@@ -70,6 +69,20 @@ export class MockDatabase {
     this.persist(nextState);
 
     return clone(nextState);
+  }
+
+  checkStorage(): void {
+    if (typeof window !== 'undefined' && this.persisted()) {
+      // A storage read can work even when writes are blocked or the quota is full.
+      try {
+        const key = this.storageKey + '.probe';
+        if (localStorage.getItem(key) !== null) return;
+        localStorage.setItem(key, '1');
+        localStorage.removeItem(key);
+      } catch {
+        this.persisted.set(false);
+      }
+    }
   }
 
   private loadInitialState(): MockDatabaseState {

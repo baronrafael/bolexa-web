@@ -1,18 +1,8 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { MockDatabase } from '../mock/mock-database';
-import { assignHolder, ticketState } from '../ticket-state';
+import { assignHolder, transferable } from '../ticket-state';
 import { Ticket, MockDatabaseState } from '../models';
-
-function available(state: MockDatabaseState, ticket: Ticket) {
-  return (
-    ticketState(
-      ticket,
-      state.events.find((e) => e.id === ticket.eventId),
-      Date.now(),
-    ) === 'valid' && state.orders.some((o) => o.id === ticket.orderId && o.status === 'paid')
-  );
-}
 
 @Injectable({ providedIn: 'root' })
 export class Transfers {
@@ -29,7 +19,7 @@ export class Transfers {
       user = this.auth.currentUser();
     if (user.role !== 'consumer') return [];
     return state.tickets.flatMap((t) => {
-      if (t.invitation?.recipientId !== user.id || !available(state, t)) return [];
+      if (t.invitation?.recipientId !== user.id || !transferable(state, t)) return [];
       const event = state.events.find((e) => e.id === t.eventId)!;
       return [
         {
@@ -45,10 +35,6 @@ export class Transfers {
       ];
     });
   });
-  hasIncoming(userId: string) {
-    const state = this.db.state();
-    return state.tickets.some((t) => t.invitation?.recipientId === userId && available(state, t));
-  }
   ownsOrder(ticket: Ticket) {
     return this.db
       .state()
@@ -101,7 +87,7 @@ export class Transfers {
     const actor = this.auth.currentUser();
     this.db.update((state) => {
       const ticket = state.tickets.find((t) => t.id === id);
-      if (actor.role !== 'consumer' || !ticket || !available(state, ticket))
+      if (actor.role !== 'consumer' || !ticket || !transferable(state, ticket))
         throw new Error('Solo se pueden transferir entradas pagadas, vigentes y sin usar.');
       update(ticket, state, actor.id);
       ticket.updatedAt = new Date().toISOString();

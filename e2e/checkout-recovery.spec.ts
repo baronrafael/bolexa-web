@@ -1,0 +1,325 @@
+import { test, expect, type Page } from '@playwright/test';
+import type { MockDatabaseState } from '../src/app/data-access/models';
+import { enterSale } from '../scripts/enter-sale.mjs';
+
+const event = 'event-final-temporada';
+const checkout = '/checkout/' + event + '?tt-final-general=1';
+const tiers = (id = event) => '/organizer/events/' + id + '/ticket-types';
+const key = 'bolexa.mock-db.v1';
+const state = (page: Page): Promise<MockDatabaseState | null> =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
+const orders = async (p: Page, id = event) =>
+  (await state(p))?.orders.filter((o) => o.eventId === id) ?? [];
+const button = (page: Page, name: RegExp | string) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' });
+const approve = (p: Page) => button(p, /Simular pago aprobado/);
+const reference = (p: Page) => p.getByRole('textbox', { name: 'Referencia de pago' });
+const enter = async (p: Page, ref = 'PM-123889') => {
+  await p.goto(checkout);
+  await reference(p).fill(ref);
+};
+const receipt = (p: Page) => p.getByRole('heading', { name: 'Tu entrada está lista' });
+async function organizer(page: Page) {
+  await page.goto('/');
+  await button(page, /Comprador/)
+    .first()
+    .click();
+  await page.getByRole('menuitemradio', { name: /Producciones Avila/ }).click();
+  await page.waitForURL('**/organizer/dashboard');
+}
+const price = (p: Page) => p.getByRole('spinbutton', { name: /Precio/ });
+async function edit(p: Page, id = event) {
+  await p.goto(tiers(id));
+  await button(p, 'Editar General').click();
+  await expect(price(p)).toHaveValue(id === event ? '20' : '35');
+}
+async function save(p: Page) {
+  await button(p, 'Guardar cambios').click();
+  await expect(p.getByText('Tipo de entrada actualizado')).toBeVisible();
+}
+
+for (const queued of [false, true]) {
+  test(
+    'requires explicit consent to a revised quote ' +
+      (queued ? 'after queue admission' : 'in a direct sale'),
+    async ({ page, context }) => {
+      const id = queued ? 'event-caracas-music-fest' : event;
+      if (queued) {
+        await page.goto('/checkout/' + id + '?tt-cmf-general=1');
+        await enterSale(page);
+        await reference(page).fill('CMF-790');
+      } else await enter(page);
+      const editor = await context.newPage();
+      await organizer(editor);
+      await edit(editor, id);
+      await price(editor).fill(queued ? '50' : '40');
+      await save(editor);
+      await page.bringToFront();
+      const initial = await orders(page, id);
+      const old = queued ? '37,80' : '21,60';
+      const next = queued ? '54,00' : '43,20';
+      await expect(approve(page)).toContainText(old);
+      await approve(page).click();
+      const change = page.getByRole('alert').filter({ hasText: 'Cambiaron las tarifas' });
+      await expect(change).toBeFocused();
+      await expect(change).toContainText(old);
+      await expect(change).toContainText(next);
+      await expect(approve(page)).toHaveCount(0);
+      await expect(button(page, 'Enviar a revisión manual')).toBeDisabled();
+      expect(await orders(page, id)).toEqual(initial);
+      await button(page, /Aceptar nuevo total/).click();
+      await expect(approve(page)).toContainText(next);
+      await approve(page).click();
+      await expect(receipt(page)).toBeVisible();
+      expect(await orders(page, id)).toHaveLength(initial.length + 1);
+      expect((await orders(page, id)).at(-1)?.total).toBe(queued ? 54 : 43.2);
+    },
+  );
+}
+
+test('back, reload and a fresh checkout with the same reference cannot issue twice', async ({
+  page,
+}) => {
+  await enter(page);
+  await approve(page).click();
+  await expect(receipt(page)).toBeVisible();
+  const first = page.url();
+  await page.goBack();
+  await expect(page.getByRole('link', { name: 'Ver mi compra', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(approve(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
+  await expect(page).toHaveURL(first);
+  await enter(page, ' pm-123889 ');
+  await approve(page).click();
+  await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');
+  expect(await orders(page)).toHaveLength(1);
+  await button(page, /Usar referencia/).click();
+  await approve(page).click();
+  await expect(receipt(page)).toBeVisible();
+  expect(await orders(page)).toHaveLength(2);
+});
+
+test('a second queue turn allows a new purchase but never reuses the first reference', async ({
+  page,
+}) => {
+  const id = 'event-caracas-music-fest';
+  await page.goto('/checkout/' + id + '?tt-cmf-general=1');
+  await enterSale(page);
+  const before = await orders(page, id);
+  await reference(page).fill('CMF-799');
+  await approve(page).click();
+  await expect(receipt(page)).toBeVisible();
+  await page.goBack();
+  await button(page, 'Volver a la fila').click();
+  await page.locator('[data-phase=lobby]').waitFor();
+  await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 35000)));
+  await button(page, 'Entrar a la venta').click();
+  await reference(page).fill('CMF-799');
+  await approve(page).click();
+  await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');
+  expect(await orders(page, id)).toHaveLength(before.length + 1);
+  await button(page, /Usar referencia/).click();
+  await approve(page).click();
+  await expect(receipt(page)).toBeVisible();
+  expect(await orders(page, id)).toHaveLength(before.length + 2);
+});
+
+test('two tabs cannot claim one payment reference', async ({ page, context }) => {
+  const tabs = [page, await context.newPage()];
+  await Promise.all(tabs.map((p) => enter(p)));
+  await Promise.all(tabs.map((p) => approve(p).click()));
+  await Promise.all(
+    tabs.map((p) =>
+      expect(receipt(p).or(p.getByText(/referencia ya está registrada/))).toBeVisible(),
+    ),
+  );
+  const [order] = await orders(page);
+  expect(order?.status).toBe('paid');
+  expect(await orders(page)).toHaveLength(1);
+  expect((await state(page))?.tickets.filter((t) => t.orderId === order.id)).toHaveLength(1);
+});
+
+test('a manual review reserves its reference until a decision', async ({ page, context }) => {
+  await enter(page);
+  await button(page, 'Enviar a revisión manual').click();
+  await expect(page.getByText('Pago en revisión', { exact: true })).toBeVisible();
+  const other = await context.newPage();
+  await enter(other);
+  await approve(other).click();
+  await expect(other.getByRole('alert')).toContainText('referencia ya está registrada');
+  expect((await orders(page)).map((o) => o.status)).toEqual(['manual_review']);
+});
+
+for (const action of ['Seguir aquí', 'Reintentar']) {
+  test(
+    'a failed receipt download never puts the buyer back into payment via ' + action,
+    async ({ page, context }) => {
+      await enter(page);
+      // Warm the simulated payment code, then interrupt only the trip to the receipt.
+      await button(page, 'Simular pago rechazado').click();
+      await expect(page.getByText(/Pago rechazado\./)).toBeVisible();
+      await context.setOffline(true);
+      try {
+        await approve(page).click();
+        await expect(page.getByRole('dialog')).toContainText('abrir el recibo');
+        if (action === 'Seguir aquí') {
+          await button(page, action).click();
+          await expect(approve(page)).toHaveCount(0);
+          await expect(page.getByRole('main')).toContainText('Compra confirmada');
+          await expect(page.getByRole('main')).not.toContainText('Failed to fetch');
+        }
+      } finally {
+        await context.setOffline(false);
+      }
+      if (action === 'Reintentar') await button(page, action).click();
+      else await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
+      await expect(receipt(page)).toBeVisible();
+      expect((await orders(page)).map((o) => o.status)).toEqual(['failed', 'paid']);
+    },
+  );
+}
+
+test('a reload on submit cannot strand a partial order', async ({ page }) => {
+  await enter(page);
+  // Interrupt on the first durable order write, independently of the speed of the device.
+  await page.evaluate(
+    ({ key, event }) => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        save.call(this, k, v);
+        if (
+          k === key &&
+          (JSON.parse(v) as MockDatabaseState).orders.some((o) => o.eventId === event)
+        )
+          location.reload();
+      };
+    },
+    { key, event },
+  );
+  await Promise.all([page.waitForEvent('load'), approve(page).click()]);
+  await expect(page.getByRole('main')).toContainText('Compra confirmada');
+  await expect(approve(page)).toHaveCount(0);
+  expect((await orders(page)).map((o) => o.status)).toEqual(['paid']);
+});
+
+test('an older interrupted order is recoverable and cannot be silently replaced', async ({
+  page,
+}) => {
+  await page.goto('/checkout/event-noches-stand-up?tt-standup-platea=B1');
+  await expect(page.getByRole('timer')).toBeVisible();
+  await page.evaluate(
+    ({ key, event }) => {
+      const db: MockDatabaseState = JSON.parse(localStorage.getItem(key)!);
+      const createdAt = new Date(Date.now() - 960000).toISOString();
+      db.orders.push({
+        eventId: event,
+        userId: 'user-andrea',
+        status: 'pending',
+        id: 'order-interrupted',
+        currency: 'USD',
+        subtotal: 20,
+        fees: 1.6,
+        total: 21.6,
+        createdAt,
+        updatedAt: createdAt,
+      });
+      db.orderItems.push({
+        id: 'line-1',
+        orderId: 'order-interrupted',
+        ticketTypeId: 'tt-final-general',
+        unitPrice: 20,
+        quantity: 1,
+        currency: 'USD',
+        createdAt,
+      });
+      localStorage.setItem(key, JSON.stringify(db));
+    },
+    { key, event },
+  );
+  await page.goto(checkout);
+  await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Compra interrumpida' })).toBeVisible();
+  await button(page, 'Cancelar intento sin pago').click();
+  await expect(page.getByRole('heading', { name: 'Orden cancelada' })).toBeVisible();
+  expect((await orders(page)).map((o) => o.status)).toEqual(['cancelled']);
+  await enter(page);
+  await expect(approve(page)).toBeEnabled();
+});
+
+test('editing capacity from an old tab keeps a newer price', async ({ page, context }) => {
+  await organizer(page);
+  const second = await context.newPage();
+  await Promise.all([edit(page), edit(second)]);
+  await price(page).fill('30');
+  await save(page);
+  await second.getByRole('spinbutton', { name: /Cantidad total/ }).fill('4850');
+  await save(second);
+  await second.reload();
+  await button(second, 'Editar General').click();
+  await expect(price(second)).toHaveValue('30');
+  await expect(second.getByRole('spinbutton', { name: /Cantidad total/ })).toHaveValue('4850');
+});
+
+for (const cause of ['blocked storage', 'full quota']) {
+  test('warns before paying and on the receipt about ' + cause, async ({ page }) => {
+    await page.addInitScript((cause) => {
+      if (cause === 'full quota') {
+        const save = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+          if (this === localStorage) throw new DOMException('Full', 'QuotaExceededError');
+          save.call(this, k, v);
+        };
+        return;
+      }
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Blocked', 'SecurityError');
+        },
+      });
+    }, cause);
+    await enter(page);
+    const warning = page.getByText(/Este navegador no permite guardar la compra/);
+    await expect(warning).toBeVisible();
+    await approve(page).click();
+    await expect(receipt(page)).toBeVisible();
+    await expect(warning).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('main')).toContainText('Este navegador bloqueó el almacenamiento');
+  });
+}
+
+test('invalid domain labels are rejected both on the profile and in checkout', async ({ page }) => {
+  const email = page.locator('input[name="buyer-email"]');
+  await page.goto('/profile/edit');
+  await email.fill('luisa@dominio..com');
+  await button(page, /Guardar/)
+    .first()
+    .click();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await email.fill('luisa+boletos@correo.example.com');
+  await button(page, /Guardar/)
+    .first()
+    .click();
+  await page.waitForURL('**/profile');
+  await enter(page);
+  await expect(email).toHaveValue('luisa+boletos@correo.example.com');
+  await email.fill('luisa@dominio..com');
+  await button(page, /Completar mis datos/).click();
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  expect(await orders(page)).toHaveLength(0);
+  await email.fill('luisa+boletos@correo.example.com');
+  await approve(page).click();
+  await expect(receipt(page)).toBeVisible();
+});
+
+test('attribution never looks like a lost ticket but missing inventory does', async ({ page }) => {
+  await page.goto(checkout + '&utm_source=instagram&utm_medium=social&gclid=example');
+  await expect(page.locator('app-order-summary')).toContainText('1 × General');
+  await expect(page.getByText(/La disponibilidad cambió/)).toHaveCount(0);
+  await expect(button(page, /Continuar al pago/)).toBeVisible();
+  await page.goto('/checkout/' + event + '?tt-deleted=1&utm_source=instagram');
+  await expect(page.getByText(/La disponibilidad cambió/)).toBeVisible();
+  await expect(button(page, /Listo/)).toBeDisabled();
+});

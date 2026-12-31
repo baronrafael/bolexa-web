@@ -2,7 +2,7 @@ import { computed, inject, Injectable } from '@angular/core';
 import { MockAuth } from '../../core/auth/mock-auth';
 import { MockDatabase } from '../mock/mock-database';
 import type { OrderStatus, PaymentMethod, IncidentStep, Currency } from '../models';
-import { Transfers } from './transfers';
+import { NoticeIndex } from './notice-index';
 
 const paymentLabels: Record<OrderStatus, string> = {
   paid: 'Pago confirmado',
@@ -35,83 +35,85 @@ type Notice = {
 export class Notifications {
   private readonly auth = inject(MockAuth);
   private readonly db = inject(MockDatabase);
-  private readonly transfers = inject(Transfers);
+  private readonly index = inject(NoticeIndex);
   readonly persisted = this.db.lastSavePersisted;
   readonly items = computed(() => {
-    const user = this.auth.currentUser();
-    if (user.role !== 'consumer') return [];
     const state = this.db.state();
-    const read = new Set(state.readNotices?.[user.id]);
     const events = new Map(state.events.map((event) => [event.id, event.title]));
-    const notices: Notice[] = [];
-    for (const issue of state.incidents ?? []) {
-      if (issue.userId !== user.id) continue;
-      const step = issue.steps.at(-1)!;
-      notices.push({
-        kind: 'case',
-        id: 'case/' + issue.id + '/' + issue.steps.length,
-        title:
-          issue.status === 'resolved'
-            ? 'Incidencia resuelta'
-            : issue.status === 'review'
-              ? 'Incidencia en revisión'
-              : 'Incidencia abierta',
-        event: 'Caso #' + issue.id.slice(0, 8),
-        step: step.kind,
-        date: step.at,
-        link: ['/security/incidents', issue.id],
-        action: 'Ver incidencia',
-      });
+    const notices: (Notice & { read: boolean })[] = [];
+    for (const row of this.index.rows()) {
+      const { id, read } = row;
+      if ('issue' in row) {
+        const { issue } = row;
+        const step = issue.steps.at(-1)!;
+        notices.push({
+          kind: 'case',
+          id,
+          read,
+          title:
+            issue.status === 'resolved'
+              ? 'Incidencia resuelta'
+              : issue.status === 'review'
+                ? 'Incidencia en revisión'
+                : 'Incidencia abierta',
+          event: 'Caso #' + issue.id.slice(0, 8),
+          step: step.kind,
+          date: step.at,
+          link: ['/security/incidents', issue.id],
+          action: 'Ver incidencia',
+        });
+      } else if ('order' in row) {
+        const { order } = row;
+        notices.push({
+          kind: 'payment',
+          id,
+          read,
+          title: paymentLabels[order.status],
+          event: events.get(order.eventId) ?? 'Compra',
+          order: {
+            id: order.id,
+            method: order.paymentMethod,
+            total: order.total,
+            currency: order.currency,
+          },
+          date: order.updatedAt,
+          link: ['/checkout', order.eventId, 'confirmation', order.id],
+          action: 'Ver orden',
+        });
+      } else if ('update' in row) {
+        const { update } = row;
+        notices.push({
+          kind: 'update',
+          id,
+          read,
+          title: update.title,
+          message: update.message,
+          event: events.get(update.eventId) ?? 'Entrada',
+          date: update.createdAt,
+          link: update.resale ? ['/resale'] : ['/my-tickets'],
+          query: update.resale ? { recibo: update.id } : undefined,
+          action: update.resale ? 'Ver recibo' : 'Mis entradas',
+        });
+      } else {
+        const { invite } = row;
+        const sender = state.users.find((u) => u.id === invite.userId)?.name;
+        const type = state.ticketTypes.find((t) => t.id === invite.ticketTypeId)?.name;
+        notices.push({
+          kind: 'invite',
+          id,
+          read,
+          title: 'Invitación recibida',
+          event: events.get(invite.eventId) ?? 'Entrada',
+          message: sender + ' te invita · ' + (type ?? 'Entrada'),
+          date: invite.updatedAt,
+          link: ['/my-tickets'],
+          action: 'Responder',
+        });
+      }
     }
-    for (const order of state.orders) {
-      if (order.userId !== user.id) continue;
-      notices.push({
-        kind: 'payment',
-        id: 'order/' + order.id + '/' + order.status,
-        title: paymentLabels[order.status],
-        event: events.get(order.eventId) ?? 'Compra',
-        order: {
-          id: order.id,
-          method: order.paymentMethod,
-          total: order.total,
-          currency: order.currency,
-        },
-        date: order.updatedAt,
-        link: ['/checkout', order.eventId, 'confirmation', order.id],
-        action: 'Ver orden',
-      });
-    }
-    for (const update of state.buyerUpdates ?? []) {
-      if (update.userId !== user.id) continue;
-      notices.push({
-        kind: 'update',
-        id: 'update/' + update.id,
-        title: update.title,
-        message: update.message,
-        event: events.get(update.eventId) ?? 'Entrada',
-        date: update.createdAt,
-        link: update.resale ? ['/resale'] : ['/my-tickets'],
-        query: update.resale ? { recibo: update.id } : undefined,
-        action: update.resale ? 'Ver recibo' : 'Mis entradas',
-      });
-    }
-    for (const invite of this.transfers.incoming()) {
-      notices.push({
-        kind: 'invite',
-        id: 'invite/' + invite.invite,
-        title: 'Invitación recibida',
-        event: invite.title,
-        message: invite.sender + ' te invita · ' + (invite.type ?? 'Entrada'),
-        date: invite.createdAt,
-        link: ['/my-tickets'],
-        action: 'Responder',
-      });
-    }
-    return notices
-      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
-      .map((item) => ({ ...item, read: read.has(item.id) }));
+    return notices.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   });
-  readonly unread = computed(() => this.items().filter((n) => !n.read).length);
+  readonly unread = this.index.unread;
   markRead(id?: string) {
     this.db.refreshFromStorage();
     const userId = this.auth.currentUser().id;

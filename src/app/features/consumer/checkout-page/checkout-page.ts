@@ -22,7 +22,8 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { availableQuantity, isOnSale } from '../../../data-access/event-availability';
-import type { EventDetail, PaymentMethod } from '../../../data-access/models';
+import { QuoteChanged } from '../../../data-access/repositories/checkout-intent';
+import type { EventDetail, Order, PaymentMethod } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
@@ -67,6 +68,10 @@ export class CheckoutPage {
   private readonly auth = inject(MockAuth);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly checkoutRepository = inject(CheckoutRepository);
+  protected readonly persisted = this.checkoutRepository.persisted;
+  protected readonly recorded = signal<Order | null>(null);
+  protected readonly previousAmount = signal('');
+  private attemptId = '';
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly routeQueryParams = toSignal(this.route.queryParamMap);
   private readonly pageState = createAsyncPageState();
@@ -111,6 +116,7 @@ export class CheckoutPage {
   });
 
   protected advance(toggle: HTMLElement) {
+    if (this.previousAmount() || this.recorded() || this.processing()) return;
     switch (this.step()) {
       case 'selection':
         this.finishEditing(toggle);
@@ -182,7 +188,7 @@ export class CheckoutPage {
     if (id && query) void this.loadCheckout(id, query);
   }
   protected async submit(result: 'approved' | 'manual_review' | 'failed'): Promise<void> {
-    if (!this.hold.canPay()) return;
+    if (this.previousAmount() || this.recorded() || !this.hold.canPay()) return;
     this.submitted.set(true);
     const eventDetail = this.eventDetail();
 
@@ -202,7 +208,23 @@ export class CheckoutPage {
     this.error.set(null);
 
     try {
-      const order = await this.checkoutRepository.createOrder({
+      // A queued sale already recovers the order by its pass. Each new turn is independent.
+      if (!eventDetail.event.requiresQueue) {
+        const state = this.location.getState() as Record<string, unknown>;
+        this.location.replaceState(this.location.path(true), '', {
+          ...state,
+          checkoutAttempt: this.attemptId,
+        });
+      }
+      const order = await this.checkoutRepository.placeOrder({
+        attemptId: this.attemptId,
+        quote: {
+          ...this.selection.totals(),
+          unitPrices: Object.fromEntries(eventDetail.ticketTypes.map((t) => [t.id, t.price])),
+        },
+        paymentMethod,
+        paymentReference,
+        result,
         eventId: eventDetail.event.id,
         userId: this.auth.currentUser().id,
         holdId: this.selection.orderItems().some((item) => item.seats?.length)
@@ -214,28 +236,27 @@ export class CheckoutPage {
         items: this.selection.orderItems(),
       });
 
-      const payment = await this.checkoutRepository.payOrder({
-        orderId: order.id,
-        paymentMethod,
-        paymentReference,
-        result,
-      });
-
-      if (payment.order.status === 'failed') {
+      if (order.status === 'failed') {
         this.error.set(
           'Pago rechazado. Revisa la referencia o cambia el método de pago y vuelve a intentarlo.',
         );
         this.focusAfterRender('[role=alert][tabindex]');
         return;
       }
-      await this.router.navigate([
-        '/checkout',
-        eventDetail.event.id,
-        'confirmation',
-        payment.order.id,
-      ]);
+      this.recorded.set(order);
+      // Navigation is recoverable and never changes the outcome of a purchase.
+      await this.router
+        .navigate(['/checkout', order.eventId, 'confirmation', order.id])
+        .catch(() => false);
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : this.labels.checkout.errorTitle);
+      if (this.recorded()) return;
+      if (error instanceof QuoteChanged) {
+        const before = this.selection.totals();
+        this.previousAmount.set(this.formatMoney(before.total, before.currency));
+        this.eventDetail.set({ ...eventDetail, ticketTypes: error.ticketTypes });
+      } else {
+        this.error.set(error instanceof Error ? error.message : this.labels.checkout.errorTitle);
+      }
       this.focusAfterRender('[role=alert][tabindex]');
     } finally {
       this.processing.set(false);
@@ -246,6 +267,10 @@ export class CheckoutPage {
     const requestId = this.pageState.start();
 
     this.error.set(null);
+    this.previousAmount.set('');
+    const history = this.location.getState() as { checkoutAttempt?: string } | null;
+    this.attemptId = history?.checkoutAttempt || crypto.randomUUID();
+    this.recorded.set(this.checkoutRepository.previous(eventId, this.attemptId) ?? null);
     this.editing.set(false);
     this.inventoryNotice.set('');
     this.paymentReference.set('');
@@ -255,6 +280,7 @@ export class CheckoutPage {
     this.selection.reset();
 
     try {
+      if (this.recorded()) return;
       const snapshot = this.initialDetail();
       const detail =
         snapshot?.event.id === eventId
@@ -283,8 +309,13 @@ export class CheckoutPage {
         this.editing.set(true);
         return;
       }
-      const filters = catalogFilters(queryParams);
-      const requested = queryParams.keys.filter((key) => !Object.hasOwn(filters, key));
+      // Campaign and discovery parameters do not describe inventory. Still flag a
+      // removed ticket type even when it is no longer present in the catalog.
+      const requested = queryParams.keys.filter(
+        (key) =>
+          /^(tt-|ticket-type-)/.test(key) ||
+          eventDetail.ticketTypes.some((type) => type.id === key),
+      );
       if (requested.length) {
         const restored = this.selection.params();
         if (

@@ -10,7 +10,8 @@ import {
   Ticket,
 } from '../models';
 import { MockDatabase } from '../mock/mock-database';
-import { clone, mockDelay, mockReadDelay } from '../mock/mock-helpers';
+import { type CheckoutIntent, previousCheckout, interrupted } from './checkout-intent';
+import { clone, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
 
 // Load validation and issuance concurrently with the simulated write, before opening the transaction.
 async function loadOrderActions() {
@@ -52,6 +53,10 @@ export class CheckoutRepository {
   private readonly database = inject(MockDatabase);
   private readonly auth = inject(MockAuth);
 
+  constructor() {
+    this.database.checkStorage();
+  }
+
   private async write<T>(
     apply: (
       actions: Awaited<ReturnType<typeof loadOrderActions>>,
@@ -69,6 +74,32 @@ export class CheckoutRepository {
         result = apply(actions, state, userId);
       });
       return clone(result);
+    });
+  }
+
+  readonly persisted = this.database.lastSavePersisted;
+
+  previous(eventId: string, attemptId?: string): Order | undefined {
+    const order = previousCheckout(
+      this.database.state().orders,
+      this.auth.currentUser().id,
+      eventId,
+      attemptId,
+    );
+    return order && clone(order);
+  }
+
+  placeOrder(input: CheckoutIntent): Promise<Order> {
+    return this.write((actions, state, userId) => actions.placeDemoOrder(state, userId, input));
+  }
+
+  cancelInterrupted(orderId: string): Promise<void> {
+    return this.write((actions, state, userId) => {
+      const order = state.orders.find((o) => o.id === orderId && o.userId === userId);
+      if (!order || !interrupted(order)) throw new Error('La orden cambió. Actualiza su estado.');
+      actions.releaseOrderHold(state, order);
+      order.status = 'cancelled';
+      order.updatedAt = nowIso();
     });
   }
 

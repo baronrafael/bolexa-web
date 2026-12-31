@@ -3,6 +3,12 @@ import { appLabels } from '../../core/content/app-labels';
 import { calculateOrderTotals } from '../pricing/checkout-pricing';
 import { validSeats } from '../seating';
 import { CreateOrderInput, MockDatabaseState, Order, PayOrderInput, Ticket } from '../models';
+import {
+  type CheckoutIntent,
+  previousCheckout,
+  QuoteChanged,
+  ReferenceConflict,
+} from './checkout-intent';
 import { releaseUnpaidTurn } from './queue-retry';
 import { isOnSale, availableQuantity, queuePassFor } from '../event-availability';
 import { createMockId, nowIso } from '../mock/mock-helpers';
@@ -111,6 +117,7 @@ export function createPendingOrder(
   state: MockDatabaseState,
   userId: string,
   input: CreateOrderInput,
+  quote?: CheckoutIntent['quote'],
 ): Order {
   if (input.userId !== userId) throw new Error('Comprueba tu cuenta de comprador.');
   const pass = queuePassFor(state, input.eventId, userId);
@@ -128,6 +135,16 @@ export function createPendingOrder(
       unitPrice: ticketType.price,
     })),
   );
+  if (
+    quote &&
+    (totals.currency !== quote.currency ||
+      totals.total !== quote.total ||
+      totals.subtotal !== quote.subtotal ||
+      totals.fees !== quote.fees ||
+      ticketTypes.some(({ ticketType: type }) => type.price !== quote.unitPrices[type.id]))
+  ) {
+    throw new QuoteChanged(state.ticketTypes.filter((type) => type.eventId === input.eventId));
+  }
   const now = nowIso();
   const orderId = createMockId('order');
   const order: Order = {
@@ -167,6 +184,38 @@ export function createPendingOrder(
   return order;
 }
 
+// Create and settle on the same draft. A reload can only see the state before or after it.
+export function placeDemoOrder(
+  state: MockDatabaseState,
+  userId: string,
+  input: CheckoutIntent,
+): Order {
+  if (!input.attemptId || input.userId !== userId)
+    throw new Error('Comprueba tu cuenta de comprador.');
+  const previous = previousCheckout(state.orders, userId, input.eventId, input.attemptId);
+  if (previous) return previous;
+  const order = createPendingOrder(state, userId, input, input.quote);
+  order.checkoutAttempt = input.attemptId;
+  return applyDemoPayment(state, userId, { ...input, orderId: order.id }).order;
+}
+
+// A demo reference is scoped to the event and payment channel. Real reconciliation
+// requires a transaction ID verified by the provider, not a user-entered value.
+function checkReference(state: MockDatabaseState, order: Order) {
+  const normalize = (value?: string) => value?.replace(/\s+/g, '').toUpperCase();
+  const reference = normalize(order.paymentReference);
+  if (!reference) return;
+  const claimed = state.orders.some(
+    (o) =>
+      o.id !== order.id &&
+      o.eventId === order.eventId &&
+      o.paymentMethod === order.paymentMethod &&
+      (o.status === 'paid' || o.status === 'manual_review' || o.status === 'refunded') &&
+      normalize(o.paymentReference) === reference,
+  );
+  if (claimed) throw new ReferenceConflict();
+}
+
 // Simulation only. The real service will receive a verified payment from the provider.
 export function applyDemoPayment(state: MockDatabaseState, userId: string, input: PayOrderInput) {
   const order = state.orders.find((candidate) => candidate.id === input.orderId);
@@ -176,9 +225,10 @@ export function applyDemoPayment(state: MockDatabaseState, userId: string, input
   if (order.status !== 'pending') throw new Error('Esta orden ya fue procesada.');
 
   order.paymentMethod = input.paymentMethod;
-  order.paymentReference = input.paymentReference;
+  order.paymentReference = input.paymentReference?.trim();
   if (input.result === 'approved') return { order, tickets: fulfillOrder(state, order) };
   if (input.result === 'manual_review') {
+    checkReference(state, order);
     const { hold } = validatePendingOrder(state, order);
     // A later selection in the same tab must not overwrite a review.
     if (hold) {
@@ -196,6 +246,7 @@ export function fulfillOrder(state: MockDatabaseState, order: Order): Ticket[] {
   if (order.status === 'paid') return state.tickets.filter((t) => t.orderId === order.id);
   if (order.status !== 'pending' && order.status !== 'manual_review')
     throw new Error('La orden está cerrada.');
+  checkReference(state, order);
   const { selected: selection } = validatePendingOrder(state, order);
   if (selection.some(({ ticketType }) => ticketType.currency !== order.currency))
     throw new Error('La moneda de la orden cambió.');

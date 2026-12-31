@@ -45,6 +45,34 @@ export interface SaveTicketTypeInput {
   status: TicketTypeStatus;
 }
 
+// Merge only the fields this editor changed. A competing edit to the same field
+// must be resolved by the organizer before the inventory can be overwritten.
+function mergeTier(
+  current: TicketType,
+  original: SaveTicketTypeInput,
+  draft: SaveTicketTypeInput,
+): SaveTicketTypeInput {
+  function field<K extends keyof SaveTicketTypeInput>(key: K): SaveTicketTypeInput[K] {
+    const before = original[key] ?? '';
+    const proposed = draft[key] ?? '';
+    const stored = current[key] ?? '';
+    if (before === proposed) return current[key];
+    if (before !== stored && proposed !== stored)
+      throw new Error(
+        'Esta entrada cambió en otra pestaña. Recarga el inventario y revisa los cambios antes de guardar.',
+      );
+    return draft[key];
+  }
+  return {
+    name: field('name'),
+    description: field('description'),
+    price: field('price'),
+    quantityTotal: field('quantityTotal'),
+    currency: field('currency'),
+    status: field('status'),
+  };
+}
+
 export interface OrganizerOrder {
   order: Order;
   buyer: User;
@@ -148,88 +176,101 @@ export class OrganizerRepository {
     eventId: string | null,
     input: SaveOrganizerEventInput,
     tiers: TicketDraft[],
+    original?: TicketType[],
   ): Promise<Event> {
     await mockDelay();
     const now = nowIso();
     const id = eventId ?? 'event-' + crypto.randomUUID();
-    const result = this.database.update((state) => {
-      const previous = state.events.find((e) => e.id === id && e.organizerId === organizerId);
-      if (!state.organizers.some((o) => o.id === organizerId) || (eventId && !previous))
-        throw new Error('No se encontró el evento para esta cuenta.');
-      if (previous && previous.status !== 'draft' && previous.status !== 'published')
-        throw new Error('Este evento ya no se puede editar.');
-      const venue = state.venues.find((v) => v.id === input.venueId);
-      if (!venue) throw new Error('Selecciona un lugar disponible.');
-      const existing = state.ticketTypes.filter((t) => t.eventId === id);
-      const ids = tiers.filter((t) => t.id).map((t) => t.id);
-      if (existing.length !== ids.length || existing.some((t) => !ids.includes(t.id)))
-        throw new Error('El inventario cambió. Recarga el evento antes de guardar.');
-      const updated = tiers.map((tier): TicketType => {
-        const old = existing.find((t) => t.id === tier.id);
-        if (old && old.currency !== tier.currency)
-          throw new Error('Conserva la moneda de las entradas existentes.');
-        const sold = old?.quantitySold ?? 0;
-        if (sold && old?.seatsPerRow !== tier.seatsPerRow)
-          throw new Error('Conserva la distribución de las zonas con ventas.');
-        if (
-          sold &&
-          old?.seatsPerRow &&
-          (previous?.venueId !== input.venueId || old.quantityTotal !== tier.quantityTotal)
-        )
-          throw new Error(
-            'No puedes cambiar el lugar ni el cupo de una zona con butacas vendidas.',
-          );
-        return {
-          ...old,
-          id: old?.id ?? 'ticket-type-' + crypto.randomUUID(),
-          eventId: id,
-          name: tier.name.trim(),
-          description: tier.description?.trim() || undefined,
-          price: tier.price,
-          currency: tier.currency,
-          quantityTotal: tier.quantityTotal,
-          quantitySold: sold,
-          seatsPerRow: tier.seatsPerRow,
-          status: this.normalizeTicketTypeStatus(tier.status, tier.quantityTotal, sold),
-          createdAt: old?.createdAt ?? now,
+    const result = await this.database.transaction(() =>
+      this.database.update((state) => {
+        const previous = state.events.find((e) => e.id === id && e.organizerId === organizerId);
+        if (!state.organizers.some((o) => o.id === organizerId) || (eventId && !previous))
+          throw new Error('No se encontró el evento para esta cuenta.');
+        if (previous && previous.status !== 'draft' && previous.status !== 'published')
+          throw new Error('Este evento ya no se puede editar.');
+        const venue = state.venues.find((v) => v.id === input.venueId);
+        if (!venue) throw new Error('Selecciona un lugar disponible.');
+        const existing = state.ticketTypes.filter((t) => t.eventId === id);
+        const ids = tiers.filter((t) => t.id).map((t) => t.id);
+        if (existing.length !== ids.length || existing.some((t) => !ids.includes(t.id)))
+          throw new Error('El inventario cambió. Recarga el evento antes de guardar.');
+        const updated = tiers.map((tier): TicketType => {
+          const old = existing.find((t) => t.id === tier.id);
+          const baseline = original?.find((t) => t.id === tier.id);
+          // The full event editor previews all tiers together. Never publish a
+          // different inventory from the one the organizer just reviewed.
+          if (old && baseline && old.updatedAt !== baseline.updatedAt)
+            throw new Error('El inventario cambió. Recarga el evento antes de guardar.');
+          if (old && old.currency !== tier.currency)
+            throw new Error('Conserva la moneda de las entradas existentes.');
+          const sold = old?.quantitySold ?? 0;
+          if (sold && old?.seatsPerRow !== tier.seatsPerRow)
+            throw new Error('Conserva la distribución de las zonas con ventas.');
+          if (
+            sold &&
+            old?.seatsPerRow &&
+            (previous?.venueId !== input.venueId || old.quantityTotal !== tier.quantityTotal)
+          )
+            throw new Error(
+              'No puedes cambiar el lugar ni el cupo de una zona con butacas vendidas.',
+            );
+          return {
+            ...old,
+            id: old?.id ?? 'ticket-type-' + crypto.randomUUID(),
+            eventId: id,
+            name: tier.name.trim(),
+            description: tier.description?.trim() || undefined,
+            price: tier.price,
+            currency: tier.currency,
+            quantityTotal: tier.quantityTotal,
+            quantitySold: sold,
+            seatsPerRow: tier.seatsPerRow,
+            status: this.normalizeTicketTypeStatus(tier.status, tier.quantityTotal, sold),
+            createdAt: old?.createdAt ?? now,
+            updatedAt: now,
+          };
+        });
+        const errors = eventErrors(
+          input,
+          updated,
+          venue.capacity,
+          previous?.status === 'published',
+        );
+        const error = Object.values(errors).find(Boolean);
+        if (error) throw new Error(error);
+        const base = this.slugify(input.title) || 'evento';
+        let slug = previous?.slug ?? base;
+        if (!previous)
+          for (let i = 2; state.events.some((e) => e.slug === slug); i++) slug = base + '-' + i;
+        const { showZoneMap, ...fields } = input;
+        const event: Event = {
+          ...previous,
+          ...fields,
+          zoneOrder: showZoneMap
+            ? updated.map((t) => t.id)
+            : showZoneMap === false || previous?.venueId !== input.venueId
+              ? []
+              : previous?.zoneOrder,
+          id,
+          organizerId,
+          slug,
+          title: input.title.trim(),
+          description: input.description.trim(),
+          coverImageUrl: input.coverImageUrl?.trim() || undefined,
+          createdAt: previous?.createdAt ?? now,
           updatedAt: now,
         };
-      });
-      const errors = eventErrors(input, updated, venue.capacity, previous?.status === 'published');
-      const error = Object.values(errors).find(Boolean);
-      if (error) throw new Error(error);
-      const base = this.slugify(input.title) || 'evento';
-      let slug = previous?.slug ?? base;
-      if (!previous)
-        for (let i = 2; state.events.some((e) => e.slug === slug); i++) slug = base + '-' + i;
-      const { showZoneMap, ...fields } = input;
-      const event: Event = {
-        ...previous,
-        ...fields,
-        zoneOrder: showZoneMap
-          ? updated.map((t) => t.id)
-          : showZoneMap === false || previous?.venueId !== input.venueId
-            ? []
-            : previous?.zoneOrder,
-        id,
-        organizerId,
-        slug,
-        title: input.title.trim(),
-        description: input.description.trim(),
-        coverImageUrl: input.coverImageUrl?.trim() || undefined,
-        createdAt: previous?.createdAt ?? now,
-        updatedAt: now,
-      };
-      if (previous) {
-        notifyEventChanges(state, previous, event);
-        Object.assign(previous, event);
-      } else state.events.push(event);
-      for (const tier of updated) {
-        const current = existing.find((t) => t.id === tier.id);
-        if (current) Object.assign(current, tier);
-        else state.ticketTypes.push(tier);
-      }
-    });
+        if (previous) {
+          notifyEventChanges(state, previous, event);
+          Object.assign(previous, event);
+        } else state.events.push(event);
+        for (const tier of updated) {
+          const current = existing.find((t) => t.id === tier.id);
+          if (current) Object.assign(current, tier);
+          else state.ticketTypes.push(tier);
+        }
+      }),
+    );
     return result.events.find((e) => e.id === id)!;
   }
 
@@ -279,7 +320,8 @@ export class OrganizerRepository {
     organizerId: string,
     eventId: string,
     ticketTypeId: string,
-    input: SaveTicketTypeInput,
+    draft: SaveTicketTypeInput,
+    original: SaveTicketTypeInput,
   ): Promise<EventDetail | null> {
     await mockDelay();
 
@@ -287,41 +329,42 @@ export class OrganizerRepository {
       return null;
     }
 
-    this.database.update((state) => {
-      const ticketType = state.ticketTypes.find(
-        (candidate) => candidate.id === ticketTypeId && candidate.eventId === eventId,
-      );
+    await this.database.transaction(() =>
+      this.database.update((state) => {
+        const ticketType = state.ticketTypes.find(
+          (candidate) => candidate.id === ticketTypeId && candidate.eventId === eventId,
+        );
 
-      if (!ticketType) {
-        return;
-      }
+        if (!ticketType) throw new Error('La entrada ya no existe. Recarga el inventario.');
+        const input = mergeTier(ticketType, original, draft);
 
-      if (state.ticketTypes.some((t) => t.eventId === eventId && t.currency !== input.currency))
-        throw new Error('Usa la misma moneda para todas las entradas del evento.');
-      if (
-        ticketType.seatsPerRow &&
-        ticketType.quantitySold &&
-        ticketType.quantityTotal !== input.quantityTotal
-      )
-        throw new Error('Conserva el cupo de la zona con butacas vendidas.');
-      ticketType.name = input.name;
-      ticketType.description = input.description || undefined;
-      ticketType.price = input.price;
-      ticketType.currency = input.currency;
-      ticketType.quantityTotal = input.quantityTotal;
-      ticketType.status = this.normalizeTicketTypeStatus(
-        input.status,
-        ticketType.quantityTotal,
-        ticketType.quantitySold,
-      );
-      const event = state.events.find((e) => e.id === eventId);
-      const error = inventoryError(
-        state.ticketTypes.filter((t) => t.eventId === eventId),
-        state.venues.find((v) => v.id === event?.venueId)?.capacity,
-      );
-      if (error) throw new Error(error);
-      ticketType.updatedAt = new Date().toISOString();
-    });
+        if (state.ticketTypes.some((t) => t.eventId === eventId && t.currency !== input.currency))
+          throw new Error('Usa la misma moneda para todas las entradas del evento.');
+        if (
+          ticketType.seatsPerRow &&
+          ticketType.quantitySold &&
+          ticketType.quantityTotal !== input.quantityTotal
+        )
+          throw new Error('Conserva el cupo de la zona con butacas vendidas.');
+        ticketType.name = input.name;
+        ticketType.description = input.description || undefined;
+        ticketType.price = input.price;
+        ticketType.currency = input.currency;
+        ticketType.quantityTotal = input.quantityTotal;
+        ticketType.status = this.normalizeTicketTypeStatus(
+          input.status,
+          ticketType.quantityTotal,
+          ticketType.quantitySold,
+        );
+        const event = state.events.find((e) => e.id === eventId);
+        const error = inventoryError(
+          state.ticketTypes.filter((t) => t.eventId === eventId),
+          state.venues.find((v) => v.id === event?.venueId)?.capacity,
+        );
+        if (error) throw new Error(error);
+        ticketType.updatedAt = new Date().toISOString();
+      }),
+    );
 
     return this.getEvent(organizerId, eventId);
   }

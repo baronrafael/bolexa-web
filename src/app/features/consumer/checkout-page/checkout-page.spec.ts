@@ -23,8 +23,9 @@ describe('CheckoutPage validation', () => {
         {
           provide: CheckoutRepository,
           useValue: {
-            createOrder: vi.fn().mockResolvedValue(order()),
-            payOrder: vi.fn().mockResolvedValue({ order: order('order-paid'), tickets: [] }),
+            previous: vi.fn(),
+            persisted: () => true,
+            placeOrder: vi.fn().mockResolvedValue({ ...order('order-paid'), status: 'paid' }),
           },
         },
         {
@@ -68,8 +69,7 @@ describe('CheckoutPage validation', () => {
     expect(page.querySelector('app-error-state')).toBeNull();
     expect(page.querySelector('form')).toBeTruthy();
     expect(page.querySelector('app-order-summary')).toBeTruthy();
-    expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
-    expect(checkoutRepository.payOrder).not.toHaveBeenCalled();
+    expect(checkoutRepository.placeOrder).not.toHaveBeenCalled();
   });
 
   it('blocks submission when buyer email is invalid', async () => {
@@ -84,7 +84,7 @@ describe('CheckoutPage validation', () => {
     clickButton(fixture, 'Completar mis datos');
     await fixture.whenStable();
 
-    expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
+    expect(checkoutRepository.placeOrder).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Ingresa un correo válido.');
   });
 
@@ -97,7 +97,7 @@ describe('CheckoutPage validation', () => {
     clickButton(fixture, 'Completar mis datos');
     await fixture.whenStable();
     expect(document.activeElement).toBe(phone);
-    expect(checkoutRepository.createOrder).not.toHaveBeenCalled();
+    expect(checkoutRepository.placeOrder).not.toHaveBeenCalled();
     phone.value = '';
     phone.dispatchEvent(new Event('input'));
     clickButton(fixture, 'Usar referencia');
@@ -116,14 +116,32 @@ describe('CheckoutPage validation', () => {
     clickButton(fixture, 'Enviar a revisión');
     clickButton(fixture, 'Enviar a revisión');
     await fixture.whenStable();
-    expect(checkoutRepository.createOrder).toHaveBeenCalledTimes(1);
-    expect(checkoutRepository.payOrder).toHaveBeenCalledWith(
+    expect(checkoutRepository.placeOrder).toHaveBeenCalledTimes(1);
+    expect(checkoutRepository.placeOrder).toHaveBeenCalledWith(
       expect.objectContaining({
         paymentMethod: 'zelle',
-        paymentReference: 'DEMO-123456',
+        paymentReference: expect.stringMatching(/^DEMO-[A-F0-9]{8}$/),
         result: 'manual_review',
       }),
     );
+  });
+  it('keeps the receipt available when the router cannot load it, without exposing the exception', async () => {
+    const { fixture, checkoutRepository, router } = await setupCheckout();
+    vi.mocked(router.navigate).mockRejectedValueOnce(
+      new Error('Failed to fetch dynamically imported module'),
+    );
+    clickButton(fixture, 'Usar referencia');
+    await fixture.whenStable();
+    clickButton(fixture, 'Simular pago aprobado');
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('form')).toBeNull();
+    expect(page.textContent).toContain('Compra confirmada');
+    expect(page.textContent).not.toContain('Failed to fetch');
+    expect(
+      page.querySelector('a[href="/checkout/event-test/confirmation/order-paid"]'),
+    ).toBeTruthy();
+    expect(checkoutRepository.placeOrder).toHaveBeenCalledTimes(1);
   });
   it.each(['Pago manual', 'Tarjeta'])(
     'does not require payment reference for %s',
@@ -138,8 +156,8 @@ describe('CheckoutPage validation', () => {
       clickButton(fixture, 'Simular pago aprobado');
       await fixture.whenStable();
 
-      expect(checkoutRepository.createOrder).toHaveBeenCalledTimes(1);
-      expect(checkoutRepository.payOrder).toHaveBeenCalledWith(
+      expect(checkoutRepository.placeOrder).toHaveBeenCalledTimes(1);
+      expect(checkoutRepository.placeOrder).toHaveBeenCalledWith(
         expect.objectContaining({
           paymentMethod: paymentLabel === 'Pago manual' ? 'manual' : 'card',
           paymentReference: undefined,
@@ -180,8 +198,7 @@ async function setupCheckout(): Promise<{
 }
 
 interface CheckoutRepositorySpy {
-  createOrder: ReturnType<typeof vi.fn>;
-  payOrder: ReturnType<typeof vi.fn>;
+  placeOrder: ReturnType<typeof vi.fn>;
 }
 
 function clickButton(fixture: ComponentFixture<CheckoutPage>, text: string): void {

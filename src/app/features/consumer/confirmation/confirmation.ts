@@ -11,6 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { confirmationLabels } from '../../../core/content/confirmation-labels';
 import { appLabels } from '../../../core/content/app-labels';
 import { EventDetail, Order, OrderItem, Ticket } from '../../../data-access/models';
+import { interrupted } from '../../../data-access/repositories/checkout-intent';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { seatLabel } from '../../../data-access/seating';
 import { MockAuth } from '../../../core/auth/mock-auth';
@@ -51,6 +52,10 @@ export class Confirmation {
   private readonly pageState = createAsyncPageState();
 
   protected readonly labels = appLabels;
+  protected readonly persisted = this.checkoutRepository.persisted;
+  protected readonly interrupted = interrupted;
+  protected readonly closing = signal(false);
+  protected readonly closeError = signal('');
   protected readonly confirmation = confirmationLabels;
   protected readonly order = signal<Order | null>(null);
   protected readonly orderItems = signal<OrderItem[]>([]);
@@ -109,6 +114,12 @@ export class Confirmation {
       case 'manual_review':
         return { title: labels.manualReviewTitle, description: labels.manualReviewDescription };
       case 'pending':
+        if (interrupted(this.order()!))
+          return {
+            title: 'Compra interrumpida',
+            description:
+              'No se registró ningún pago. Puedes cancelar este intento y volver a elegir tus entradas.',
+          };
         return {
           title: 'Pago pendiente',
           description: 'Consulta el estado en Mis compras antes de volver a pagar.',
@@ -158,7 +169,24 @@ export class Confirmation {
     );
   }
 
+  protected async cancel(order: Order) {
+    if (this.closing()) return;
+    this.closing.set(true);
+    this.closeError.set('');
+    try {
+      await this.checkoutRepository.cancelInterrupted(order.id);
+      await this.loadConfirmation(order.id);
+    } catch {
+      this.closeError.set(
+        'No pudimos cancelar el intento. Actualiza el estado antes de continuar.',
+      );
+    } finally {
+      this.closing.set(false);
+    }
+  }
+
   protected retryLoad(): void {
+    this.closeError.set('');
     const orderId = this.routeParams()?.get('orderId');
 
     if (orderId) {

@@ -1,0 +1,52 @@
+export const catalogLabels = {
+  home: {
+    featured: 'Destacado',
+    previous: 'Evento anterior',
+    next: 'Siguiente evento',
+    explore: 'Encuentra tu plan',
+    all: 'Todos',
+    viewAll: 'Ver cartelera completa',
+    search: 'Evento, lugar u organizador',
+    buy: 'Ver entradas',
+    details: 'Ver evento',
+    emptyTitle: 'Todavía no hay eventos publicados',
+    emptyDescription: 'Vuelve pronto para consultar la próxima cartelera.',
+    organizerCta: {
+      eyebrow: 'Para organizadores',
+      title: 'Vende entradas para tu evento',
+      description: 'Publica tu evento, revisa las ventas y controla el acceso con códigos QR.',
+      action: 'Conocer Bolexa',
+    },
+    footer: 'Eventos en Venezuela',
+    errorTitle: 'No pudimos cargar la cartelera',
+    errorDescription: 'Revisa tu conexión y vuelve a intentarlo.',
+  },
+  eventsList: {
+    eyebrow: 'Marketplace',
+    title: 'Eventos en Venezuela',
+    description:
+      'Busca conciertos, carreras, conferencias, teatro, deportes y fiestas con entradas QR.',
+    searchPlaceholder: 'Buscar evento o lugar',
+    filters: {
+      category: 'Categoría',
+      city: 'Ciudad',
+      date: 'Fecha',
+      allCategories: 'Todas',
+      allCities: 'Todas',
+      allDates: 'Todas',
+      next30Days: 'Hasta 30 días',
+      next90Days: 'Hasta 90 días',
+      later: 'Más de 90 días',
+    },
+    results: {
+      singular: 'evento encontrado',
+      plural: 'eventos encontrados',
+    },
+    empty: {
+      title: 'No encontramos eventos',
+      description: 'Prueba con otro nombre o cambia los filtros.',
+    },
+    errorTitle: 'No pudimos cargar eventos',
+    errorDescription: 'Revisa tu conexión y vuelve a intentarlo. Conservaremos tus filtros.',
+  },
+} as const;

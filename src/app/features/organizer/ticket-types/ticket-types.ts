@@ -292,7 +292,13 @@ export class TicketTypes {
       const editingId = this.editingTicketTypeId();
       const input = this.toSaveInput();
       const eventDetail = editingId
-        ? await this.organizerRepository.updateTicketType(organizerId, eventId, editingId, input)
+        ? await this.organizerRepository.updateTicketType(
+            organizerId,
+            eventId,
+            editingId,
+            input,
+            this.initial(),
+          )
         : await this.organizerRepository.createTicketType(organizerId, eventId, input);
 
       if (eventId !== this.eventId()) return;

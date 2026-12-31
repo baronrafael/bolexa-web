@@ -35,17 +35,24 @@ export interface BuyerContact {
 
 export type BuyerContactErrors = Record<keyof BuyerContact, string | null>;
 
+function validEmail(address: string) {
+  const [local, domain, ...extra] = address.split('@');
+  if (!local || !domain || extra.length || address.length > 254 || local.length > 64) return false;
+  if (/[^a-z0-9.!#$%&'*+/=?^_`{|}~-]|^\.|\.\.|\.$/i.test(local)) return false;
+  const labels = domain.split('.');
+  return (
+    labels.length > 1 &&
+    labels.every((part) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(part))
+  );
+}
+
 export function contactErrors({ name, email, phone }: BuyerContact): BuyerContactErrors {
   const messages = appLabels.checkout.validation;
   const address = email.trim();
   const tel = phone.trim();
   return {
     name: name.trim() ? null : messages.nameRequired,
-    email: !address
-      ? messages.emailRequired
-      : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)
-        ? null
-        : messages.emailInvalid,
+    email: !address ? messages.emailRequired : validEmail(address) ? null : messages.emailInvalid,
     phone:
       !tel || /^\+?\d{7,15}$/.test(tel.replace(/[\s().-]/g, ''))
         ? null

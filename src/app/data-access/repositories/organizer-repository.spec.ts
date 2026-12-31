@@ -96,6 +96,40 @@ describe('OrganizerRepository', () => {
       'Comprador Manual',
     );
   });
+  it('cannot approve an existing review with a reference already settled elsewhere', async () => {
+    const review = await createManualReviewOrder(1);
+    database.update((state) =>
+      state.orders.push({
+        ...review,
+        id: 'duplicate-legacy',
+        status: 'paid',
+        paymentMethod: 'bank_transfer',
+        paymentReference: ' bt-test ',
+      }),
+    );
+    const before = database.snapshot();
+    await expect(
+      repository.approveManualReviewOrder('org-producciones-avila', review.eventId, review.id),
+    ).rejects.toThrow('referencia');
+    expect(database.state()).toEqual(before);
+  });
+  it('merges separate edits and rejects an outdated edit of the same price', async () => {
+    const original = database.snapshot().ticketTypes.find((t) => t.id === 'tt-final-general')!;
+    const save = (change: Partial<typeof original>) =>
+      repository.updateTicketType(
+        'org-producciones-avila',
+        original.eventId,
+        original.id,
+        { ...original, ...change },
+        original,
+      );
+    await Promise.all([save({ price: 30 }), save({ quantityTotal: 4850 })]);
+    await expect(save({ price: 29 })).rejects.toThrow('otra pestaña');
+    expect(database.state().ticketTypes.find((t) => t.id === original.id)).toMatchObject({
+      price: 30,
+      quantityTotal: 4850,
+    });
+  });
   async function createManualReviewOrder(quantity: number) {
     const order = await checkoutRepository.createOrder({
       eventId: 'event-caracas-music-fest',

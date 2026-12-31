@@ -78,6 +78,98 @@ describe('CheckoutRepository', () => {
   const input = { eventId, userId: 'user-andrea', items: [item] };
   const pay = (orderId: string) =>
     repository.payOrder({ orderId, paymentMethod: 'zelle', result: 'approved' });
+  const intent = {
+    ...input,
+    attemptId: 'purchase-1',
+    quote: {
+      subtotal: 35,
+      fees: 2.8,
+      total: 37.8,
+      currency: 'USD' as const,
+      unitPrices: { 'tt-cmf-general': 35 },
+    },
+    paymentMethod: 'pago_movil' as const,
+    paymentReference: 'PM-test 123',
+    result: 'approved' as const,
+  };
+
+  it('writes one complete checkout and replays the same purchase even without a reference', async () => {
+    const card = { ...intent, paymentMethod: 'card' as const, paymentReference: undefined };
+    const before = database.snapshot();
+    const [one, two] = await Promise.all([
+      repository.placeOrder(card),
+      repository.placeOrder(card),
+    ]);
+    expect(one.status).toBe('paid');
+    expect(two.id).toBe(one.id);
+    expect(database.state().orders).toHaveLength(before.orders.length + 1);
+    expect(database.state().tickets).toHaveLength(before.tickets.length + 1);
+    expect(repository.previous(eventId, card.attemptId)?.id).toBe(one.id);
+    expect(repository.previous(eventId, 'different')).toBeUndefined();
+  });
+
+  it.each([25, 50])(
+    'requires a new quote at %i and preserves the unused queue pass',
+    async (price) => {
+      database.update((s) => {
+        s.events.find((e) => e.id === eventId)!.requiresQueue = true;
+        s.queuePasses = [
+          { id: 'turn', userId: input.userId, eventId, expires: Date.now() + 60000 },
+        ];
+        s.ticketTypes.find((t) => t.id === item.ticketTypeId)!.price = price;
+      });
+      const before = database.snapshot();
+      await expect(repository.placeOrder(intent)).rejects.toThrow('Cambiaron las tarifas');
+      expect(database.state()).toEqual(before);
+      const repriced = await repository.placeOrder({
+        ...intent,
+        quote: {
+          ...intent.quote,
+          subtotal: price,
+          fees: price * 0.08,
+          total: price * 1.08,
+          unitPrices: { 'tt-cmf-general': price },
+        },
+      });
+      expect(repriced.total).toEqual(price * 1.08);
+      expect(database.state().queuePasses![0].orderId).toBe(repriced.id);
+    },
+  );
+
+  it('checks line prices and fees even if the total is the same', async () => {
+    for (const quote of [
+      { ...intent.quote, unitPrices: { 'tt-cmf-general': 34 } },
+      { ...intent.quote, fees: 3.1 },
+    ]) {
+      await expect(repository.placeOrder({ ...intent, quote })).rejects.toThrow('tarifas');
+    }
+    expect(database.state().orders.some((o) => o.checkoutAttempt)).toBe(false);
+  });
+  it('reserves references during review, allows a retry after decline and keeps distinct channels separate', async () => {
+    await repository.placeOrder({ ...intent, result: 'failed' });
+    const review = await repository.placeOrder({ ...intent, result: 'manual_review' });
+    const before = database.snapshot();
+    await expect(
+      repository.placeOrder({ ...intent, attemptId: 'again', paymentReference: ' pm-TEST123 ' }),
+    ).rejects.toThrow('referencia');
+    expect(database.state()).toEqual(before);
+    expect(
+      (await repository.placeOrder({ ...intent, attemptId: 'another', paymentMethod: 'zelle' }))
+        .status,
+    ).toBe('paid');
+    await expect(repository.cancelInterrupted(review.id)).rejects.toThrow('cambió');
+  });
+  it('closes an old interrupted attempt only while it has no recorded payment', async () => {
+    const order = await repository.createOrder(input);
+    expect(repository.previous(eventId)?.id).toBe(order.id);
+    expect((await repository.placeOrder(intent)).id).toBe(order.id);
+    await repository.cancelInterrupted(order.id);
+    expect(repository.previous(eventId)).toBeUndefined();
+    expect((await repository.getConfirmation(order.id))?.order.status).toBe('cancelled');
+    await expect(pay(order.id)).rejects.toThrow();
+    expect((await repository.placeOrder(intent)).status).toBe('paid');
+  });
+
   function lastSeat() {
     database.update((state) => {
       const type = state.ticketTypes.find((t) => t.id === item.ticketTypeId)!;
@@ -434,10 +526,16 @@ describe('CheckoutRepository', () => {
     await expect(
       org.createTicketType(organizerId, eventId, { ...type, currency: 'VES' }),
     ).rejects.toThrow('misma moneda');
-    const detail = await org.updateTicketType(organizerId, eventId, type.id, {
-      ...type,
-      price: 999,
-    });
+    const detail = await org.updateTicketType(
+      organizerId,
+      eventId,
+      type.id,
+      {
+        ...type,
+        price: 999,
+      },
+      type,
+    );
     expect(detail?.ticketTypes.find((t) => t.id === type.id)?.paidRevenue).toBe(70);
   });
   it('uses Caracas time across UTC midnight', () => {

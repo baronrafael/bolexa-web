@@ -1,4 +1,4 @@
-import { Transfers } from '../../../data-access/repositories/transfers';
+import { NoticeIndex } from '../../../data-access/repositories/notice-index';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -94,7 +94,7 @@ export class DemoRoleSwitcher {
     this.isOpen.set(false);
   }
 
-  protected readonly transfers = inject(Transfers);
+  protected readonly notices = inject(NoticeIndex);
   protected switchUser(userId: string): void {
     const user = this.auth.demoUsers().find((candidate) => candidate.id === userId);
 
@@ -103,7 +103,7 @@ export class DemoRoleSwitcher {
     }
 
     this.closeMenu();
-    const inbox = user.role === 'consumer' && this.transfers.hasIncoming(userId);
+    const inbox = user.role === 'consumer' && this.notices.hasIncoming(userId);
     void this.navigation.go(
       userId,
       inbox ? '/my-tickets' : this.auth.defaultRouteForRole(user.role),

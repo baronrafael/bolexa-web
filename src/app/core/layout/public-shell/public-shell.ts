@@ -1,4 +1,4 @@
-import { Notifications } from '../../../data-access/repositories/notifications';
+import { NoticeIndex } from '../../../data-access/repositories/notice-index';
 import { isOnSale } from '../../../data-access/event-availability';
 import { MockDatabase } from '../../../data-access/mock/mock-database';
 import { clearPublicMetadata, setPublicMetadata } from '../../content/public-metadata';
@@ -33,7 +33,7 @@ import { DemoControls } from '../../demo/demo-controls/demo-controls';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicShell {
-  protected readonly inbox = inject(Notifications);
+  protected readonly inbox = inject(NoticeIndex);
   protected readonly labels = appLabels;
   protected readonly auth = inject(MockAuth);
 
