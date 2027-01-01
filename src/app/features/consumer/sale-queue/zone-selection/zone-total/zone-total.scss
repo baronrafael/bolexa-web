@@ -1,0 +1,157 @@
+:host {
+  display: block;
+  background: var(--color-base-300);
+  padding: 1.35rem var(--pad);
+  border-radius: 0 0 1.125rem;
+}
+.sum {
+  display: grid;
+  gap: 1.15rem;
+}
+.breakdown {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: 3rem;
+  border-radius: 0.4rem;
+  gap: 0.3rem 0.4rem;
+  text-align: left;
+  font-size: 0.9375rem;
+  font-weight: 580;
+  color: var(--color-link);
+}
+svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.breakdown svg {
+  width: 1rem;
+  height: 1rem;
+}
+.grand {
+  color: var(--color-base-content);
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 620;
+  font-size: 1.12rem;
+}
+.grand strong {
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.035em;
+  font-weight: 755;
+  line-height: 1.15;
+}
+.btn {
+  min-height: 3.25rem;
+  gap: 0.75rem;
+  font-size: 1rem;
+}
+.btn[aria-disabled] {
+  transition: none;
+  background: #30494e;
+  box-shadow: none;
+  color: #b7cdcd;
+  pointer-events: none;
+}
+p {
+  font-size: 0.825rem;
+  color: var(--color-muted);
+  text-align: center;
+  margin-top: 0.85rem;
+  line-height: 1.38;
+}
+[role='alert'] {
+  color: var(--color-warning);
+}
+@container viewport (width < 60rem) {
+  :host {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    border-radius: 0;
+    border-top: 1px solid var(--color-line-strong);
+    padding: 0.825rem var(--mobile-gutter) calc(0.625rem + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-bar);
+  }
+  .sum {
+    grid-template-columns: minmax(0, 1fr) minmax(min-content, 1.3fr);
+    gap: 1rem;
+    max-width: 37.5rem;
+    margin: auto;
+  }
+  .breakdown {
+    align-content: center;
+    gap: 0.14rem 0.3rem;
+    font-size: 0.855rem;
+  }
+  .grand {
+    display: block;
+  }
+  .grand strong {
+    font-size: 1.375rem;
+  }
+  .grand > span {
+    display: none;
+  }
+  .btn {
+    padding-inline: 0.85rem;
+  }
+  p {
+    font-size: 0.8rem;
+    margin-top: 0.5rem;
+  }
+}
+@container viewport (width < 23rem) {
+  .grand strong {
+    font-size: 1.16rem;
+  }
+  .sum {
+    gap: 0.45rem;
+  }
+  .btn {
+    padding: 0.5rem;
+    gap: 0.3rem;
+  }
+}
+@container viewport (width < 20rem) {
+  :host {
+    position: static;
+  }
+  .sum {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .btn {
+    flex: auto;
+  }
+}
+
+@media (height < 25rem) and (width < 60rem) {
+  :host {
+    position: static;
+  }
+}
+@container viewport (width < 20rem) {
+  .grand strong {
+    font-size: 1rem;
+  }
+  .sum {
+    gap: 0.8rem;
+  }
+  .btn {
+    padding: 0.25rem;
+  }
+  .btn svg {
+    display: none;
+  }
+}

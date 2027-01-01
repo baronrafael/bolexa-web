@@ -198,7 +198,7 @@ async function journey(browser) {
     );
     const queue = await step(page.locator('.spotlight a').first(), 'app-sale-queue .gate');
     const turn = await waitForTurn(page, { realTime: args.includes('--real-queue') });
-    const event = await step(turn, 'app-ticket-options');
+    const event = await step(turn, 'app-zone-rows');
     await page.getByRole('button', { name: 'Agregar entrada General' }).click();
     const checkout = await step(
       page.getByRole('link', { name: 'Continuar' }),

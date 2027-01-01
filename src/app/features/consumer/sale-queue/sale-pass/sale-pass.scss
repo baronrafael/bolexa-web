@@ -1,0 +1,12 @@
+:host {
+  display: inline-block;
+  transform: rotate(-10deg);
+  color: var(--color-primary);
+}
+:host(.front) {
+  color: var(--color-secondary);
+}
+svg {
+  width: 100%;
+  fill: currentColor;
+}

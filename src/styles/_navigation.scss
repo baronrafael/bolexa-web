@@ -172,3 +172,7 @@
     scale: 0.92;
   }
 }
+
+.shell-header:has(~ app-sale-queue app-zone-selection .turn) {
+  display: none;
+}

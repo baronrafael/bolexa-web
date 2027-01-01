@@ -1,0 +1,54 @@
+@for (zone of zones(); track zone.type.id; let front = $first) {
+  @let type = zone.type;
+  @let limit = available(type);
+  @let open = active() === type.id;
+  <article [class.front]="front" [class.chosen]="zone.quantity" [id]="'row-' + type.id">
+    <button
+      class="details"
+      type="button"
+      [attr.aria-expanded]="open"
+      [attr.aria-controls]="'detail-' + type.id"
+      (click)="inspect.emit(type.id)"
+    >
+      <app-sale-pass [front]="front" />
+      <span class="name"
+        >{{ type.name }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+      ></span>
+      <strong class="price numeric">{{ price(type) }}</strong>
+    </button>
+    <div class="specifics" [id]="'detail-' + type.id">
+      <p>{{ type.description }}</p>
+      @if (open) {
+        <span class="location">{{
+          front ? 'Junto al escenario.' : 'Detrás de la zona ' + zones()[0].type.name + '.'
+        }}</span>
+      }
+      <span class="stock" [class.empty]="!limit">{{
+        limit
+          ? number.format(limit) + (limit === 1 ? ' disponible' : ' disponibles')
+          : 'Sin disponibilidad'
+      }}</span>
+    </div>
+    <div class="counter" role="group" [attr.aria-label]="'Cantidad de ' + type.name">
+      <button
+        #minus
+        type="button"
+        [disabled]="!zone.quantity"
+        [attr.aria-label]="'Quitar entrada ' + type.name"
+        (click)="change(zone, -1, plus)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+      </button>
+      <output [attr.aria-label]="'Entradas ' + type.name">{{ zone.quantity }}</output>
+      <button
+        #plus
+        type="button"
+        [disabled]="zone.quantity >= limit"
+        [attr.aria-label]="'Agregar entrada ' + type.name"
+        (click)="change(zone, 1, minus)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+      </button>
+    </div>
+  </article>
+}

@@ -12,7 +12,10 @@ describe('Buyer navigation and favorites', () => {
     localStorage.clear();
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
   it('persists the selection per buyer and clears it when the demo resets', async () => {
     const auth = TestBed.inject(MockAuth),
       db = TestBed.inject(MockDatabase),
@@ -32,6 +35,15 @@ describe('Buyer navigation and favorites', () => {
     expect(repo.ids().size).toBe(0);
   });
   it('keeps the heart separate from navigation, restores favorites and reserves the purchase bar', async () => {
+    // JSDOM has no viewport. Leave deferred recommendations outside the visible area.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
     const harness = await RouterTestingHarness.create('/events');
     const page = harness.routeNativeElement!;
     const wait = async (selector: string) =>
@@ -80,7 +92,9 @@ describe('Buyer navigation and favorites', () => {
     page.querySelector<HTMLButtonElement>(add)!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
-    expect(page.querySelector('main .back')?.getAttribute('href')).toBe('/favorites');
+    expect(page.querySelector('app-zone-selection .turn .brand-link')?.getAttribute('href')).toBe(
+      '/favorites',
+    );
     expect(page.querySelector('a[href^="/checkout/"]')?.getAttribute('href')).toContain(
       'from=favorites',
     );

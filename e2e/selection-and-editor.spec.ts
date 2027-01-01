@@ -20,8 +20,10 @@ test('editing a purchase keeps quantities, totals and filters after reload and b
   await expect(page.getByText(/3 entradas · Editar selección/)).toBeVisible();
   await expect(summary).toContainText('156,60');
   await page.getByRole('link', { name: /Volver al evento/ }).click();
-  await expect(page.locator('app-ticket-options output')).toHaveText(['2', '1']);
+  await expect(page.locator('app-zone-rows output')).toHaveText(['1', '2']);
+  await page.getByRole('button', { name: /3 entradas.*156,60/ }).click();
   await expect(summary).toContainText('156,60');
+  await page.keyboard.press('Escape');
   await expect(page.locator('a[href="/events?city=Caracas"]')).toBeVisible();
 });
 

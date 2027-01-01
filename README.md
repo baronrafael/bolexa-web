@@ -2,6 +2,8 @@
 
 Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused on Venezuela. It includes consumer ticket purchase, organizer event management, and scanner/check-in demo flows backed by a persisted mock database.
 
+[Seguimiento del rediseño por rol y vista](docs/recorrido-por-rol.md) · Comparativas, entregas verificadas y pendientes del frontend.
+
 ## Stack
 
 - Angular `22.3.2` and TypeScript `6.0.3`. Use Node `24.18.0` as pinned in `.nvmrc`.

@@ -34,9 +34,10 @@ test('featured alternatives fit above the dock and the quoted price carries thro
   await enterSale(page);
   const general = page
     .getByRole('region', { name: 'Elige tu zona' })
-    .getByRole('button', { name: /General.*Añadir/ });
-  await expect(general).toContainText('37,80');
+    .getByRole('button', { name: /General, ver detalles/ });
   await general.click();
+  await expect(page.getByRole('button', { name: /General.*37,80/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Agregar entrada General' }).click();
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.locator('app-order-summary .grand-total')).toContainText('37,80');
 });

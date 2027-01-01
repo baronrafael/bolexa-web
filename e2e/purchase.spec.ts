@@ -5,26 +5,34 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
 });
 
-test('the zone map edits the same quantities as the list and the receipt', async ({
+test('inspecting the plan never adds tickets and only the controls change the order', async ({
   page,
   hasTouch,
 }) => {
   await page.goto('/events/caracas-music-fest?city=Caracas');
   await enterSale(page);
   const map = page.getByRole('region', { name: 'Elige tu zona' });
-  const vip = map.getByRole('button', { name: /VIP.*Añadir una entrada/ });
-  const general = map.getByRole('button', { name: /General.*Añadir una entrada/ });
+  const vip = map.getByRole('button', { name: /VIP, ver detalles/ });
+  const general = map.getByRole('button', { name: /General, ver detalles/ });
+  const rows = page.locator('app-zone-rows output');
+  const next = page.getByRole('link', { name: 'Continuar', exact: true });
+  await expect(next).toBeDisabled();
   if (hasTouch) await vip.tap();
   else await vip.press('Enter');
+  await expect(vip).toHaveAttribute('aria-expanded', 'true');
+  await expect(rows).toHaveText(['0', '0']);
+  await expect(page).not.toHaveURL(/tt-cmf-/);
+  await page.getByRole('button', { name: 'Agregar entrada VIP' }).click();
   await general.click();
-  await expect(page.locator('app-ticket-options output')).toHaveText(['1', '1']);
-  const remove = map.getByRole('button', { name: 'Restar una entrada de VIP' });
-  await remove.press('Enter');
-  await expect(vip).toBeFocused();
-  await expect(page.locator('app-ticket-options output')).toHaveText(['1', '0']);
+  await expect(rows).toHaveText(['1', '0']);
+  await page.getByRole('button', { name: 'Agregar entrada General' }).click();
+  await expect(rows).toHaveText(['1', '1']);
+  await page.getByRole('button', { name: 'Quitar entrada VIP' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Agregar entrada VIP' })).toBeFocused();
+  await expect(rows).toHaveText(['0', '1']);
   await expect(page).toHaveURL(/tt-cmf-general=1/);
   await expect(page).not.toHaveURL(/tt-cmf-vip/);
-  await page.getByRole('link', { name: 'Continuar' }).click();
+  await next.click();
   const checkout = page.locator('app-checkout-page');
   await expect(checkout.locator('app-checkout-actions')).toBeVisible();
   await expect(checkout.locator('app-ticket-options')).toHaveCount(0);
@@ -60,7 +68,7 @@ test('removing the last ticket survives a reload and the buyer can recover', asy
   await expect(pay).toContainText('Continuar al pago');
   await expect(page).not.toHaveURL(/selection=empty/);
   await page.getByRole('link', { name: /Volver al evento/ }).click();
-  await expect(page.locator('app-event-detail app-ticket-options output')).toHaveText(['0', '1']);
+  await expect(page.locator('app-zone-rows output')).toHaveText(['1', '0']);
   await expect(page).toHaveURL(/city=Caracas/);
 });
 

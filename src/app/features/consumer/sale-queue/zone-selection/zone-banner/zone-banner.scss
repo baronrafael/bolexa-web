@@ -1,0 +1,172 @@
+:host {
+  display: flex;
+  isolation: isolate;
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 15.5rem;
+  padding: 1.8rem var(--pad) 1rem;
+  overflow: hidden;
+  border-radius: 1.125rem 0 0 0;
+}
+:host:after,
+img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+img {
+  object-fit: cover;
+  object-position: 80% 20%;
+}
+:host:after {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #0a1c20 0%, #091b1fee 12%, #08181a9e 28%, transparent 57%),
+    linear-gradient(90deg, #030d1cd1, #030d1c88 37%, transparent 78%);
+}
+.event-name {
+  font: 400 min(4.4vw, 3.75rem)/1.03 var(--font-poster);
+  letter-spacing: 0.004em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  max-width: 85%;
+}
+.event-name > span,
+.facts,
+.facts > span {
+  display: flex;
+  align-items: center;
+}
+.event-name > span {
+  gap: 0.24em;
+}
+app-ticket-date {
+  font-family: var(--font-sans);
+  scale: 0.86;
+}
+app-favorite-button {
+  right: 1.375rem;
+  top: 1.375rem;
+}
+.facts {
+  margin-top: 1rem;
+  gap: 1.4rem;
+  line-height: 1.35;
+  font-size: 0.9375rem;
+  font-weight: 580;
+  min-height: var(--target);
+  border-radius: 0.5rem;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.facts time::first-letter {
+  text-transform: uppercase;
+}
+svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-subtle);
+  margin-right: 0.5rem;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+}
+.next {
+  width: 1rem;
+  color: var(--color-link);
+  margin-inline: 0.25rem 0;
+}
+@container viewport (width < 60rem) {
+  :host {
+    min-height: 10.6rem;
+    padding: 1.35rem var(--mobile-gutter) 0.3rem;
+    border-radius: 0;
+  }
+  img {
+    object-position: 73% 23%;
+  }
+  :host:after {
+    background:
+      linear-gradient(0deg, var(--color-base-100), #071619cb 17%, transparent 51%),
+      linear-gradient(90deg, #040b1cca, transparent 78%);
+  }
+  app-favorite-button {
+    top: 0.85rem;
+    right: var(--mobile-gutter);
+  }
+  .event-name {
+    font-size: clamp(2.2rem, 11vw, 3.15rem);
+  }
+  app-ticket-date {
+    scale: 0.65;
+    margin: -0.1em -0.2em;
+  }
+  .facts {
+    gap: 0.3rem 1rem;
+    margin-top: 0.32rem;
+    font-size: 0.85rem;
+    letter-spacing: -0.025em;
+  }
+  svg {
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.28rem;
+  }
+  .city {
+    display: none;
+  }
+}
+@container viewport (width<28rem) {
+  .year {
+    display: none;
+  }
+  .facts {
+    column-gap: 0.65rem;
+  }
+}
+@media (width<23.5rem), (width < 60rem) and (height < 781px) {
+  :host {
+    min-height: 8.95rem;
+    padding-block: 1rem 0.1rem;
+  }
+  .event-name {
+    font-size: 2.32rem;
+  }
+  .facts {
+    margin-top: 0;
+    font-size: 0.81rem;
+  }
+}
+@container viewport (width < 22rem) {
+  .facts svg:not(.next) {
+    display: none;
+  }
+  .facts {
+    font-size: 0.78rem;
+  }
+}
+@container viewport (width < 20rem) {
+  .event-name {
+    font-size: min(1.52rem, 11vw);
+    max-width: 100%;
+  }
+  app-ticket-date {
+    display: none;
+  }
+  .event-name > span {
+    min-height: var(--target);
+  }
+  .facts {
+    overflow-wrap: anywhere;
+    font-size: 0.83rem;
+  }
+  .facts > span {
+    flex-wrap: wrap;
+  }
+}

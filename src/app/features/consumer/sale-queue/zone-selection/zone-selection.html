@@ -1,0 +1,182 @@
+@let festival = detail();
+@let event = festival.event;
+@let favorites = filters()['from'] === 'favorites';
+<header class="mast">
+  <div class="bounds turn" [class.urgent]="urgent()">
+    <div class="identity">
+      <a
+        class="brand-link"
+        [routerLink]="favorites ? '/favorites' : '/events'"
+        [queryParams]="favorites ? null : filters()"
+        [attr.aria-label]="favorites ? 'Bolexa · Volver a favoritos' : 'Bolexa · Volver a eventos'"
+        ><span class="brand-word">Bolexa</span></a
+      >
+      <span>Demo</span>
+    </div>
+    <ol class="steps" aria-label="Progreso de compra">
+      <li aria-current="step"><span>1</span>Entradas</li>
+      <li><span>2</span>Datos y pago</li>
+      <li><span>3</span>Confirmación</li>
+    </ol>
+    @if (!online()) {
+      <p role="alert">Sin conexión. El tiempo de compra sigue corriendo.</p>
+    } @else if (processing()) {
+      <p role="status">Estamos procesando tu orden. Evita repetir el pago.</p>
+    } @else {
+      <button type="button" class="timer" aria-haspopup="dialog" (click)="panel.set('time')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Tiempo<span class="remaining"> restante</span></span
+        ><strong class="numeric" role="timer" aria-label="Tiempo para comprar">{{ time() }}</strong>
+      </button>
+      @if (urgent()) {
+        <span class="sr-only" role="status">Queda un minuto o menos para completar la compra.</span>
+      }
+    }
+  </div>
+</header>
+<main class="bounds admitted" [attr.inert]="blocked() ? '' : null">
+  <div class="admission">
+    <div class="visual">
+      <app-zone-banner [detail]="festival" (info)="panel.set('event')" />
+      <section class="venue" aria-label="Elige tu zona">
+        <div class="map-head">
+          <h2>Plano de zonas</h2>
+          <button
+            type="button"
+            class="expand"
+            aria-haspopup="dialog"
+            aria-label="Ampliar plano"
+            (click)="openMap()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
+            >Ampliar
+          </button>
+        </div>
+        <app-zone-plan [zones]="zones()" [active]="active()" (inspect)="inspect($event)" />
+        <p class="guide">Plano orientativo · Selecciona una zona para ver sus detalles.</p>
+      </section>
+    </div>
+    <div class="intro">
+      <h1>Elige tus entradas</h1>
+      <button type="button" class="cost" (click)="panel.set('fees')" aria-haspopup="dialog">
+        Precios con el {{ fee }} % de servicio incluido
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.4" />
+          <path d="M12 11v5m0-8.6v.2" />
+        </svg>
+      </button>
+    </div>
+
+    <app-zone-rows
+      role="region"
+      aria-label="Cantidades por zona"
+      [zones]="zones()"
+      [active]="active()"
+      (inspect)="inspect($event)"
+      (adjust)="adjust($event)"
+    />
+    <app-zone-total
+      role="region"
+      aria-label="Resumen de la selección"
+      [eventId]="event.id"
+      [params]="params()"
+      [count]="selection.count()"
+      [amount]="amount()"
+      [changed]="changed()"
+      (summary)="panel.set('summary')"
+    />
+    <div class="perforation" aria-hidden="true"></div>
+  </div>
+  <footer>
+    <button type="button" aria-haspopup="dialog" (click)="panel.set('event')">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.4" />
+        <path d="M12 11v5m0-8.6v.2" /></svg
+      >Información del evento
+    </button>
+    <a routerLink="/resale" [queryParams]="{ event: event.id }"
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-5-5M21 16H4l5 5" /></svg>Ver
+      reventa del evento</a
+    >
+  </footer>
+</main>
+<dialog
+  #dialog
+  aria-labelledby="panel-title"
+  (close)="panel.set(null)"
+  [class.wide]="panel() === 'map'"
+>
+  <div class="sheet-head">
+    <h2 #heading id="panel-title" tabindex="-1">{{ panels[panel() ?? 'summary'] }}</h2>
+    <button type="button" class="btn btn-ghost" aria-label="Cerrar" (click)="panel.set(null)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+    </button>
+  </div>
+  @switch (panel()) {
+    @case ('fees') {
+      <app-sale-guide view="fees" initialZone="" [detail]="festival" (done)="panel.set(null)" />
+    }
+    @case ('map') {
+      <app-zone-plan
+        class="expanded"
+        [expanded]="true"
+        [zones]="zones()"
+        [active]="preview()"
+        (inspect)="preview.set($event)"
+      />
+      <div id="zone-preview" aria-live="polite">
+        @if (previewZone(); as type) {
+          <strong>{{ type.name }} · {{ price(type) }}</strong>
+          <p>{{ type.description }} {{ available(type) }} disponibles.</p>
+        } @else {
+          <p>Toca una zona para consultar su precio y disponibilidad.</p>
+        }
+      </div>
+      <button type="button" class="btn btn-primary" (click)="showZone()">
+        Volver a las entradas
+      </button>
+    }
+    @case ('summary') {
+      @if (selection.count()) {
+        <app-order-summary
+          [compact]="true"
+          [items]="selection.items()"
+          [totals]="selection.totals()"
+        />
+        <p>Tus entradas aún no están reservadas.</p>
+        <button type="button" class="btn btn-ghost" (click)="clearSelection()">
+          Vaciar selección
+        </button>
+      } @else {
+        <p>Usa los botones + y − para elegir cuántas entradas quieres por zona.</p>
+      }
+      <button type="button" class="btn btn-primary" (click)="panel.set(null)">
+        Volver a las entradas
+      </button>
+    }
+    @case ('event') {
+      <h3>{{ event.title }}</h3>
+      <p>{{ date() }}</p>
+      <p>{{ event.description }}</p>
+      <p>{{ location() }}</p>
+      <p>Organiza {{ festival.organizer.name }}</p>
+      <a [href]="directions()" target="_blank" rel="noopener noreferrer">Cómo llegar</a>
+      @if (calendar(); as url) {
+        <a [attr.href]="url" [attr.download]="event.slug + '.ics'">Añadir al calendario</a>
+      }
+    }
+    @case ('time') {
+      <strong class="numeric">{{ time() }}</strong>
+      <p>
+        Este es el tiempo que te queda para completar tu compra. Si vence, tendrás que volver a la
+        fila.
+      </p>
+      <p>Tu turno no reserva entradas.</p>
+      <button type="button" class="btn btn-primary" (click)="panel.set(null)">Entendido</button>
+    }
+  }
+</dialog>

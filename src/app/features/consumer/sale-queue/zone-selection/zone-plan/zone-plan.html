@@ -1,0 +1,111 @@
+@let prefix = expanded() ? 'zoom-' : 'plan-';
+<div class="plan">
+  <svg class="floor" aria-hidden="true" viewBox="0 0 620 322" preserveAspectRatio="none">
+    <defs>
+      <pattern width="7" height="7" id="{{ prefix }}mesh" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r="1.1" fill="#071619" />
+      </pattern>
+      <pattern
+        width="9"
+        height="9"
+        id="{{ prefix }}wire"
+        patternUnits="userSpaceOnUse"
+        patternTransform="rotate(33)"
+      >
+        <path stroke="#668187" opacity=".45" stroke-width="2" d="M2 0v9" />
+      </pattern>
+      <path
+        id="{{ prefix }}vip-plane"
+        d="M167 74 Q157 74 151 82 L118 125 Q112 134 123 139 Q310 211 497 139 Q508 134 502 125 L469 82 Q463 74 453 74Z"
+      />
+      <path
+        id="{{ prefix }}general-plane"
+        d="M113 155 Q105 151 98 160 L37 238 Q30 247 42 253 Q310 374 578 253 Q590 247 583 238 L522 160 Q515 151 507 155 Q310 230 113 155Z"
+      />
+      <path
+        id="{{ prefix }}truss"
+        d="M171 10h278m-277 7h276m-277-6 9 6 11-6 11 6 10-6 10 6 11-6 11 6 11-6 10 6 11-6 11 6 11-6 12 6 12-6 11 6 11-6 11 6 11-6 11 6 11-6 11 6 11-6 10 6 11-6 11 6 9-6"
+      />
+      <g id="{{ prefix }}wing">
+        <path fill="#233a40" stroke="#446066" d="M143 20h16v34h-16q-3 0-3-3V23q0-3 3-3Z" />
+        <path
+          d="M144 26h11m-11 5h11m-11 5h11m-11 5h11m-11 5h11"
+          stroke="#6b8a8e"
+          stroke-width="1.4"
+        />
+        <path fill="#192f33" stroke="#345258" d="M160 21h28v25h-28z" />
+        <path attr.fill="url(#{{ prefix }}wire)" d="M161 22h27v23h-27z" />
+        <path
+          d="M180 51v9h-33L70 161l-7-5-48 62v15"
+          fill="none"
+          stroke="#39555b"
+          stroke-width="1.4"
+        />
+        <path d="m120 77-45 57m-5 7-13 16" fill="none" stroke="#243f45" stroke-width="3" />
+        <path d="M120 73 93 109l-10-8 27-36z" attr.fill="url(#{{ prefix }}wire)" stroke="#345258" />
+        <path d="m41 187-17 22-11-9 17-22z" fill="#1b3338" stroke="#345258" />
+        <path d="M127 99l-28 37m-10 14-67 86" fill="none" stroke="#637f80" stroke-dasharray="2 5" />
+        <path
+          d="m22 258q50 27 111 43m10 3 14 3m8 2 8 2"
+          fill="none"
+          stroke-width="1.5"
+          stroke="#39555b"
+        />
+        <path d="m47 279q43 21 76 29" fill="none" stroke="#2e484c" stroke-width="5" />
+      </g>
+    </defs>
+    <use attr.href="#{{ prefix }}wing" />
+    <use attr.href="#{{ prefix }}wing" transform="translate(620 0) scale(-1 1)" />
+    <use attr.href="#{{ prefix }}truss" stroke="#486165" stroke-width="1.5" fill="none" />
+    <rect x="189" y="19" width="242" height="39" rx="5" fill="#31494d" stroke="#557177" />
+    <path d="M181 60h258" stroke="#91aeab" stroke-width="4" stroke-linecap="round" />
+    <path d="M200 24v29m220-29v29" stroke="#527074" stroke-width="2" stroke-dasharray="3 4" />
+    <g
+      class="sector front"
+      [class.chosen]="zones()[0].quantity"
+      [class.highlight]="active() === zones()[0].type.id"
+    >
+      <use attr.href="#{{ prefix }}vip-plane" class="layer" />
+      <path d="M155 86l-31 44q30 14 65 23M465 86l31 44q-30 14-65 23" class="inner" />
+      <use attr.href="#{{ prefix }}vip-plane" attr.fill="url(#{{ prefix }}mesh)" class="texture" />
+    </g>
+    <g
+      class="sector rear"
+      [class.chosen]="zones()[1].quantity"
+      [class.highlight]="active() === zones()[1].type.id"
+    >
+      <use attr.href="#{{ prefix }}general-plane" class="layer" />
+      <path d="m100 170-56 74q45 23 113 40m363-114 56 74q-45 23-113 40" class="inner" />
+      <use
+        attr.href="#{{ prefix }}general-plane"
+        attr.fill="url(#{{ prefix }}mesh)"
+        class="texture"
+      />
+    </g>
+  </svg>
+  <span class="stage">Escenario</span>
+  @for (zone of zones(); track zone.type.id; let front = $first) {
+    @let id = zone.type.id;
+    <button
+      type="button"
+      [class.front]="front"
+      [class.rear]="!front"
+      [class.chosen]="zone.quantity"
+      [attr.aria-label]="
+        zone.type.name + ', ver detalles' + (zone.quantity ? ', cantidad ' + zone.quantity : '')
+      "
+      [attr.aria-expanded]="expanded() ? null : active() === id"
+      [attr.aria-pressed]="expanded() ? active() === id : null"
+      [attr.aria-controls]="expanded() ? 'zone-preview' : 'detail-' + id"
+      (click)="inspect.emit(id)"
+    >
+      {{ zone.type.name }}
+      @if (zone.quantity) {
+        <span class="count"
+          ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg
+          >{{ zone.quantity }}</span
+        >
+      }
+    </button>
+  }
+</div>

@@ -51,13 +51,7 @@ svg {
 }
 .pass {
   width: 2.53rem;
-  stroke: none;
-  fill: currentColor;
-  color: var(--color-primary);
-  transform: rotate(-10deg);
-}
-.front {
-  color: var(--color-secondary);
+  flex: none;
 }
 .kind {
   color: var(--color-subtle);

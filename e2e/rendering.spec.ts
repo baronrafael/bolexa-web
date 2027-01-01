@@ -355,7 +355,9 @@ test('page motion follows navigation, keeps focus and respects reduced motion', 
   await expect(root).toHaveAttribute('data-pages', '2');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('link', { name: /Volver al evento/ }).click();
-  await expect(page.locator('app-ticket-options output').first()).toHaveText('1');
+  await expect(
+    page.getByRole('group', { name: 'Cantidad de General' }).locator('output'),
+  ).toHaveText('1');
   await expect(page.locator('main')).toBeFocused();
   await expect(page.locator('main')).toHaveCSS('animation-name', 'none');
   await expect(root).toHaveAttribute('data-pages', '2');

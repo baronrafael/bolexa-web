@@ -22,12 +22,22 @@ import { SalePoster } from './sale-poster/sale-poster';
 import { SalePrices } from './sale-prices/sale-prices';
 import { SaleGuide, type SaleInfo } from './sale-guide/sale-guide';
 import { catalogFilters, preparePage } from '../../../core/navigation/purchase-pages';
+import { mappedTiers } from '../../../shared/ui/zone-map/mapped-tiers';
+import { ZoneSelection } from './zone-selection/zone-selection';
 import { EventDetail } from '../event-detail/event-detail';
 import { CheckoutPage } from '../checkout-page/checkout-page';
 
 @Component({
   selector: 'app-sale-queue',
-  imports: [RouterLink, SalePoster, SalePrices, SaleGuide, EventDetail, CheckoutPage],
+  imports: [
+    RouterLink,
+    SalePoster,
+    SalePrices,
+    SaleGuide,
+    ZoneSelection,
+    EventDetail,
+    CheckoutPage,
+  ],
   templateUrl: './sale-queue.html',
   styleUrls: ['./sale-queue.scss', './sale-room.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +55,16 @@ export class SaleQueue {
       this.params()?.get(this.checkout() ? 'eventId' : 'eventSlug') ?? '',
     ),
   );
+  // This floor plan represents the two standing areas at Terraza CCCT.
+  protected readonly zoneSale = computed(() => {
+    const detail = this.detail();
+    if (this.checkout() || detail?.event.id !== 'event-caracas-music-fest') return null;
+    const zones = mappedTiers(detail);
+    return zones.length === 2 &&
+      zones.every((t) => !t.seatsPerRow && t.currency === zones[0].currency)
+      ? detail
+      : null;
+  });
   protected readonly calendar = computed(() => {
     const detail = this.detail();
     return detail ? calendarUrl(detail) : null;
@@ -153,7 +173,7 @@ export class SaleQueue {
     });
     effect(() => {
       if (this.phase() === 'ready' && this.online())
-        preparePage(this.checkout() ? 'checkout' : 'event');
+        preparePage(this.checkout() ? 'checkout' : this.zoneSale() ? 'zones' : 'event');
     });
     effect((cleanup) => {
       if (

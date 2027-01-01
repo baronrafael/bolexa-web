@@ -1,0 +1,29 @@
+@let event = detail().event;
+<img [appEventCover]="event.coverImageUrl" [sizes]="sizes" alt="" fetchpriority="high" />
+<p class="event-name">
+  <span>{{ title()[0] }} <app-ticket-date [start]="event.startsAt" aria-hidden="true" /></span>
+  {{ title().slice(1).join(' ') }}
+</p>
+<app-favorite-button
+  [title]="event.title"
+  [saved]="favorites.stateFor(event.id)"
+  (toggleRequested)="favorites.toggle(event.id)"
+/>
+<button class="facts" type="button" (click)="info.emit()" aria-haspopup="dialog">
+  <span
+    ><svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="2.5" />
+      <path d="M7 3v4m10-4v4M3 10h18" />
+    </svg>
+    <time [attr.datetime]="event.startsAt"
+      >{{ date().short }}<span class="year"> {{ date().year }}</span> · {{ date().time }}</time
+    ></span
+  >
+  <span
+    ><svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 10c0 5.7-8 12-8 12S4 15.7 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="3" /></svg
+    >{{ detail().venue.name }}<span class="city">, {{ detail().venue.city }}</span
+    ><svg class="next" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg
+  ></span>
+</button>

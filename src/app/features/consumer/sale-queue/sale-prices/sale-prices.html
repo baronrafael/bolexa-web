@@ -28,28 +28,7 @@
       [attr.aria-haspopup]="zones().length ? 'dialog' : null"
       (click)="inspect.emit(type.id)"
     >
-      <svg viewBox="0 0 48 36" aria-hidden="true" class="pass" [class.front]="front">
-        <path
-          d="M6 5H42Q45 5 45 8V14.5a3.5 3.5 0 0 0 0 7V28Q45 31 42 31H6Q3 31 3 28V21.5a3.5 3.5 0 1 0 0-7V8Q3 5 6 5Z"
-        />
-        <path
-          stroke="var(--color-base-100)"
-          stroke-width="1.65"
-          d="M34 5v3m0 3v3m0 3v3m0 3v3m0 3v2"
-        />
-        @if (front) {
-          <path
-            fill="var(--color-secondary-content)"
-            d="m18.5 9 2.8 5.9 6.4.85-4.68 4.4 1.1 6.35-5.62-3.1-5.62 3.1 1.1-6.35-4.68-4.4 6.4-.85Z"
-          />
-        } @else {
-          <path
-            fill="var(--color-base-100)"
-            transform="translate(10 10) scale(.222)"
-            d="M0 72L43 8Q48 0 58 0H78L35 64Q30 72 20 72ZM1 0H21Q28 0 33 8L34 9L21 28.5ZM77 72H57Q50 72 45 64L44 63L57 43.5Z"
-          />
-        }
-      </svg>
+      <app-sale-pass class="pass" [front]="front" />
       <span class="kind"
         ><b>{{ type.name }}</b
         >{{ type.description }}</span

@@ -42,16 +42,28 @@ test('the full mobile map clears the purchase bar and shares its quantity with t
   await page.evaluate(() => document.fonts.ready);
   if (!info.project.name.endsWith('desktop')) {
     const box = await zone.boundingBox();
-    const bar = await page.locator('.summary.bottom-bar').boundingBox();
+    const bar = await page.locator('app-zone-total').boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
-    const left = await page.locator('.brand-link').boundingBox();
-    expect(box!.x).toBeCloseTo(left!.x, 0);
-    expect((await page.locator('.poster').boundingBox())!.x).toBeCloseTo(left!.x, 0);
+    const left = await page.locator('.turn .brand-link').boundingBox();
+    expect((await page.locator('app-zone-rows article').first().boundingBox())!.x).toBeCloseTo(
+      left!.x,
+      0,
+    );
+    expect((await page.locator('app-zone-total .breakdown').boundingBox())!.x).toBeCloseTo(
+      left!.x,
+      0,
+    );
+    expect((await page.locator('app-zone-banner .event-name').boundingBox())!.x).toBeCloseTo(
+      left!.x,
+      0,
+    );
   }
-  await zone.getByRole('button', { name: /General.*Añadir/ }).click();
-  await page.getByRole('button', { name: 'Agregar entrada General' }).click();
-  await expect(zone).toContainText('×2');
-  const total = page.locator('app-event-detail .summary');
+  await zone.getByRole('button', { name: /General, ver detalles/ }).click();
+  const add = page.getByRole('button', { name: 'Agregar entrada General' });
+  await add.click();
+  await add.click();
+  await expect(zone.getByRole('button', { name: /General, ver detalles/ })).toContainText('2');
+  const total = page.locator('app-zone-total');
   await expect(total).toContainText('75,60');
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.locator('.booking app-event-summary')).toContainText('Caracas Music Fest');

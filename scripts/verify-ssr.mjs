@@ -153,7 +153,7 @@ try {
     page.setDefaultTimeout(7500);
     await page.goto(base + event.path + '?from=private-parameter');
     await enterSale(page);
-    await page.locator('app-ticket-options').waitFor();
+    await page.locator('app-zone-rows').waitFor();
     assert.equal(await page.title(), event.title + ' | Bolexa');
     assert.equal(
       await page.locator('link[rel=canonical]').getAttribute('href'),
@@ -164,7 +164,7 @@ try {
     await page.locator('app-checkout-actions').waitFor();
     assert.equal(await page.locator('[data-public]').count(), 0);
     await page.goBack();
-    await page.locator('app-ticket-options').waitFor();
+    await page.locator('app-zone-rows').waitFor();
     assert.equal(
       await page.locator('meta[property="og:title"]').getAttribute('content'),
       await page.title(),
@@ -178,7 +178,7 @@ try {
       publicOrigin + '/events',
     );
     await page.goto(base + event.path + '/');
-    await page.locator('app-ticket-options').waitFor();
+    await page.locator('app-zone-rows').waitFor();
     assert.equal(await page.title(), event.title + ' | Bolexa');
     assert.deepEqual(errors, []);
     console.log(

@@ -1,0 +1,35 @@
+<div class="sum">
+  <button
+    type="button"
+    class="breakdown"
+    aria-haspopup="dialog"
+    (click)="summary.emit()"
+    aria-description="Ver desglose de la selección"
+  >
+    <span>{{ count() }} {{ count() === 1 ? 'entrada' : 'entradas' }}</span>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+    <span class="grand"
+      ><span>Total</span><strong class="numeric">{{ amount() }}</strong></span
+    >
+  </button>
+  @let ready = count() > 0 && !changed();
+  <a
+    class="btn btn-primary"
+    [routerLink]="ready ? ['/checkout', eventId()] : null"
+    [queryParams]="params()"
+    [attr.aria-disabled]="ready ? null : 'true'"
+    [attr.role]="ready ? null : 'link'"
+    >Continuar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+  ></a>
+</div>
+@if (changed()) {
+  <p role="alert">La disponibilidad cambió. Ajusta las cantidades para continuar.</p>
+} @else {
+  <p>
+    {{
+      count()
+        ? 'Tus entradas aún no están reservadas.'
+        : 'Elige al menos una entrada para continuar.'
+    }}
+  </p>
+}

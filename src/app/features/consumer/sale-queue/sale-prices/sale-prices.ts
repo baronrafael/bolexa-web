@@ -3,9 +3,11 @@ import type { EventDetail } from '../../../../data-access/models';
 import { availableQuantity } from '../../../../data-access/event-availability';
 import { PLATFORM_FEE_RATE } from '../../../../data-access/pricing/checkout-pricing';
 import { formatTicketPrice } from '../../../../shared/formatting/formatters';
+import { SalePass } from '../sale-pass/sale-pass';
 import { mappedTiers } from '../../../../shared/ui/zone-map/mapped-tiers';
 
 @Component({
+  imports: [SalePass],
   selector: 'app-sale-prices',
   templateUrl: './sale-prices.html',
   styleUrl: './sale-prices.scss',

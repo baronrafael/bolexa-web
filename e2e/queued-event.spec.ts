@@ -75,7 +75,7 @@ test('inspecting zones and fees cannot join the line, hold tickets or share chec
   await expect(modal.getByRole('textbox')).toHaveValue('https://bolexa.netlify.app' + event);
   await page.keyboard.press('Escape');
   await expect(page.locator('.gate')).toHaveAttribute('data-phase', 'welcome');
-  await expect(page.locator('app-checkout-page, app-ticket-options')).toHaveCount(0);
+  await expect(page.locator('app-checkout-page, app-ticket-options, app-zone-rows')).toHaveCount(0);
   expect(await readState(page)).toBeNull();
 });
 
@@ -104,6 +104,6 @@ test('the queue advances while the event is visible and announces a turn over an
   expect(state.queueEntries).toHaveLength(1);
   expect(state.queuePasses ?? []).toHaveLength(0);
   await dialog.getByRole('button', { name: 'Entrar a la venta' }).click();
-  await expect(page.locator('app-ticket-options')).toBeVisible();
+  await expect(page.locator('app-zone-rows')).toBeVisible();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 });

@@ -1,0 +1,159 @@
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--color-base-100);
+  box-shadow: inset 0 -1px var(--color-line);
+}
+.turn,
+.identity,
+.steps,
+.steps li,
+.timer,
+.identity a {
+  display: flex;
+  align-items: center;
+}
+.turn {
+  min-height: 4.75rem;
+  justify-content: space-between;
+  gap: 0.2rem 0.8rem;
+  flex-wrap: wrap;
+}
+.identity {
+  gap: 1rem;
+}
+.identity a {
+  min-height: 2.75rem;
+  border-radius: 0.25rem;
+}
+
+.identity > span {
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--color-muted);
+  border-left: 1px solid var(--color-line-strong);
+  padding-left: 1rem;
+}
+.steps {
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 580;
+  color: var(--color-muted);
+  line-height: 1.2;
+}
+.steps li {
+  gap: 0.55rem;
+}
+.steps li + li:before {
+  content: '';
+  width: 2.6rem;
+  height: 1px;
+  background: var(--color-line-strong);
+  margin: 0 0.4rem 0 0.95rem;
+}
+.steps span {
+  font-weight: 680;
+  font-size: 0.8125rem;
+  border: 1px solid var(--color-line-strong);
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+}
+.steps [aria-current] {
+  color: var(--color-base-content);
+  font-weight: 700;
+}
+.steps [aria-current] span {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-base-100);
+}
+.timer {
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 530;
+  color: var(--color-subtle);
+  font-size: 0.875rem;
+}
+.timer svg,
+.timer strong {
+  color: var(--color-link);
+}
+.timer strong {
+  font-size: 1.16rem;
+  letter-spacing: -0.02em;
+  font-weight: 710;
+}
+.urgent .timer :is(svg, strong) {
+  color: var(--color-focus);
+}
+
+.turn p {
+  font-size: 0.9rem;
+  color: var(--color-warning);
+  padding-block: 0.45rem;
+}
+@container viewport (width < 65rem) {
+  .steps {
+    display: none;
+  }
+}
+@container viewport (width < 60rem) {
+  .turn {
+    min-height: 3.5rem;
+  }
+  .brand-link {
+    font-size: 1.185rem;
+  }
+  .identity {
+    gap: 0.75rem;
+  }
+  .identity > span {
+    font-size: 0.8rem;
+    padding-left: 0.75rem;
+  }
+  .timer {
+    font-size: 0.81rem;
+    gap: 0.36rem;
+  }
+  .timer strong {
+    font-size: 1rem;
+  }
+}
+
+@container viewport (width < 24rem) {
+  .identity {
+    gap: 0.55rem;
+  }
+  .identity > span {
+    padding-left: 0.55rem;
+  }
+  .remaining {
+    display: none;
+  }
+}
+@container viewport (width < 22rem) {
+  .timer svg {
+    display: none;
+  }
+}
+@container viewport (width < 20rem) {
+  .mast {
+    position: static;
+  }
+  .turn {
+    gap: 0.25rem;
+  }
+  .brand-link {
+    font-size: 1rem;
+  }
+}
+@media (height < 25rem) {
+  .mast {
+    position: static;
+  }
+}

@@ -1,41 +1,64 @@
 @let status = state();
 @if (status.phase === 'shopping' || status.phase === 'processing') {
-  <div class="turn" [class.urgent]="!online() || (status.phase === 'shopping' && seconds() <= 60)">
-    @if (!online()) {
-      <p role="alert">Sin conexión. El tiempo de compra sigue corriendo.</p>
-    } @else if (status.phase === 'processing') {
-      <p role="status">Estamos procesando tu orden. Evita repetir el pago.</p>
-    } @else {
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-      <span>Tiempo para comprar</span>
-      <strong role="timer" class="numeric" aria-label="Tiempo para comprar">{{ time() }}</strong>
-      @if (seconds() <= 60) {
-        <span class="sr-only" role="status">Queda un minuto o menos para completar la compra.</span>
-      }
+  @if (zoneSale(); as festival) {
+    @defer (on immediate) {
+      <app-zone-selection
+        #purchase
+        [detail]="festival"
+        [filters]="filters()"
+        [time]="time()"
+        [urgent]="seconds() <= 60"
+        [online]="online()"
+        [processing]="status.phase === 'processing'"
+      />
+    } @loading {
+      <p class="page" role="status">Cargando las entradas…</p>
+    } @error {
+      <button class="btn btn-primary" (click)="reload()">Recargar el evento</button>
     }
-  </div>
-  <div class="admitted" [attr.inert]="!online() || status.phase === 'processing' ? '' : null">
-    @if (checkout()) {
-      @defer (on immediate) {
-        <app-checkout-page #editor #purchase [initialDetail]="detail()" />
-      } @loading {
-        <p class="page" role="status">Abriendo tu compra…</p>
-      } @error {
-        <button class="btn btn-primary" (click)="reload()">Reintentar la compra</button>
+  } @else {
+    <div
+      class="turn"
+      [class.urgent]="!online() || (status.phase === 'shopping' && seconds() <= 60)"
+    >
+      @if (!online()) {
+        <p role="alert">Sin conexión. El tiempo de compra sigue corriendo.</p>
+      } @else if (status.phase === 'processing') {
+        <p role="status">Estamos procesando tu orden. Evita repetir el pago.</p>
+      } @else {
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Tiempo para comprar</span>
+        <strong role="timer" class="numeric" aria-label="Tiempo para comprar">{{ time() }}</strong>
+        @if (seconds() <= 60) {
+          <span class="sr-only" role="status"
+            >Queda un minuto o menos para completar la compra.</span
+          >
+        }
       }
-    } @else {
-      @defer (on immediate) {
-        <app-event-detail #purchase [initialDetail]="detail()" />
-      } @loading {
-        <p class="page" role="status">Cargando las entradas…</p>
-      } @error {
-        <button class="btn btn-primary" (click)="reload()">Recargar el evento</button>
+    </div>
+    <div class="admitted" [attr.inert]="!online() || status.phase === 'processing' ? '' : null">
+      @if (checkout()) {
+        @defer (on immediate) {
+          <app-checkout-page #editor #purchase [initialDetail]="detail()" />
+        } @loading {
+          <p class="page" role="status">Abriendo tu compra…</p>
+        } @error {
+          <button class="btn btn-primary" (click)="reload()">Reintentar la compra</button>
+        }
+      } @else {
+        @defer (on immediate) {
+          <app-event-detail #purchase [initialDetail]="detail()" />
+        } @loading {
+          <p class="page" role="status">Cargando las entradas…</p>
+        } @error {
+          <button class="btn btn-primary" (click)="reload()">Recargar el evento</button>
+        }
       }
-    }
-  </div>
+    </div>
+  }
 } @else {
   @if (checkout()) {
     <header class="shell-header mx-auto max-w-7xl border-b border-line px-4 sm:px-8">

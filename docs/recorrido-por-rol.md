@@ -1,0 +1,137 @@
+# Bolexa · Revisión del frontend por rol y vista
+
+**En revisión · Comprador · Selección por zonas de Caracas Music Fest después de la fila.**
+
+| Rol                | Verificadas en Netlify | Abiertas |  Total |
+| ------------------ | ---------------------: | -------: | -----: |
+| Comprador          |                      2 |       33 |     35 |
+| Visitante          |                      0 |        5 |      5 |
+| Organizador        |                      0 |       12 |     12 |
+| Personal de acceso |                      0 |        7 |      7 |
+| **Total**          |                  **2** |   **57** | **59** |
+
+Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
+
+## Cómo cerrar una vista
+
+1. Entrar con el rol indicado y revisar la experiencia actual en móvil y escritorio.
+2. **Antes de implementar, mostrar siempre dos comparativas lado a lado**. Una en móvil y otra en escritorio, con la vista publicada a la izquierda y la propuesta a la derecha. Usar el mismo rol, datos, estado y tamaño de pantalla en cada pareja. Guardar ambas comparativas en el historial. Si la propuesta ya está aprobada, respetarla.
+3. Integrar la vista y comprobar los estados relevantes, incluidos carga, ausencia de datos, error y recuperación. Revisar teclado, texto ampliado, conexión lenta y permisos.
+4. Probar la acción principal, la vuelta atrás y el paso a la pantalla siguiente. Verificar los límites de rendimiento, incluido el paquete inicial inferior a 350 kB.
+5. Al publicar, comprobar la misma vista en Netlify en móvil y escritorio. Registrar el commit, las pruebas y cualquier limitación antes de marcarla como cerrada. Actualizar las cuentas y la siguiente vista. Completar un rol antes de pasar al siguiente.
+
+## Mejoras anteriores a esta ronda
+
+Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revisión visual actual.
+
+- **Comprador.** Se mejoraron el descubrimiento, los precios con servicio y el acceso al QR ([fc87be8](https://github.com/baronrafael/bolexa-web/commit/fc87be8)), la reventa simulada ([bbdb114](https://github.com/baronrafael/bolexa-web/commit/bbdb114)), las denuncias y la titularidad ([ed8676e](https://github.com/baronrafael/bolexa-web/commit/ed8676e)).
+- **Compra.** Se incorporó el turno de venta ([8ed8495](https://github.com/baronrafael/bolexa-web/commit/8ed8495)) y se mejoraron la recuperación entre pestañas ([c864c16](https://github.com/baronrafael/bolexa-web/commit/c864c16)) y la confirmación del pago ([e030d8c](https://github.com/baronrafael/bolexa-web/commit/e030d8c)).
+- **Entradas y acceso.** Se probaron transferencias y validación en varios tamaños de pantalla ([ace4cb8](https://github.com/baronrafael/bolexa-web/commit/ace4cb8)). Se añadió la consulta sin conexión ([b4013f0](https://github.com/baronrafael/bolexa-web/commit/b4013f0)) y se reforzó el acceso desde el navegador ([7db9a17](https://github.com/baronrafael/bolexa-web/commit/7db9a17)).
+- **Organizador y personal de acceso.** Se incorporaron la comparación de ventas y la edición móvil ([a62bb04](https://github.com/baronrafael/bolexa-web/commit/a62bb04)), el escaneo y la búsqueda de asistentes ([deb2169](https://github.com/baronrafael/bolexa-web/commit/deb2169)).
+- **Base compartida.** Se unificaron selección, campos del comprador y totales ([8059852](https://github.com/baronrafael/bolexa-web/commit/8059852)). Se optimizaron imágenes y navegación ([d202740](https://github.com/baronrafael/bolexa-web/commit/d202740)), las páginas públicas ([a40ac83](https://github.com/baronrafael/bolexa-web/commit/a40ac83)) y la carga inicial del lector QR ([8973755](https://github.com/baronrafael/bolexa-web/commit/8973755)).
+
+## Historial de la revisión visual
+
+| Entrega                                                                                                                  | Qué cambió                                                                                                                                                                 | Comprobación                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Base compartida · [f6e6353](https://github.com/baronrafael/bolexa-web/commit/f6e6353)                                    | Identidad visual, cabeceras, navegación y selector de roles.                                                                                                               | Hito previo a esta ronda. La navegación compartida se comprueba en cada rol y no suma casillas.                                       |
+| 01–02 · Comprador · [ec7133f](https://github.com/baronrafael/bolexa-web/commit/ec7133f7db55970f3caa976789bdfafb2bdaf1b7) | Ficha y espera de Caracas Music Fest. Precios finales y detalles de las zonas antes de entrar a la fila.                                                                   | Netlify en móvil y escritorio. Se probaron favoritos, compartir, recarga, varias pestañas y reconexión.                               |
+| 03 · Comprador · En revisión                                                                                             | Selección por zonas después de aceptar el turno. [Actual y propuesta en móvil](vistas/seleccion-zonas/movil.jpg) y [en escritorio](vistas/seleccion-zonas/escritorio.jpg). | Misma venta sin entradas elegidas, a 390 × 844 y 1440 × 900. La izquierda corresponde a `ec7133f` y la derecha al prototipo aprobado. |
+
+Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
+
+## 1. Comprador
+
+Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta los accesos a la situación de cada cuenta. Para transferencias, revisar ambos lados con Andrea y Lucía.
+
+### Compra
+
+- [x] Ficha previa a la fila de [Caracas Music Fest](https://bolexa.netlify.app/events/caracas-music-fest/). Se verificaron precios finales, zonas, favoritos y enlace compartido en `ec7133f`.
+- [x] Sala de espera, puesto y aviso de turno. Se verificaron recarga, segunda pestaña y reconexión en `ec7133f`.
+- [ ] **Selección por zonas** en `/events/caracas-music-fest` al aceptar el turno. Verificar el selector integrado en Netlify.
+- [ ] Selección por butacas en [Noches de Stand-Up](https://bolexa.netlify.app/events/noches-de-stand-up/). Revisar el prototipo de Platea y General, la selección contigua y el vencimiento de la reserva local.
+- [ ] Ficha y selección sencilla de un evento sin plano ni fila en `/events/:eventSlug`.
+- [ ] Datos de contacto y edición de la selección en `/checkout/:eventId`.
+- [ ] Método de pago, referencia y total en la misma compra.
+- [ ] Resultado pendiente, en revisión o rechazado. Recuperar la compra sin duplicar la orden.
+- [ ] Confirmación y recibo en `/checkout/:eventId/confirmation/:orderId`.
+
+**Prueba de selección por zonas.** Entrar en la fila y aceptar el turno. Sumar dos General y comprobar que el total es USD 75,60. Consultar VIP y verificar que sigue habiendo dos General. Añadir una VIP y comprobar que el total pasa a USD 156,60. Continuar, volver y confirmar que se conservan las cantidades, los precios con servicio y el plazo original. Repetir con teclado y pantalla táctil.
+
+### Entradas y transferencias
+
+- [ ] Entradas activas y estado vacío en `/my-tickets`.
+- [ ] Compras en `/my-tickets?vista=compras`.
+- [ ] Historial en `/my-tickets?vista=historial`.
+- [ ] Entrada individual, titular y estado en `/my-tickets/:ticketId`.
+- [ ] QR ampliado, código manual y cambio de entrada.
+- [ ] Apertura y recuperación de la entrada sin conexión.
+- [ ] Envío de una invitación y cancelación desde la entrada.
+- [ ] Recepción, aceptación o rechazo desde Mis entradas. Comprobar quién puede mostrar el QR después del cambio.
+
+### Reventa y seguridad
+
+- [ ] Ofertas disponibles en `/resale`.
+- [ ] Inventario para vender en `/resale?vista=vender`.
+- [ ] Publicación o retirada en `/resale?ticket=…`.
+- [ ] Revisión de una oferta en `/resale?offer=…`.
+- [ ] Recibo de comprador y vendedor en `/resale?recibo=…`.
+- [ ] Centro de seguridad en `/security`.
+- [ ] Denuncia de una página en `/security/report`.
+- [ ] Historial de titularidad en `/security/history`.
+- [ ] Apertura de una incidencia en `/security/new`.
+- [ ] Seguimiento y resolución en `/security/incidents/:id`.
+
+Sigue pendiente [quién fija el precio de reventa](reventa.md). El importe fijo de la demo es provisional.
+
+### Descubrimiento y cuenta
+
+- [ ] Inicio desde la navegación de comprador en `/`.
+- [ ] Exploración, búsqueda y filtros en `/events`.
+- [ ] Favoritos en `/favorites`.
+- [ ] Notificaciones en `/notifications`.
+- [ ] Mi perfil y preferencias en `/profile`.
+- [ ] Edición de datos en `/profile/edit`.
+- [ ] Método de pago preferido en `/profile/payment`.
+- [ ] Vende tu evento en `/sell`.
+
+## 2. Visitante
+
+Revisar las diferencias de las pantallas públicas al entrar sin cuenta. Mantener los componentes compartidos.
+
+- [ ] Inicio de consulta en `/`.
+- [ ] Catálogo en `/events`.
+- [ ] Ficha de consulta en `/events/:eventSlug`. Al elegir comprador, recuperar el evento y los filtros.
+- [ ] Información para vender eventos en `/sell`.
+- [ ] Acceso denegado en `/access-denied` y regreso a una vista permitida.
+
+## 3. Organizador
+
+- [ ] Panel en `/organizer/dashboard`.
+- [ ] Mis eventos en `/organizer/events`.
+- [ ] Creación en `/organizer/events/new`.
+- [ ] Gestión en `/organizer/events/:eventId`.
+- [ ] Edición en `/organizer/events/:eventId/edit`.
+- [ ] Tipos de entrada, aforo y plano en `/organizer/events/:eventId/ticket-types`.
+- [ ] Órdenes en `/organizer/events/:eventId/orders`.
+- [ ] Revisión manual de un pago desde la orden.
+- [ ] Asistentes en `/organizer/events/:eventId/attendees`.
+- [ ] Reportes en `/organizer/events/:eventId/reports`.
+- [ ] Notificaciones en `/organizer/notifications`.
+- [ ] Perfil del organizador en `/profile`.
+
+## 4. Personal de acceso
+
+- [ ] Selector de evento en `/scan/events`.
+- [ ] Resumen en `/scan/events/:eventId`.
+- [ ] Cámara, permisos y lectura QR en `/scan/events/:eventId/scanner`.
+- [ ] Resultado de validación. Distinguir entrada válida, ya usada, inválida o de otro evento.
+- [ ] Búsqueda manual en `/scan/events/:eventId/attendees`.
+- [ ] Control de ingresos en `/scan/events/:eventId/stats`.
+- [ ] Perfil del personal de acceso en `/profile`.
+
+## Comprobaciones compartidas
+
+En cada cambio de rol, comprobar el selector en `/demo`, la recarga de `/`, la navegación de vuelta y el acceso directo a una vista ajena. Revisar también la página no encontrada. Probar una pantalla compartida desde otro rol sirve para detectar regresiones sin abrir otra línea de rediseño.
+
+Las rutas se pueden contrastar con [la navegación principal](../src/app/app.routes.ts), [perfil](../src/app/features/consumer/profile/profile.routes.ts), [seguridad](../src/app/features/consumer/security/routes.ts), [organización](../src/app/features/organizer/organizer.routes.ts) y [acceso](../src/app/features/scanner/scanner.routes.ts).

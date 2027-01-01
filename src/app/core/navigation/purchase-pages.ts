@@ -22,6 +22,10 @@ export function catalogFilters(params: ParamMap | undefined): Params {
 
 // Use the same dynamic imports for intent and for actual router activation.
 export const purchasePages = {
+  zones: () =>
+    import('../../features/consumer/sale-queue/zone-selection/zone-selection').then(
+      (m) => m.ZoneSelection,
+    ),
   queue: () => import('../../features/consumer/sale-queue/sale-queue').then((m) => m.SaleQueue),
   event: () =>
     import('../../features/consumer/event-detail/event-detail').then((m) => m.EventDetail),

@@ -44,7 +44,7 @@ test('one place across checkout, reload and a second tab, including a lost conne
   await phase(page, 'ready');
   await phase(second, 'ready');
   await button(second, 'Entrar a la venta').click();
-  await expect(second.locator('app-ticket-options')).toBeVisible();
+  await expect(second.locator('app-zone-rows')).toBeVisible();
   await expect(page.locator('app-order-summary')).toContainText('2 × General');
   const active = await readState(page);
   expect(active.queueEntries).toHaveLength(0);
