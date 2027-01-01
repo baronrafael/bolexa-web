@@ -1,14 +1,14 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**En revisión · Comprador · Selección por zonas de Caracas Music Fest después de la fila.**
+**Siguiente vista · Comprador · Selección de butacas numeradas en Noches de Stand-Up.** El prototipo está preparado. Falta mostrarlo junto a la pantalla vigente en móvil y escritorio antes de integrarlo.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
-| Comprador          |                      2 |       33 |     35 |
+| Comprador          |                      3 |       32 |     35 |
 | Visitante          |                      0 |        5 |      5 |
 | Organizador        |                      0 |       12 |     12 |
 | Personal de acceso |                      0 |        7 |      7 |
-| **Total**          |                  **2** |   **57** | **59** |
+| **Total**          |                  **3** |   **56** | **59** |
 
 Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
 
@@ -36,7 +36,16 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Base compartida · [f6e6353](https://github.com/baronrafael/bolexa-web/commit/f6e6353)                                    | Identidad visual, cabeceras, navegación y selector de roles.                                                                                                               | Hito previo a esta ronda. La navegación compartida se comprueba en cada rol y no suma casillas.                                       |
 | 01–02 · Comprador · [ec7133f](https://github.com/baronrafael/bolexa-web/commit/ec7133f7db55970f3caa976789bdfafb2bdaf1b7) | Ficha y espera de Caracas Music Fest. Precios finales y detalles de las zonas antes de entrar a la fila.                                                                   | Netlify en móvil y escritorio. Se probaron favoritos, compartir, recarga, varias pestañas y reconexión.                               |
-| 03 · Comprador · En revisión                                                                                             | Selección por zonas después de aceptar el turno. [Actual y propuesta en móvil](vistas/seleccion-zonas/movil.jpg) y [en escritorio](vistas/seleccion-zonas/escritorio.jpg). | Misma venta sin entradas elegidas, a 390 × 844 y 1440 × 900. La izquierda corresponde a `ec7133f` y la derecha al prototipo aprobado. |
+| 03 · Comprador · [f992dca](https://github.com/baronrafael/bolexa-web/commit/f992dcaeccc52383b49a238c83977ef22b8c4bd5)    | Selección por zonas después de aceptar el turno. [Actual y propuesta en móvil](vistas/seleccion-zonas/movil.jpg) y [en escritorio](vistas/seleccion-zonas/escritorio.jpg). | Misma venta sin entradas elegidas, a 390 × 844 y 1440 × 900. La izquierda corresponde a `ec7133f` y la derecha al prototipo aprobado. |
+
+### Comprobación de la vista 03
+
+La selección publicada con dos General y una VIP se puede consultar en [móvil](vistas/seleccion-zonas/movil-netlify.png) y [escritorio](vistas/seleccion-zonas/escritorio-netlify.png).
+
+- En [Netlify](https://bolexa.netlify.app/events/caracas-music-fest/), se completó la fila en tiempo real y se hizo una compra simulada en Chrome con pantalla táctil emulada de 390 × 844 y escritorio de 1440 × 900. Consultar VIP mantuvo dos General por USD 75,60. Sumar una VIP dio USD 156,60 con USD 11,60 de servicio incluido.
+- La recarga y la vuelta desde el pago conservaron las cantidades y el vencimiento. El recibo mostró el mismo total, con tres entradas. Se abrió y amplió un QR. La fila, el inventario y el pago usan datos de demostración. La verificación se hizo en navegadores de escritorio y con emulación móvil.
+- En local pasaron 293 pruebas unitarias, 80 recorridos de navegador en Chrome y 10 en WebKit móvil y Firefox de escritorio. Se cubrieron pérdida de conexión, teclado, ampliación del plano, límites y texto al 200 %. [Pruebas de regresión](../e2e/zone-selection.spec.ts).
+- El paquete inicial pesa 348,66 kB. En tres recorridos locales con 4 Mbps, 80 ms de latencia y CPU ralentizada cuatro veces, las medianas fueron de 86 ms desde la aceptación del turno hasta la selección y de 154 ms de la selección a la compra.
 
 Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
 
@@ -48,7 +57,7 @@ Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta 
 
 - [x] Ficha previa a la fila de [Caracas Music Fest](https://bolexa.netlify.app/events/caracas-music-fest/). Se verificaron precios finales, zonas, favoritos y enlace compartido en `ec7133f`.
 - [x] Sala de espera, puesto y aviso de turno. Se verificaron recarga, segunda pestaña y reconexión en `ec7133f`.
-- [ ] **Selección por zonas** en `/events/caracas-music-fest` al aceptar el turno. Verificar el selector integrado en Netlify.
+- [x] **Selección por zonas** en `/events/caracas-music-fest` al aceptar el turno. Verificada en Netlify con la cuenta de comprador en móvil y escritorio en `f992dca`.
 - [ ] Selección por butacas en [Noches de Stand-Up](https://bolexa.netlify.app/events/noches-de-stand-up/). Revisar el prototipo de Platea y General, la selección contigua y el vencimiento de la reserva local.
 - [ ] Ficha y selección sencilla de un evento sin plano ni fila en `/events/:eventSlug`.
 - [ ] Datos de contacto y edición de la selección en `/checkout/:eventId`.
