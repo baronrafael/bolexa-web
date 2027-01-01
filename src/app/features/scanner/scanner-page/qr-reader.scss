@@ -48,6 +48,10 @@ p[role='status'] {
 .btn {
   font-size: 0.96rem;
 }
+label.btn:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
 svg {
   flex: none;
 }

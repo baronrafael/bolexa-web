@@ -38,6 +38,17 @@ export function staticServer(root = 'dist/bolexa-web/browser') {
   }
   return createServer((request, response) => {
     const path = request.url.split('?')[0];
+    // WebKit on Windows loads video outside Playwright's request interception.
+    // Only the local test server exposes this short clip, never the site build.
+    if (import.meta.main && path === '/test-camera.mp4') {
+      const clip = readFileSync('e2e/fixtures/cmf-general-1001.mp4');
+      response.writeHead(200, {
+        ...headers,
+        'Content-Type': 'video/mp4',
+        'Content-Length': clip.length,
+      });
+      return response.end(clip);
+    }
     const asset =
       // A service worker forwarding a navigation may set Sec-Fetch-Dest to "empty".
       request.headers['sec-fetch-dest'] === 'document' ||

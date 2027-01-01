@@ -50,7 +50,7 @@ import {
       </svg>
       {{ active() ? 'Cerrar cámara' : 'Abrir cámara' }}
     </button>
-    <label class="btn btn-ghost text-link mt-1 w-full relative focus-within:ring-2">
+    <label class="btn btn-ghost text-link mt-1 w-full relative">
       <svg
         viewBox="0 0 24 24"
         aria-hidden="true"
@@ -125,7 +125,7 @@ export class QrReader implements OnDestroy {
     }
     // A restrictive browser may block workers. Read again after a transferred buffer.
     const pixels = ctx.getImageData(0, 0, w, h);
-    const { default: jsQR } = await import('jsqr');
+    const { default: jsQR } = await import('jsqr-es6');
     return jsQR(pixels.data, pixels.width, pixels.height)?.data;
   }
 

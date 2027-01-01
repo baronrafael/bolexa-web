@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import qrcode from 'qrcode-generator';
+import { provideTestCamera } from './test-camera';
 
 const gate = '/scan/events/event-caracas-music-fest';
 const scanner = gate + '/scanner';
@@ -119,54 +119,7 @@ test.describe('admission desk', () => {
   });
 
   test('camera reads a QR, stops capture and waits for the operator', async ({ page }) => {
-    test.skip(
-      !(await page.evaluate(() => typeof HTMLCanvasElement.prototype.captureStream === 'function')),
-      'This runtime cannot supply a camera stream from a canvas.',
-    );
-    const qr = qrcode(0, 'M');
-    qr.addData(code);
-    qr.make();
-    await page.addInitScript(
-      (url) => {
-        Object.defineProperty(navigator, 'mediaDevices', {
-          configurable: true,
-          value: {
-            async getUserMedia() {
-              const canvas = document.createElement('canvas');
-              const image = new Image();
-              image.src = url;
-              await image.decode();
-              const portrait = innerWidth < 640;
-              canvas.width = portrait ? 360 : 640;
-              canvas.height = portrait ? 640 : 360;
-              // Publish each scene explicitly. A timed stream can drop the second
-              // drawing when the QR is presented immediately after the first frame.
-              const stream = canvas.captureStream(12);
-              const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
-              Object.defineProperty(document, 'testCameraState', { get: () => track.readyState });
-              const ctx = canvas.getContext('2d')!;
-              ctx.fillStyle = '#666';
-              ctx.fillRect(0, 0, canvas.width, canvas.height);
-              track.requestFrame?.();
-              document.addEventListener(
-                'show-test-qr',
-                () => {
-                  ctx.drawImage(
-                    image,
-                    (canvas.width - image.width) / 2,
-                    (canvas.height - image.height) / 2,
-                  );
-                  track.requestFrame?.();
-                },
-                { once: true },
-              );
-              return stream;
-            },
-          },
-        });
-      },
-      qr.createDataURL(8, 32),
-    );
+    await provideTestCamera(page, code);
     await page.goto(scanner);
     await page.getByRole('button', { name: 'Abrir cámara' }).click();
     await expect(page.getByText('Centra el QR en el recuadro')).toBeVisible();
@@ -183,6 +136,7 @@ test.describe('admission desk', () => {
     expect(frame!.y + frame!.height).toBeLessThanOrEqual(
       Math.min(hint!.y, video!.y + video!.height),
     );
+    expect(await page.evaluate(() => Reflect.get(document, 'testCameraState'))).toBe('live');
     await page.evaluate(() => document.dispatchEvent(new Event('show-test-qr')));
     await expect(result(page)).toHaveText('Falta confirmar');
     expect(await page.evaluate(() => Reflect.get(document, 'testCameraState'))).toBe('ended');

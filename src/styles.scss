@@ -11,3 +11,7 @@
 @source not "../e2e";
 @source not "../scripts";
 @source not "./app/**/*.spec.ts";
+
+// Bare names in Angular event bindings, SVG attributes, methods and comments.
+// The scanner would otherwise emit unused filter, transform and shadow utilities.
+@source not inline("blur filter transform ring");
