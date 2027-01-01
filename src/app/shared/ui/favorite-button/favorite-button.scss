@@ -1,3 +1,26 @@
+:host(.toolbar-favorite) {
+  position: static;
+  @media (width > 42rem) {
+    button {
+      background: none;
+      border: none;
+      width: auto;
+      gap: 0.55rem;
+      display: flex;
+      border-radius: 0.3rem;
+      color: inherit;
+    }
+    button:hover,
+    button[aria-pressed='true'] svg {
+      color: var(--color-primary);
+    }
+  }
+  @media (width <= 42rem) {
+    span {
+      display: none;
+    }
+  }
+}
 :host {
   position: absolute;
   top: 0.75rem;

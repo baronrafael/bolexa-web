@@ -9,6 +9,7 @@ import {
   HostListener,
   inject,
   signal,
+  linkedSignal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,18 +17,19 @@ import {
   QueueRepository,
   type QueueAction,
 } from '../../../data-access/repositories/queue-repository';
-import { formatTicketPrice } from '../../../shared/formatting/formatters';
-import { availableQuantity } from '../../../data-access/event-availability';
+import { calendarUrl, directionsUrl } from '../event-plan';
+import { SalePoster } from './sale-poster/sale-poster';
+import { SalePrices } from './sale-prices/sale-prices';
+import { SaleGuide, type SaleInfo } from './sale-guide/sale-guide';
 import { catalogFilters, preparePage } from '../../../core/navigation/purchase-pages';
-import { EventPoster } from '../event-poster/event-poster';
 import { EventDetail } from '../event-detail/event-detail';
 import { CheckoutPage } from '../checkout-page/checkout-page';
 
 @Component({
   selector: 'app-sale-queue',
-  imports: [RouterLink, EventPoster, EventDetail, CheckoutPage],
+  imports: [RouterLink, SalePoster, SalePrices, SaleGuide, EventDetail, CheckoutPage],
   templateUrl: './sale-queue.html',
-  styleUrl: './sale-queue.scss',
+  styleUrls: ['./sale-queue.scss', './sale-room.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleQueue {
@@ -43,8 +45,14 @@ export class SaleQueue {
       this.params()?.get(this.checkout() ? 'eventId' : 'eventSlug') ?? '',
     ),
   );
-  protected readonly available = availableQuantity;
-  protected readonly price = formatTicketPrice;
+  protected readonly calendar = computed(() => {
+    const detail = this.detail();
+    return detail ? calendarUrl(detail) : null;
+  });
+  protected readonly directions = computed(() => {
+    const detail = this.detail();
+    return detail ? directionsUrl(detail.venue) : null;
+  });
   protected readonly online = signal(navigator.onLine);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -54,6 +62,28 @@ export class SaleQueue {
     this.queue.status(this.detail()?.event.id ?? '', this.now()),
   );
   private readonly phase = computed(() => this.state().phase);
+  // The lobby and the moving line are one wait. Let buyers keep browsing until their turn arrives.
+  private readonly step = computed(() => (this.phase() === 'line' ? 'lobby' : this.phase()));
+  protected readonly panel = linkedSignal<SaleInfo | 'wait' | null>(() => {
+    const step = this.step();
+    return step === 'welcome' || step === 'shopping' || step === 'processing' ? null : 'wait';
+  });
+  protected readonly zone = signal('');
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  protected readonly caption = computed(() => {
+    switch (this.panel()) {
+      case 'zones':
+        return 'Zonas del evento';
+      case 'rules':
+        return 'Cómo funciona la fila';
+      case 'fees':
+        return 'Precio por entrada';
+      case 'share':
+        return 'Compartir el evento';
+      default:
+        return this.title();
+    }
+  });
   protected readonly seconds = computed(() => {
     const state = this.state();
     return state.until !== undefined
@@ -110,7 +140,16 @@ export class SaleQueue {
       window.scrollTo(0, 0);
     });
     afterRenderEffect(() => {
-      if (this.phase() === 'expired') this.heading()?.nativeElement.focus();
+      const dialog = this.dialog()?.nativeElement;
+      const panel = this.panel();
+      if (!dialog) return;
+      if (!panel) {
+        if (dialog.open) dialog.close();
+        return;
+      }
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+      this.heading()?.nativeElement.focus({ preventScroll: true });
     });
     effect(() => {
       if (this.phase() === 'ready' && this.online())
@@ -142,6 +181,16 @@ export class SaleQueue {
     }
   }
 
+  protected dismiss() {
+    this.leaving.set(false);
+    this.panel.set(null);
+  }
+
+  protected inspectZone(id: string) {
+    this.zone.set(id);
+    this.panel.set('zones');
+  }
+
   protected async act(action: QueueAction) {
     const id = this.detail()?.event.id;
     if (!id || this.busy() || !this.online()) return;
@@ -151,7 +200,7 @@ export class SaleQueue {
       await this.queue.act(id, action);
       this.now.set(Date.now());
       this.leaving.set(false);
-      if (action === 'join') this.heading()?.nativeElement.focus({ preventScroll: true });
+      if (action === 'leave') this.panel.set(null);
     } catch (error) {
       this.error.set(
         error instanceof Error

@@ -5,6 +5,17 @@ export function venueLocation(venue: Venue) {
   return [venue.name, venue.address, venue.city, venue.country].filter(Boolean).join(', ');
 }
 
+export function directionsUrl(venue: Venue) {
+  return (
+    'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(venueLocation(venue))
+  );
+}
+
+export function calendarUrl(detail: EventDetail) {
+  const content = eventCalendar(detail);
+  return content ? 'data:text/calendar;charset=utf-8,' + encodeURIComponent(content) : null;
+}
+
 function escapeText(value: string) {
   return value.replace(/([\\,;])/g, '\\$1').replace(/\r\n?|\n/g, '\\n');
 }
@@ -63,13 +74,6 @@ export function eventCalendar({ event, venue }: EventDetail, now = new Date()) {
 })
 export class EventPlan {
   readonly detail = input.required<EventDetail>();
-  protected readonly directions = computed(
-    () =>
-      'https://www.google.com/maps/dir/?api=1&destination=' +
-      encodeURIComponent(venueLocation(this.detail().venue)),
-  );
-  protected readonly calendar = computed(() => {
-    const content = eventCalendar(this.detail());
-    return content ? 'data:text/calendar;charset=utf-8,' + encodeURIComponent(content) : null;
-  });
+  protected readonly directions = computed(() => directionsUrl(this.detail().venue));
+  protected readonly calendar = computed(() => calendarUrl(this.detail()));
 }

@@ -2,7 +2,9 @@
   <button
     type="button"
     [attr.aria-pressed]="saved()"
-    [attr.aria-label]="'Favorito: ' + title()"
+    [attr.aria-label]="
+      (withLabel() ? (saved() ? 'Guardado' : 'Guardar') + ' · ' : '') + 'Favorito: ' + title()
+    "
     [title]="saved() ? 'Quitar de favoritos' : 'Guardar en favoritos'"
     (click)="toggleRequested.emit()"
   >
@@ -11,5 +13,8 @@
         d="M20.5 5.8a5.6 5.6 0 0 0-8.5.6 5.6 5.6 0 0 0-8.5-.6C-.7 10.3 4.5 16 12 21c7.5-5 12.7-10.7 8.5-15.2Z"
       />
     </svg>
+    @if (withLabel()) {
+      <span>{{ saved() ? 'Guardado' : 'Guardar' }}</span>
+    }
   </button>
 }

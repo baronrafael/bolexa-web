@@ -66,6 +66,7 @@ function preloadCover(posters, sizes) {
     link.as = 'image';
     link.dataset.firstCover = title ?? '';
     if (cover.category) link.dataset.category = cover.category;
+    if (cover.queue) link.dataset.queue = '';
     link.imageSizes = width;
     link.imageSrcset = srcset;
     link.fetchPriority = 'high';
@@ -78,7 +79,7 @@ function preloadCover(posters, sizes) {
     if (view === 'list' || view === 'grid') add(cover[view], sizes[view]);
     return;
   }
-  add(cover.srcset, path ? sizes.poster : sizes.hero, cover.title);
+  add(cover.srcset, cover.queue ? sizes.queue : path ? sizes.poster : sizes.hero, cover.title);
 }
 function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff, receipt, picker) {
   function add(href, priority) {
@@ -186,6 +187,10 @@ function preview(checkout) {
     caption.dataset.poster = hero.dataset.category;
   }
   if (detail) {
+    if (hero.hasAttribute('data-queue')) {
+      section.dataset.queue = '';
+      section.querySelector('.detail-cover').classList.replace('detail-cover', 'sale-cover');
+    }
     start.querySelector('.work-start').hidden = true;
     section.hidden = false;
   }
@@ -264,6 +269,7 @@ if (!html.includes('data-route-preloads')) {
       {
         title: event.title,
         category: event.category,
+        queue: demo && event.requiresQueue,
         srcset: coverImage(event.coverImageUrl, 'poster').srcset,
       },
     ]),

@@ -12,6 +12,7 @@ export function staticServer(root = 'dist/bolexa-web/browser') {
     js: 'text/javascript',
     css: 'text/css',
     avif: 'image/avif',
+    webp: 'image/webp',
     svg: 'image/svg+xml',
     png: 'image/png',
     ico: 'image/x-icon',

@@ -1,0 +1,64 @@
+@let festival = detail();
+@let event = festival.event;
+<div class="tools">
+  <a
+    class="back"
+    [routerLink]="fromFavorites() ? '/favorites' : '/events'"
+    [queryParams]="fromFavorites() ? null : filters()"
+    [attr.aria-label]="fromFavorites() ? 'Volver a favoritos' : 'Volver a eventos'"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7" /></svg>
+    <span>{{ fromFavorites() ? 'Volver a favoritos' : 'Volver a eventos' }}</span>
+  </a>
+  <button type="button" aria-label="Compartir el evento" (click)="share.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 15V2.6m-4.4 4.6L12 2.6l4.4 4.6M6 10.6H5a2 2 0 0 0-2 2v6A2.4 2.4 0 0 0 5.4 21h13.2a2.4 2.4 0 0 0 2.4-2.4v-6a2 2 0 0 0-2-2h-1"
+      />
+    </svg>
+    <span>Compartir</span>
+  </button>
+  <app-favorite-button
+    class="toolbar-favorite"
+    [withLabel]="true"
+    [title]="event.title"
+    [saved]="favorites.stateFor(event.id)"
+    (toggleRequested)="favorites.toggle(event.id)"
+  />
+</div>
+<header class="poster poster-art sale-cover">
+  <img [appEventCover]="event.coverImageUrl" [sizes]="sizes" alt="" fetchpriority="high" />
+  <div class="print">
+    <h1 class="poster-title" [attr.data-poster]="event.category">{{ event.title }}</h1>
+    <app-ticket-date aria-hidden="true" [start]="event.startsAt" />
+  </div>
+  <span class="sr-only">{{ categories[event.category] }}</span>
+  <div class="facts">
+    <a [attr.href]="calendar()" [attr.download]="event.slug + '.ics'">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2.5" />
+        <path d="M7.5 2v5m9-5v5M3 10h18" />
+      </svg>
+      <time [attr.datetime]="event.startsAt"
+        ><b class="short">{{ date().short }}</b
+        ><b class="full">{{ date().full }}</b
+        ><span>{{ date().time }}</span></time
+      >
+      @if (calendar()) {
+        <span class="sr-only">Añadir al calendario (archivo .ics)</span>
+      }
+    </a>
+    <a [href]="directions()" rel="noopener noreferrer" target="_blank">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M20 10c0 5.7-8 12-8 12S4 15.7 4 10a8 8 0 1 1 16 0Zm-5.1 0a2.9 2.9 0 1 0-5.8 0 2.9 2.9 0 1 0 5.8 0Z"
+        />
+      </svg>
+      <span
+        ><b>{{ festival.venue.name }}</b
+        ><span>{{ festival.venue.city }}</span></span
+      >
+      <span class="sr-only">Abrir en Google Maps (nueva pestaña)</span>
+    </a>
+  </div>
+</header>

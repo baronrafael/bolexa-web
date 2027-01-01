@@ -4,6 +4,9 @@
     background: var(--color-base-100);
     font-family: var(--font-sans);
   }
+  body:has(app-sale-queue dialog[open]) {
+    overflow: hidden;
+  }
   body {
     min-height: 100dvh;
     color: var(--color-base-content);

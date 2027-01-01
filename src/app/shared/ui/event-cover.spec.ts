@@ -66,6 +66,25 @@ describe('Responsive event covers', () => {
     }
   });
 
+  it('falls back to the festival WebP before the generic cover if AVIF fails', () => {
+    @Component({
+      imports: [EventCover],
+      template: '<img [appEventCover]="url" alt="">',
+    })
+    class Preview {
+      readonly url = demoCovers['caracas-music-fest'];
+    }
+    const fixture = TestBed.createComponent(Preview);
+    fixture.detectChanges();
+    const img = fixture.nativeElement.querySelector('img') as HTMLImageElement;
+    expect(img.srcset).toContain('.avif');
+    for (const expected of ['/covers/caracas-music-fest-768.webp', '/event-cover.svg']) {
+      img.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(img.getAttribute('src')).toBe(expected);
+      expect(img.hasAttribute('srcset')).toBe(false);
+    }
+  });
   it('removes failed candidates and recovers when the event changes', () => {
     @Component({
       imports: [EventCover],

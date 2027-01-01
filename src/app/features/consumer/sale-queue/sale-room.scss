@@ -1,0 +1,253 @@
+.room {
+  position: relative;
+  --inset: clamp(1.4rem, 2.45vw, 2rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ticket-width);
+  padding-bottom: 2.75rem;
+}
+.stub {
+  position: relative;
+  background: var(--color-base-200);
+  border-radius: 0 var(--radius-box) var(--radius-box) 0;
+  display: flex;
+  flex-direction: column;
+}
+.perforation {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 2px dashed var(--color-line-strong);
+}
+.perforation::before,
+.perforation::after {
+  content: '';
+  position: absolute;
+  top: -0.8rem;
+  left: calc(-0.8rem - 1px);
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 100%;
+  background: var(--color-base-100);
+}
+.perforation::after {
+  top: auto;
+  bottom: -0.8rem;
+}
+.gate {
+  background: var(--color-base-300);
+  border-radius: 0 0 var(--radius-box) 0;
+  margin-top: auto;
+  padding: 0.86rem var(--inset) 1.45rem;
+}
+.qhead,
+.qhead h2,
+.byline,
+.visit a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.qhead h2 {
+  font-size: 1.19rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.qhead {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.qhead button {
+  min-height: var(--target);
+  color: var(--color-link);
+  font-size: 0.91rem;
+  font-weight: 610;
+}
+.intro {
+  font-size: 0.94rem;
+  color: var(--color-subtle);
+  line-height: 1.42;
+  margin: 0.11rem 0 1.12rem;
+}
+.intro strong {
+  color: var(--color-base-content);
+}
+.gate .btn {
+  width: 100%;
+  min-height: 3.24rem;
+  gap: 0.75rem;
+  font-size: 1.04rem;
+  letter-spacing: -0.02em;
+}
+.gate .hint {
+  margin-top: 0.72rem;
+}
+@media (hover: hover) {
+  .visit a:hover,
+  .qhead button:hover {
+    color: var(--color-primary);
+  }
+}
+@container viewport (width<64rem) {
+  .room {
+    display: block;
+    --inset: 1.5rem;
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+  }
+  .stub {
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
+  }
+  .perforation {
+    inset: 0 0 auto;
+    border: none;
+    border-top: 2px dashed var(--color-line-strong);
+  }
+  .perforation::before,
+  .perforation::after {
+    top: calc(-0.7rem - 1px);
+    left: -0.7rem;
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+  .perforation::after {
+    left: auto;
+    right: -0.7rem;
+  }
+  .gate {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 14;
+    border-radius: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    border-top: 1px solid var(--color-line-strong);
+    box-shadow: var(--shadow-bar);
+    padding: 0.85rem max(var(--mobile-gutter), calc((100% - 42rem) / 2))
+      calc(0.74rem + env(safe-area-inset-bottom));
+  }
+  .qhead {
+    justify-content: start;
+  }
+  .qhead h2 {
+    font-size: 1.11rem;
+  }
+  .gate .btn {
+    grid-column: 2;
+    grid-row: 1/3;
+    max-width: 16rem;
+    justify-self: end;
+  }
+  .gate .hint {
+    margin: 0;
+    text-align: left;
+  }
+  .intro {
+    display: none;
+  }
+  .about,
+  .visit {
+    margin-top: 1.6rem;
+    padding: 0;
+  }
+  .about p {
+    font-size: 1rem;
+    text-wrap: pretty;
+  }
+  .visit a {
+    scroll-margin-bottom: 9rem;
+  }
+}
+@container viewport (width<=42rem) {
+  .room {
+    padding-inline: 0;
+    --inset: var(--mobile-gutter);
+  }
+  .stub {
+    border-radius: 0;
+    overflow: clip;
+  }
+  .perforation {
+    inset-inline: var(--inset);
+    clip-path: inset(-1rem calc(-1 * var(--inset)));
+  }
+  .perforation::before {
+    left: calc(-1 * var(--inset) - 0.7rem);
+  }
+  .perforation::after {
+    right: calc(-1 * var(--inset) - 0.7rem);
+  }
+  .gate {
+    column-gap: 0.9rem;
+  }
+  .qhead {
+    display: grid;
+    position: relative;
+    gap: 0;
+  }
+  .qhead svg {
+    display: none;
+  }
+  .qhead button {
+    min-height: 0;
+    font-size: 0.88rem;
+    padding-top: 0.16rem;
+  }
+  .qhead button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .gate .btn {
+    grid-row: 1;
+    max-width: 17rem;
+  }
+  .gate .hint {
+    grid-column: 1/-1;
+    text-align: center;
+    font-size: 0.8rem;
+  }
+  .about,
+  .visit {
+    margin-inline: var(--inset);
+  }
+}
+@container viewport (width<23.44rem) {
+  .gate {
+    column-gap: 0.67rem;
+  }
+  .gate .btn {
+    font-size: 1rem;
+    gap: 0.45rem;
+    padding-inline: 0.5rem;
+  }
+}
+@container viewport (width<22rem) {
+  .gate .btn svg {
+    display: none;
+  }
+  .gate .hint {
+    font-size: 0.74rem;
+  }
+  .qhead h2 {
+    font-size: 1rem;
+  }
+  .qhead button {
+    font-size: 0.8rem;
+  }
+}
+@container viewport (width<20rem) {
+  .gate {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .room {
+    padding-bottom: 2rem;
+  }
+}
+@media (height<24rem) {
+  .gate {
+    position: static;
+  }
+}

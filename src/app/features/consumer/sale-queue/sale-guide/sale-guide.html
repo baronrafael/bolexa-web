@@ -1,0 +1,97 @@
+@switch (view()) {
+  @case ('zones') {
+    <p>{{ detail().venue.name }} · Esquema orientativo, sin escala.</p>
+    @if (selected(); as current) {
+      <div class="floor">
+        <div class="stage">Escenario</div>
+        @for (type of zones(); track type.id) {
+          <button
+            type="button"
+            class="zone"
+            [attr.aria-pressed]="current.id === type.id"
+            (click)="zone.set(type.id)"
+          >
+            <b>{{ type.name }}</b>
+            <span>{{ available(type) ? price(type) : 'Sin disponibilidad' }}</span>
+            @if (current.id === type.id) {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6" /></svg>
+            }
+          </button>
+        }
+      </div>
+      <div role="status">
+        <div class="row">
+          <h3>{{ current.name }}</h3>
+          <b>{{ available(current) ? price(current) : 'Sin disponibilidad' }}</b>
+        </div>
+        <p>{{ current.description }}</p>
+      </div>
+      <p class="note">
+        Los precios incluyen el {{ percent }} % de servicio. La selección se hace al entrar a la
+        venta.
+      </p>
+    } @else {
+      <p>El esquema de zonas ya no está disponible.</p>
+    }
+  }
+  @case ('fees') {
+    <p>El cargo del {{ percent }} % ya está incluido en el precio de cada entrada.</p>
+    @for (item of prices(); track item.type.id) {
+      <div>
+        <div class="row">
+          <h3>{{ item.type.name }}</h3>
+          <b>{{ price(item.type) }}</b>
+        </div>
+        <p>{{ item.base }} + {{ item.fee }} de servicio</p>
+      </div>
+    }
+  }
+  @case ('rules') {
+    <div class="step">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="9" cy="8" r="4" />
+        <path d="M2 20q1-10 14 0M16 5a4 4 0 0 1 0 7m1 3q4 1 5 5" />
+      </svg>
+      <div>
+        <h3>Un puesto por cuenta</h3>
+        <p>Al abrir la fila recibirás tu puesto. Avanzarás automáticamente.</p>
+      </div>
+    </div>
+    <div class="step">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M5.4 10a6.6 6.6 0 1 1 13.2 0c0 3.9 1.8 5.3 1.8 6.6 0 .6-.4 1-1 1H4.6a1 1 0 0 1-1-1C3.6 15.3 5.4 14 5.4 10ZM10 20.4a2.7 2.7 0 0 0 4 0"
+        />
+      </svg>
+      <div>
+        <h3>2 minutos para entrar</h3>
+        <p>Cuando llegue tu turno, pulsa «Entrar a la venta».</p>
+      </div>
+    </div>
+    <div class="step">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <div>
+        <h3>10 minutos para comprar</h3>
+        <p>El tiempo empieza cuando aceptas tu turno.</p>
+      </div>
+    </div>
+    <p class="note">Demo · La fila no reserva entradas ni realiza cobros.</p>
+  }
+  @case ('share') {
+    <p>{{ detail().event.title }} · {{ detail().venue.name }}</p>
+    <p class="note">
+      El enlace abre la ficha del evento en la demo de Bolexa. Tu turno no se comparte.
+    </p>
+    <input #field aria-label="Enlace al evento" readonly [value]="url()" (click)="field.select()" />
+    <span role="status">{{ feedback() }}</span>
+    <button class="btn btn-primary" type="button" (click)="copy(field)">Copiar enlace</button>
+  }
+}
+@if (view() !== 'share') {
+  <button class="btn btn-primary" type="button" (click)="done.emit()">
+    {{ view() === 'zones' ? 'Volver al evento' : 'Entendido' }}
+  </button>
+}

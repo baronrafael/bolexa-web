@@ -1,0 +1,218 @@
+:host {
+  display: contents;
+}
+.tools,
+.tools a,
+button,
+.facts,
+.facts a {
+  display: flex;
+  align-items: center;
+}
+.tools {
+  grid-column: 1/-1;
+  height: 4.5rem;
+  gap: 1.6rem;
+  color: var(--color-subtle);
+  font-size: 0.94rem;
+  font-weight: 560;
+}
+.tools a {
+  margin-right: auto;
+}
+.tools a,
+button,
+.facts a {
+  gap: 0.6rem;
+  min-height: var(--target);
+}
+svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.poster {
+  border-radius: var(--radius-box) 0 0 var(--radius-box);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.print {
+  position: relative;
+  width: fit-content;
+}
+app-ticket-date {
+  position: absolute;
+  right: 3%;
+  top: 5%;
+  transform: rotate(-8deg) scale(var(--stamp, 1.12));
+  transform-origin: top right;
+}
+.facts {
+  gap: 2rem;
+  border-top: 1px solid #c5f6f13b;
+  padding-block: 1.35rem 1.9rem;
+  margin-top: auto;
+}
+.facts a {
+  gap: 0.8rem;
+  font-weight: 640;
+  line-height: 1.35;
+  font-size: 1.06rem;
+  letter-spacing: -0.024em;
+}
+.facts a + a {
+  border-left: 1px solid #c5f6f13b;
+  padding-left: 2rem;
+}
+.facts svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-subtle);
+}
+b {
+  font-weight: inherit;
+}
+time b:first-letter {
+  text-transform: uppercase;
+}
+.facts :is(time, span) > span {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 420;
+  color: var(--color-subtle);
+  margin-top: 0.14rem;
+  letter-spacing: normal;
+}
+.short {
+  display: none;
+}
+.full {
+  display: block;
+}
+@media (hover: hover) {
+  a:hover,
+  button:hover {
+    color: var(--color-link);
+  }
+}
+@media (width<70rem) {
+  .facts {
+    gap: 1rem;
+  }
+  .facts a {
+    gap: 0.55rem;
+    font-size: 1rem;
+  }
+  .facts a + a {
+    padding-left: 1rem;
+  }
+  .short {
+    display: block;
+  }
+  .full {
+    display: none;
+  }
+}
+@media (width<64rem) {
+  .poster {
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+  }
+}
+@media (width<=42rem) {
+  .tools {
+    position: absolute;
+    z-index: 2;
+    inset: 0.88rem var(--mobile-gutter) auto;
+    gap: 0.5rem;
+    height: auto;
+  }
+  .tools a,
+  button {
+    width: var(--target);
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--poster-control);
+    border: 1px solid var(--poster-border);
+    color: white;
+  }
+  .tools span {
+    display: none;
+  }
+  .poster {
+    border-radius: 0;
+  }
+  .facts {
+    display: grid;
+    gap: 0;
+    padding-block: 0.3rem 0.86rem;
+  }
+  .facts a + a {
+    padding-left: 0;
+    border: 0;
+  }
+  .facts svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .facts a,
+  .facts :is(time, span) > span {
+    font-size: 1rem;
+    color: inherit;
+    letter-spacing: -0.018em;
+    font-weight: 560;
+  }
+  .facts :is(time, span) > span {
+    display: inline;
+  }
+  .facts :is(time, span) > span::before {
+    content: '·';
+    margin: 0 0.42em;
+    color: var(--color-muted);
+  }
+  .short {
+    display: inline-block;
+  }
+}
+@media (width<=24rem) and (height<=43rem) {
+  .facts {
+    padding-block: 0.14rem 0.38rem;
+  }
+  .facts a {
+    min-height: 2.3rem;
+  }
+}
+@container viewport (width<20rem) {
+  app-ticket-date {
+    display: none;
+  }
+  .tools {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+  .poster .poster-title {
+    font-size: 16vw;
+  }
+  .facts a {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .facts :is(span, time) {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .facts time > span {
+    display: block;
+  }
+  .facts time > span::before {
+    content: none;
+  }
+  .facts .short {
+    display: inline;
+  }
+}

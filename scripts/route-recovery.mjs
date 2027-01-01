@@ -14,7 +14,13 @@ export async function verifyStartupPreviews(browser, localUrl, publicHome = fals
         'Anton',
       ])
     : [
-        ['/events/caracas-music-fest', '.detail-start .poster-title', '.poster h1', 320, 'Anton'],
+        ...[320, 390, 768, 1024, 1440].map((width) => [
+          '/events/caracas-music-fest',
+          '.detail-start .poster-title',
+          '.poster h1',
+          width,
+          'Anton',
+        ]),
         ['/events/noches-de-stand-up', '.detail-start .poster-title', '.poster h1', 360, 'Onest'],
         [
           '/events/tech-summit-venezuela',

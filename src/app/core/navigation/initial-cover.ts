@@ -33,7 +33,8 @@ export function prepareInitialCover() {
   const link = document.createElement('link');
   link.rel = 'preload';
   link.as = 'image';
-  link.imageSizes = coverSizes[kind];
+  link.imageSizes =
+    slug && event?.requiresQueue && user.role === 'consumer' ? coverSizes.queue : coverSizes[kind];
   link.imageSrcset = srcset;
   link.fetchPriority = 'high';
   document.head.append(link);

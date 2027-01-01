@@ -365,6 +365,152 @@
       .detail-start {
         padding-top: 0.75rem;
       }
+      /* Keep the queued poster in the same place from the prerendered page to the live sale. */
+      .detail-start[data-queue],
+      .room {
+        --ticket-width: clamp(23.75rem, 33.5vw, 26.25rem);
+      }
+      .detail-start[data-queue] {
+        padding-top: 4.5rem;
+      }
+      .detail-start[data-queue] .sale-cover {
+        padding-bottom: 6.1rem;
+      }
+      .detail-start[data-queue] .pass {
+        border-radius: 1rem 0 0 1rem;
+      }
+      .sale-cover {
+        --type-size: 5.95rem;
+        padding: 8.2rem 2.5rem 0;
+        background: #0c2023;
+      }
+      .sale-cover .poster-title {
+        --poster-size: var(--type-size);
+        --poster-tracking: -0.017em;
+        line-height: 1.045;
+        width: 4.2em;
+        max-width: 100%;
+        text-wrap: wrap;
+        color: white;
+        margin: 0 0 4.75rem;
+      }
+      .sale-cover .poster-title::before {
+        content: '';
+        float: right;
+        width: 0.89em;
+        height: 1em;
+      }
+      .sale-cover.poster-art img {
+        height: 88%;
+        object-position: 96% top;
+      }
+      .sale-cover.poster-art::after {
+        background:
+          linear-gradient(0deg, #091b1f 12%, #071619bd 22%, transparent 56%),
+          linear-gradient(90deg, #050d1a99, transparent 77%);
+      }
+      @media (width >= 64rem) {
+        .detail-start[data-queue] {
+          margin-right: var(--ticket-width);
+        }
+      }
+      @media (width < 77rem) {
+        .sale-cover {
+          --type-size: 5.25rem;
+          --stamp: 1;
+          padding-inline: 2rem;
+        }
+        .sale-cover.poster-art img {
+          object-position: 78% top;
+        }
+      }
+      @media (width < 70rem) {
+        .sale-cover {
+          --type-size: 4.75rem;
+          --stamp: 0.92;
+          padding-inline: 1.75rem;
+        }
+      }
+      @media (width < 64rem) {
+        .sale-cover {
+          --type-size: 5rem;
+          padding: 4.3rem 1.5rem 0;
+        }
+        .sale-cover .poster-title {
+          margin-bottom: 2.5rem;
+        }
+        .detail-start[data-queue] .pass {
+          border-radius: 1rem 1rem 0 0;
+        }
+      }
+      @media (width <= 42rem) {
+        .detail-start[data-queue] {
+          padding-top: 0;
+          margin-inline: calc(-1 * var(--startup-gutter));
+        }
+        .detail-start[data-queue] .pass {
+          border-radius: 0;
+        }
+        .sale-cover {
+          --type-size: 3.94rem;
+          --stamp: 0.76;
+          padding: 7.45rem var(--mobile-gutter, 1rem) 0;
+        }
+        .sale-cover .poster-title {
+          margin-bottom: 1.18rem;
+        }
+        .sale-cover.poster-art img {
+          height: calc(100% - 4.25rem);
+          object-position: 73% top;
+        }
+        .sale-cover.poster-art::after {
+          background:
+            linear-gradient(0deg, #0c2023 18%, #08181cde 26%, #08181c52 42%, transparent 73%),
+            linear-gradient(90deg, #060e1c70, transparent 87%);
+        }
+      }
+      @media (26.875rem <= width <= 42rem) {
+        .sale-cover {
+          --type-size: 4.42rem;
+          --stamp: 0.84;
+        }
+      }
+      @media (23.44rem <= width <= 42rem) and (height >= 50.4rem) {
+        .sale-cover {
+          padding-top: 8.35rem;
+        }
+        .sale-cover .poster-title {
+          margin-bottom: 1.73rem;
+        }
+      }
+      @media (width < 23.44rem), (width <= 42rem) and (height <= 46.5rem) {
+        .sale-cover {
+          --type-size: 3.5rem;
+          --stamp: 0.68;
+          padding-top: 6.35rem;
+        }
+        .sale-cover .poster-title {
+          margin-bottom: 1rem;
+        }
+      }
+      @media (width <= 24rem) and (height <= 43rem) {
+        .sale-cover {
+          --type-size: 3.15rem;
+          --stamp: 0.61;
+          padding-top: 4.65rem;
+        }
+        .sale-cover .poster-title {
+          margin-bottom: 0.7rem;
+        }
+      }
+      @container viewport (width < 20rem) {
+        .sale-cover {
+          --type-size: 16vw;
+        }
+        .sale-cover .poster-title::before {
+          content: none;
+        }
+      }
       .startup .detail-start .stub {
         justify-content: start;
         gap: 1rem;

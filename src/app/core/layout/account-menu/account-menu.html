@@ -6,7 +6,12 @@
     [attr.aria-label]="
       guest
         ? 'Iniciar sesión'
-        : 'Mi cuenta · ' + roles[auth.currentRole()] + ' · ' + auth.currentUser().name
+        : 'Mi cuenta · ' +
+          roles[auth.currentRole()] +
+          ' · ' +
+          auth.currentUser().name +
+          ' · ' +
+          auth.initials()
     "
     [attr.aria-expanded]="guest ? null : open()"
     (click)="toggle()"

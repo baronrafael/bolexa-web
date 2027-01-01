@@ -1,0 +1,64 @@
+<section aria-labelledby="prices-heading">
+  <div class="flex items-center justify-between gap-2 flex-wrap">
+    <h2 id="prices-heading" class="section-title">Entradas</h2>
+    @if (zones().length) {
+      <button class="map" type="button" aria-haspopup="dialog" (click)="inspect.emit('')">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="m2 5.3 6.3-2.2 7.4 2.4L22 3.3v15.4l-6.3 2.2-7.4-2.4L2 20.7ZM8.3 3.5v15m7.4-13v15"
+          /></svg
+        >Ver zonas
+      </button>
+    }
+  </div>
+  <button class="service" type="button" aria-haspopup="dialog" (click)="fees.emit()">
+    Precios con el {{ fee }} % de servicio incluido
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.4" />
+      <path d="M12 11v5m0-8.6v.2" />
+    </svg>
+    <span class="sr-only">Ver desglose</span>
+  </button>
+  @for (type of detail().ticketTypes; track type.id) {
+    @let front = type.id === zones()[0]?.id;
+    <button
+      type="button"
+      class="tier"
+      [disabled]="!zones().length"
+      [attr.aria-haspopup]="zones().length ? 'dialog' : null"
+      (click)="inspect.emit(type.id)"
+    >
+      <svg viewBox="0 0 48 36" aria-hidden="true" class="pass" [class.front]="front">
+        <path
+          d="M6 5H42Q45 5 45 8V14.5a3.5 3.5 0 0 0 0 7V28Q45 31 42 31H6Q3 31 3 28V21.5a3.5 3.5 0 1 0 0-7V8Q3 5 6 5Z"
+        />
+        <path
+          stroke="var(--color-base-100)"
+          stroke-width="1.65"
+          d="M34 5v3m0 3v3m0 3v3m0 3v3m0 3v2"
+        />
+        @if (front) {
+          <path
+            fill="var(--color-secondary-content)"
+            d="m18.5 9 2.8 5.9 6.4.85-4.68 4.4 1.1 6.35-5.62-3.1-5.62 3.1 1.1-6.35-4.68-4.4 6.4-.85Z"
+          />
+        } @else {
+          <path
+            fill="var(--color-base-100)"
+            transform="translate(10 10) scale(.222)"
+            d="M0 72L43 8Q48 0 58 0H78L35 64Q30 72 20 72ZM1 0H21Q28 0 33 8L34 9L21 28.5ZM77 72H57Q50 72 45 64L44 63L57 43.5Z"
+          />
+        }
+      </svg>
+      <span class="kind"
+        ><b>{{ type.name }}</b
+        >{{ type.description }}</span
+      >
+      @if (available(type)) {
+        <strong class="numeric">{{ price(type) }}</strong>
+      } @else {
+        <span class="text-sm text-muted">Sin disponibilidad</span>
+      }
+    </button>
+  }
+</section>
