@@ -5,13 +5,14 @@ import { type BuyerContact, checkoutDefaults, contactErrors } from '../buyer-det
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
-import { catalogFilters } from '../../../core/navigation/purchase-pages';
+import { canPreload, catalogFilters } from '../../../core/navigation/purchase-pages';
 import { createTicketSelection, ticketCurrencyError, type TicketChange } from '../ticket-selection';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  DOCUMENT,
   effect,
   inject,
   input,
@@ -65,6 +66,7 @@ export class CheckoutPage {
   protected readonly editing = signal(false);
   protected readonly inventoryNotice = signal('');
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -227,6 +229,9 @@ export class CheckoutPage {
           checkoutAttempt: this.attemptId,
         });
       }
+      // Only warm the module cache. Confirmation still requires a saved order.
+      if (result !== 'failed' && canPreload())
+        this.document.dispatchEvent(new Event('bolexa:prepare-receipt'));
       const order = await this.checkoutRepository.placeOrder({
         attemptId: this.attemptId,
         quote: {

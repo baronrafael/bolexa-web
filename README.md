@@ -117,7 +117,11 @@ Production builds enforce limits on the static JS and global CSS for each entry.
 | Queue    |                139 kB |       33 |
 | Checkout |                139 kB |       33 |
 
-Run `npm run perf:check` on an idle machine for browser timing checks. The script exits with an error if the median first paint of content exceeds 1.8 s, largest contentful paint exceeds 2.5 s, layout shift exceeds 0.05 or any navigation takes over 400 ms. The journey measures home to queue, accepted turn to event and event to checkout. It excludes time spent waiting in line. To include photo budgets, use `npm run perf -- --check --real-images` with network access. Limits are 100 kB each for home and the default mobile Explore list, 60 kB each for the waiting room and event details and 20 kB for checkout. Cold event and checkout measurements use Final de Temporada so they cover the direct purchase path.
+Run `npm run perf:check` on an idle machine for browser timing checks. The script exits with an error if the median first paint of content exceeds 1.8 s, largest contentful paint exceeds 2.5 s, layout shift exceeds 0.05 or any of the three navigation steps exceeds 400 ms. The journey measures home to queue, accepted turn to event and event to checkout. It excludes time spent waiting in line and uses native browser timestamps for each transition. Use `npm run perf -- --check --real-queue` to wait through the full demo queue in each run. The demo payment has a separate 650 ms budget from form submission to the first frame with a ticket link on the receipt. This includes local inventory validation and issuance. It does not measure a payment provider.
+
+The compiled checkout checks also hold the inventory lock and verify that loading the receipt code never displays a confirmation before the order is saved. Speculative downloads are skipped offline, on 2G and with data saver enabled.
+
+To include photo budgets, use `npm run perf -- --check --real-images` with network access. Limits are 100 kB each for home and the default mobile Explore list, 60 kB each for the waiting room and event details and 20 kB for checkout. Cold event and checkout measurements use Final de Temporada so they cover the direct purchase path.
 
 ## Frontend responsibilities
 

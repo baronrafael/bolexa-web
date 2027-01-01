@@ -154,6 +154,75 @@ async function verifyCheckoutFallback(browser, outputs, localUrl) {
   }
 }
 
+// Hold inventory so a module download is distinguishable from actual confirmation.
+async function verifyReceiptPreloads(browser, outputs, localUrl) {
+  const entry = Object.keys(outputs).find((key) =>
+    outputs[key].entryPoint?.endsWith('/confirmation/confirmation.ts'),
+  );
+  assert.ok(entry);
+  for (const connection of [
+    { saveData: false, effectiveType: '4g' },
+    { saveData: true, effectiveType: '4g' },
+    { saveData: false, effectiveType: '2g' },
+  ]) {
+    const page = await browser.newPage();
+    try {
+      page.setDefaultTimeout(8000);
+      await page.addInitScript(
+        (value) => Object.defineProperty(navigator, 'connection', { value }),
+        connection,
+      );
+      const receipt = localUrl('/' + entry);
+      let requests = 0;
+      page.on('request', (request) => {
+        if (request.url() === receipt) requests++;
+      });
+      await page.goto(localUrl('/checkout/event-final-temporada?tt-final-general=1'));
+      const reference = page.getByRole('textbox', { name: 'Referencia de pago' });
+      await reference.fill('PM-341191');
+      assert.equal(requests, 0, 'Precarga del recibo antes de enviar el pago');
+      const enabled = !connection.saveData && connection.effectiveType === '4g';
+      if (enabled) {
+        await page.getByRole('button', { name: 'Simular pago rechazado' }).click();
+        await page
+          .getByText(/Pago rechazado\. Revisa/)
+          .first()
+          .waitFor();
+        assert.equal(requests, 0, 'Precarga de un recibo al rechazar un pago');
+        await reference.fill('PM-341192');
+      }
+      const lock = 'bolexa-demo-inventory';
+      const release = await page.evaluateHandle(
+        (name) =>
+          new Promise((resolve) => {
+            void navigator.locks.request(name, () => new Promise(resolve));
+          }),
+        lock,
+      );
+      try {
+        await page.getByRole('button', { name: /Simular pago aprobado/ }).click();
+        await page.waitForFunction(
+          async (name) =>
+            (await navigator.locks.query()).pending?.some((request) => request.name === name),
+          lock,
+        );
+        assert.equal(requests, enabled ? 1 : 0, JSON.stringify(connection));
+        assert.equal(await page.locator('app-confirmation').count(), 0);
+      } finally {
+        await release.evaluate((unlock) => unlock());
+      }
+      await page
+        .getByRole('link', { name: /Ver entrada QR/ })
+        .first()
+        .waitFor();
+      assert.equal(requests, 1, 'Descarga duplicada del recibo');
+    } finally {
+      await page.close();
+    }
+  }
+  console.log('Recibo comprobado con conexión normal, ahorro de datos y 2G.');
+}
+
 // Block the real, hashed module in a cold browser. A dev-server mock cannot catch
 // the router replacing the original URL when initial navigation fails.
 export async function verifyRouteRecovery(browser, root, localUrl) {
@@ -224,5 +293,6 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
     }
   }
   await verifyCheckoutFallback(browser, outputs, localUrl);
+  await verifyReceiptPreloads(browser, outputs, localUrl);
   console.log('Recuperación de rutas comprobada en ' + (cases.length + 1) + ' escenarios.');
 }

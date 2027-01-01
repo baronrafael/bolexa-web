@@ -34,7 +34,10 @@ const initial = imports('src/main.ts');
 function page(name, feature = 'consumer', layout = 'public') {
   const shell = imports(`src/app/core/layout/${layout}-shell/${layout}-shell.ts`);
   const route = imports(`src/app/features/${feature}/${name}/${name}.ts`);
-  return [...new Set([...shell, ...route])].filter((file) => !initial.has(file));
+  // Staff route definitions are lazy too. Preload them alongside their own pages.
+  const children =
+    layout === 'public' ? [] : imports(`src/app/features/${feature}/${feature}.routes.ts`);
+  return [...new Set([...children, ...shell, ...route])].filter((file) => !initial.has(file));
 }
 
 // Only the public, unchanged demo catalog is predictable before Angular has read local preferences.
@@ -69,7 +72,7 @@ function preloadCover(posters, sizes) {
   }
   add(cover.srcset, path ? sizes.poster : sizes.hero, cover.title);
 }
-function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff) {
+function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff, receipt) {
   function add(href, priority) {
     const link = document.createElement('link');
     link.rel = 'modulepreload';
@@ -81,6 +84,16 @@ function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff)
   // doesn't put the entire JS graph ahead of the responsive image.
   for (const href of core) add(href, 'auto');
   if (navigator.connection?.saveData) return;
+  // Warm the module graph together. WebKit may retain failed modulepreload links
+  // across a retry after reconnection. Native imports let a fresh document recover.
+  document.addEventListener(
+    'bolexa:prepare-receipt',
+    () => {
+      // The normal checkout and router imports still handle failures and show recovery.
+      for (const file of receipt) void import('./' + file).catch(() => {});
+    },
+    { once: true },
+  );
   const paths = location.pathname.split('/').filter(Boolean);
   let files;
   if (gatedPaths.includes(paths.join('/'))) files = queue;
@@ -214,7 +227,15 @@ const events = createInitialMockDatabase()
 const gated = events
   .filter((e) => e.requiresQueue)
   .flatMap((e) => ['events/' + e.slug, 'checkout/' + e.id]);
-const args = JSON.stringify([core, ...routes, gated, staff]).replaceAll('<', '\\u003c');
+// This script also runs when the shopper came from another page via SPA navigation.
+const checkoutFiles = new Set([...initial, ...page('checkout-page')]);
+const receipt = [
+  ...new Set([
+    ...imports('src/app/data-access/repositories/order-fulfillment.ts'),
+    ...imports('src/app/features/consumer/confirmation/confirmation.ts'),
+  ]),
+].filter((file) => !checkoutFiles.has(file));
+const args = JSON.stringify([core, ...routes, gated, staff, receipt]).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
   const posters = Object.fromEntries(

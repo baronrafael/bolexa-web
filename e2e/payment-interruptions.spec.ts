@@ -38,6 +38,7 @@ test('a burst of clicks and repeated form submissions commits just one payment',
     });
     await expect.poll(gate.pending).toBe(1);
     await expect(page.locator('form.checkout-layout')).toHaveAttribute('aria-busy', 'true');
+    await expect(receipt(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Enviar a revisión manual' })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Simular pago rechazado' })).toBeDisabled();
     await page.keyboard.press('Enter');
@@ -188,6 +189,10 @@ test('closing offline after the first save keeps one recoverable order even with
 }) => {
   await page.goto('/profile');
   const buyer = await context.newPage();
+  // With data saver the receipt cannot already be preloaded when the network drops.
+  await buyer.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+  });
   await prepare(buyer);
   const gate = await holdPayments(page);
   try {
@@ -200,6 +205,7 @@ test('closing offline after the first save keeps one recoverable order even with
       await gate.release();
     }
     await waitForSnapshot(page);
+    await expect(buyer.getByRole('dialog')).toContainText('abrir el recibo');
     await expect(receipt(buyer)).toHaveCount(0);
     await buyer.close({ runBeforeUnload: false });
   } finally {

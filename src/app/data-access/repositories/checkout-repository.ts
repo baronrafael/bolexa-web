@@ -1,6 +1,6 @@
 import { releaseOrderHold } from '../payment-review';
 import { MockAuth } from '../../core/auth/mock-auth';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, isDevMode } from '@angular/core';
 import {
   CreateOrderInput,
   EventDetail,
@@ -14,7 +14,7 @@ import { MockDatabase } from '../mock/mock-database';
 import { type CheckoutIntent, previousCheckout, interrupted } from './checkout-intent';
 import { clone, mockDelay, mockReadDelay, nowIso } from '../mock/mock-helpers';
 
-// Load validation and issuance concurrently with the simulated write, before opening the transaction.
+// Keep simulated latency in development only. The inventory lock still covers the full write.
 async function loadOrderActions() {
   const [actions] = await Promise.all([
     import('./order-fulfillment').catch(() => {
@@ -22,7 +22,7 @@ async function loadOrderActions() {
         'No se pudo cargar el módulo de compra. Recarga la página e inténtalo de nuevo.',
       );
     }),
-    mockDelay(),
+    isDevMode() ? mockDelay() : undefined,
   ]);
   return actions;
 }

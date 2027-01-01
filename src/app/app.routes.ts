@@ -1,5 +1,3 @@
-import type { TicketTypes } from './features/organizer/ticket-types/ticket-types';
-import type { EventForm } from './features/organizer/event-form/event-form';
 import { securityRoutes } from './features/consumer/security/routes';
 import { profileRoutes } from './features/consumer/profile/profile.routes';
 import { inject } from '@angular/core';
@@ -124,65 +122,8 @@ export const routes: Routes = [
     data: { requiredRole: 'organizer' },
     loadComponent: () =>
       import('./core/layout/organizer-shell/organizer-shell').then((m) => m.OrganizerShell),
-    children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      {
-        path: 'dashboard',
-        title: 'Panel del organizador | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/dashboard/dashboard').then((m) => m.Dashboard),
-      },
-      {
-        path: 'events',
-        title: 'Mis eventos | Bolexa',
-        loadComponent: () => import('./features/organizer/events/events').then((m) => m.Events),
-      },
-      {
-        path: 'events/new',
-        canDeactivate: [(form: EventForm) => form.canLeave()],
-        title: 'Crear evento | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/event-form/event-form').then((m) => m.EventForm),
-      },
-      {
-        path: 'events/:eventId',
-        title: 'Gestión del evento | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/event-detail/event-detail').then(
-            (m) => m.OrganizerEventDetail,
-          ),
-      },
-      {
-        path: 'events/:eventId/edit',
-        canDeactivate: [(form: EventForm) => form.canLeave()],
-        title: 'Editar evento | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/event-form/event-form').then((m) => m.EventForm),
-      },
-      {
-        path: 'events/:eventId/ticket-types',
-        canDeactivate: [(inventory: TicketTypes) => inventory.canLeave()],
-        title: 'Tipos de entrada | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/ticket-types/ticket-types').then((m) => m.TicketTypes),
-      },
-      {
-        path: 'events/:eventId/orders',
-        title: 'Órdenes | Bolexa',
-        loadComponent: () => import('./features/organizer/orders/orders').then((m) => m.Orders),
-      },
-      {
-        path: 'events/:eventId/attendees',
-        title: 'Asistentes | Bolexa',
-        loadComponent: () =>
-          import('./features/organizer/attendees/attendees').then((m) => m.Attendees),
-      },
-      {
-        path: 'events/:eventId/reports',
-        title: 'Reportes | Bolexa',
-        loadComponent: () => import('./features/organizer/reports/reports').then((m) => m.Reports),
-      },
-    ],
+    loadChildren: () =>
+      import('./features/organizer/organizer.routes').then((m) => m.organizerRoutes),
   },
   {
     path: 'scan',
@@ -190,37 +131,7 @@ export const routes: Routes = [
     data: { requiredRole: 'scanner' },
     loadComponent: () =>
       import('./core/layout/scanner-shell/scanner-shell').then((m) => m.ScannerShell),
-    children: [
-      { path: '', pathMatch: 'full', redirectTo: 'events' },
-      {
-        path: 'events',
-        title: 'Eventos de acceso | Bolexa',
-        loadComponent: () => import('./features/scanner/events/events').then((m) => m.Events),
-      },
-      {
-        path: 'events/:eventId',
-        title: 'Resumen del evento | Bolexa',
-        loadComponent: () =>
-          import('./features/scanner/event-summary/event-summary').then((m) => m.EventSummary),
-      },
-      {
-        path: 'events/:eventId/scanner',
-        title: 'Escáner QR | Bolexa',
-        loadComponent: () =>
-          import('./features/scanner/scanner-page/scanner-page').then((m) => m.ScannerPage),
-      },
-      {
-        path: 'events/:eventId/attendees',
-        title: 'Búsqueda manual | Bolexa',
-        loadComponent: () =>
-          import('./features/scanner/attendees/attendees').then((m) => m.Attendees),
-      },
-      {
-        path: 'events/:eventId/stats',
-        title: 'Control de ingresos | Bolexa',
-        loadComponent: () => import('./features/scanner/stats/stats').then((m) => m.Stats),
-      },
-    ],
+    loadChildren: () => import('./features/scanner/scanner.routes').then((m) => m.scannerRoutes),
   },
   {
     path: '**',

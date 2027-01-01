@@ -1,11 +1,12 @@
-// Use the buyer's controls, advancing only the demo clock. Never seed an admission.
+// Join through the buyer's controls. Benchmarks can wait for the actual demo turn.
 /** @param {import('@playwright/test').Page} page */
-export async function waitForTurn(page) {
+export async function waitForTurn(page, { realTime = false } = {}) {
   await page.getByRole('button', { name: 'Unirme a la fila' }).click();
   await page.locator('[data-phase=lobby]').waitFor();
-  await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 35000)));
+  if (!realTime)
+    await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 35000)));
   const accept = page.getByRole('button', { name: 'Entrar a la venta' });
-  await accept.waitFor();
+  await accept.waitFor(realTime ? { timeout: 60000 } : undefined);
   return accept;
 }
 /** @param {import('@playwright/test').Page} page */

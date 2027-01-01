@@ -156,43 +156,60 @@ async function journey(browser) {
   const page = await mobilePage(browser);
   try {
     await page.goto(localUrl('/'), { waitUntil: 'networkidle' });
-    const step = async (link, selector) => {
-      await link.focus();
-      // Allow the same short decision time on each build. Time only the click to UI.
+    // Advancing the queue with Playwright also replaces performance.now and
+    // requestAnimationFrame. Measure all four transitions with the same native clock.
+    const clock = await page.evaluateHandle(() => ({
+      now: performance.now.bind(performance),
+      frame: requestAnimationFrame.bind(window),
+    }));
+    const step = async (control, selector, trigger = 'click') => {
+      await control.focus();
+      // Allow the same short decision time on each build. Measure the action to the first frame.
       await page.waitForTimeout(700);
-      await page.evaluate((target) => {
-        document.addEventListener(
-          'click',
-          () => {
-            const start = performance.now();
-            const observer = new MutationObserver(() => {
-              if (!document.querySelector(target)) return;
-              observer.disconnect();
-              requestAnimationFrame(() => {
-                window.arrival = performance.now() - start;
+      await page.evaluate(
+        ({ target, trigger, clock }) => {
+          document.addEventListener(
+            trigger,
+            () => {
+              const start = clock.now();
+              const observer = new MutationObserver(() => {
+                if (!document.querySelector(target)) return;
+                observer.disconnect();
+                clock.frame(() => {
+                  window.arrival = clock.now() - start;
+                });
               });
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-          },
-          { once: true, capture: true },
-        );
-        window.arrival = null;
-      }, selector);
-      await link.click();
+              observer.observe(document.body, { childList: true, subtree: true });
+            },
+            { once: true, capture: true },
+          );
+          window.arrival = null;
+        },
+        { target: selector, trigger, clock },
+      );
+      await control.click();
       await page.waitForFunction(() => window.arrival !== null, undefined, { timeout: 10000 });
       return page.evaluate(() => Math.round(window.arrival));
     };
     const queue = await step(page.locator('.spotlight a').first(), 'app-sale-queue .gate');
-    const event = await step(await waitForTurn(page), 'app-ticket-options');
+    const turn = await waitForTurn(page, { realTime: args.includes('--real-queue') });
+    const event = await step(turn, 'app-ticket-options');
     await page.getByRole('button', { name: 'Agregar entrada General' }).click();
     const checkout = await step(
       page.getByRole('link', { name: 'Continuar' }),
       'app-checkout-actions',
     );
+    await page.getByRole('textbox', { name: 'Referencia de pago' }).fill('PM-341190');
+    const receipt = await step(
+      page.getByRole('button', { name: /Simular pago aprobado/ }),
+      'app-confirmation a[href^="/my-tickets/"]',
+      'submit',
+    );
     return {
       'Portada a fila (ms)': queue,
       'Turno a evento (ms)': event,
       'Evento a compra (ms)': checkout,
+      'Pago a recibo (ms)': receipt,
     };
   } finally {
     await page.close();
@@ -263,7 +280,9 @@ try {
       }
     }
     for (const [step, ms] of Object.entries(navigation)) {
-      if (ms > 400) failures.push(`${step} = ${ms} > 400`);
+      // Payment includes the inventory transaction and ticket issuance, not just navigation.
+      const max = step === 'Pago a recibo (ms)' ? 650 : 400;
+      if (!Number.isFinite(ms) || ms > max) failures.push(`${step} = ${ms} > ${max}`);
     }
     if (failures.length) {
       console.error('Se superaron los límites de rendimiento', failures);

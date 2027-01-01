@@ -6,6 +6,16 @@ describe('Preparing purchase pages', () => {
     vi.unstubAllGlobals();
   });
 
+  it('waits for connectivity before preloading a purchase page', () => {
+    const load = vi.spyOn(purchasePages, 'queue').mockRejectedValue(new Error('Offline'));
+    vi.stubGlobal('navigator', { onLine: false });
+    preparePage('queue');
+    expect(load).not.toHaveBeenCalled();
+    vi.stubGlobal('navigator', { onLine: true });
+    preparePage('queue');
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   it('avoids speculative downloads with data saver or a slow connection', () => {
     const load = vi.spyOn(purchasePages, 'checkout');
     for (const connection of [

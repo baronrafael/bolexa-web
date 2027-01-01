@@ -33,6 +33,7 @@ type Page = keyof typeof purchasePages;
 const requested = new Set<Page>();
 
 export function canPreload() {
+  if (navigator.onLine === false) return false;
   const connection = (
     navigator as Navigator & {
       connection?: { saveData?: boolean; effectiveType?: string };

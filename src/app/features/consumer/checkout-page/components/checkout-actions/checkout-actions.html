@@ -8,7 +8,11 @@
   [attr.aria-label]="processing() ? null : labels().steps[step()] + ' ' + amount()"
 >
   @if (processing()) {
-    <span class="loading loading-spinner loading-sm"></span>{{ labels().processing }}
+    <span
+      aria-hidden="true"
+      class="size-5 rounded-full border-2 border-r-transparent motion-safe:animate-spin"
+    ></span>
+    {{ labels().processing }}
   } @else {
     <span>{{ labels().steps[step()] }}</span>
     <span

@@ -161,15 +161,23 @@ test('a manual review reserves its reference until a decision', async ({ page, c
   expect((await orders(page)).map((o) => o.status)).toEqual(['manual_review']);
 });
 
-for (const action of ['Seguir aquí', 'Reintentar']) {
+for (const { action, disconnected } of [
+  { action: 'Seguir aquí', disconnected: true },
+  { action: 'Reintentar', disconnected: true },
+  { action: 'Reintentar', disconnected: false },
+]) {
   test(
-    'a failed receipt download never puts the buyer back into payment via ' + action,
+    'a failed receipt download never puts the buyer back into payment via ' +
+      action +
+      (disconnected ? ' offline' : ' on a dropped request'),
     async ({ page, context }) => {
       await enter(page);
       // Warm the simulated payment code, then interrupt only the trip to the receipt.
       await button(page, 'Simular pago rechazado').click();
       await expect(page.getByText(/Pago rechazado\./)).toBeVisible();
-      await context.setOffline(true);
+      // A lost request can precede the browser's offline signal.
+      if (disconnected) await context.setOffline(true);
+      else await page.route('**/*.js', (route) => route.abort('internetdisconnected'));
       try {
         await approve(page).click();
         await expect(page.getByRole('dialog')).toContainText('abrir el recibo');
@@ -180,7 +188,8 @@ for (const action of ['Seguir aquí', 'Reintentar']) {
           await expect(page.getByRole('main')).not.toContainText('Failed to fetch');
         }
       } finally {
-        await context.setOffline(false);
+        if (disconnected) await context.setOffline(false);
+        else await page.unroute('**/*.js');
       }
       if (action === 'Reintentar') await button(page, action).click();
       else await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
