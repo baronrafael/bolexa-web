@@ -9,11 +9,19 @@ Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused o
 - Vitest through Angular CLI
 - Mock repositories with encrypted demo snapshots in the browser
 
+## Trying the different views
+
+Open or reload `/` to select a demo role. **Comprador** opens two scenarios, **Organizador** opens event management, **Personal de acceso** opens Scan and **Explorar como visitante** opens the public catalog. **Inicio** returns to the storefront without asking again. Open the initials in the header and choose **Cambiar de rol** or **Cambiar de comprador** to switch without clearing purchases. **Cerrar sesión** switches to visitor in that tab. **Iniciar sesión** from an event returns the selected buyer to that event.
+
+Each tab keeps its selection in session storage. Reloading a deep link retains that selection. A direct link in a fresh demo tab uses the sample buyer Andrea. Tabs in the same browser profile share the saved purchases and check-ins. **Reiniciar demo** is available from the selector and requires confirmation because it clears that shared history. In Scan, **Guardado local** refers to storage on this device.
+
+Run `npm run build:public` and `npm run test:public` for a separate read-only catalog preview under `dist/bolexa-public/browser`. It uses fixture events and disables demo identity selection, private routes and checkout. The ordinary build still runs the interactive demo. Real authentication, authorization and inventory control require the future BFF.
+
 ## Security and device data
 
 Use fictitious data only. The demo shares one device store across its sample accounts. Changing the selected account changes the view. It does not isolate their data. Server authorization, inventory, payment confirmation, QR revocation and admission still require the [sale contract](docs/venta-segura.md).
 
-On the first visit after an update, the browser migrates the previous cleartext snapshot. Web Crypto encrypts each save with AES-GCM and a fresh random IV. IndexedDB stores a non-exportable key and the latest snapshot identifier. Before writing, each tab checks for that version while holding the shared inventory lock. Without Web Locks, only operations within a single page are serialized. Local storage keeps the sealed snapshot and the selected demo user ID. A script running in the same origin or another person using the same browser profile can still operate the demo. Choose **Demo → Reiniciar demo → Confirmar reinicio** to erase saved changes. A snapshot also expires on the first visit after 30 days without writes. If the key is unavailable or the saved format cannot be read, the browser preserves the existing copy and the wallet withholds the initial sample passes. If durable storage is unavailable, keep the tab open for any new changes.
+On the first visit after an update, the browser migrates the previous cleartext snapshot. Web Crypto encrypts each save with AES-GCM and a fresh random IV. IndexedDB stores a non-exportable key and the latest snapshot identifier. Before writing, each tab checks for that version while holding the shared inventory lock. Without Web Locks, only operations within a single page are serialized. Local storage keeps the sealed snapshot. Session storage keeps the demo user ID for each tab. A script running in the same origin or another person using the same browser profile can still operate the demo. Open the account menu and choose **Cambiar de rol → Reiniciar demo → Confirmar reinicio** to erase saved changes. A snapshot also expires on the first visit after 30 days without writes. If the key is unavailable or the saved format cannot be read, the browser preserves the existing copy and the wallet withholds the initial sample passes. If durable storage is unavailable, keep the tab open for any new changes.
 
 Order and attendee downloads omit contact details, order and ticket identifiers, payment references, admission codes and exact times. Cover URLs must use an approved Unsplash photo path. Bundled images remain local. Publishing to Netlify requires the complete output of `npm run build`. The postbuild step generates the security headers and inline script hashes from the trusted shell for that particular build. Keep HTML rewriting disabled after the build to preserve those hashes.
 
@@ -29,7 +37,7 @@ After building, run `npm run test:production -- intermittent-access payment-inte
 
 For touch navigation run `npm run test:devices`. This uses Playwright profiles for two Galaxy phones, a Pixel and three iPhones. It simulates screen size, touch and rotation. Testing with native screen readers and physical devices remains separate.
 
-Run `npm run test:visual` for the eight buyer screens at mobile and desktop sizes. The Windows baselines in `visual-tests/baseline/win32` use installed Chrome (`BROWSER_CHANNEL=chrome`), the Caracas time zone, a fixed demo date and the Netlify release `c864c16`. The default comparison never updates the reference images. To refresh a view after reviewing the expected UI change, use `npm run test:visual -- --grep payment --update-snapshots=all` with that view's name, inspect both sizes and rerun without the update option. Other platforms have separate baseline folders.
+Run `npm run test:visual` for the eight buyer screens at mobile and desktop sizes. The Windows baselines in `visual-tests/baseline/win32` use installed Chrome (`BROWSER_CHANNEL=chrome`), the Caracas time zone, a fixed demo date and a local production build. The default comparison never updates the reference images. To refresh a view after reviewing the expected UI change, use `npm run test:visual -- --grep payment --update-snapshots=all` with that view's name, inspect both sizes and rerun without the update option. Other platforms have separate baseline folders.
 
 ## Commands
 
@@ -93,7 +101,7 @@ These tests use local demo data and simulated payments. They do not cover a phys
 
 Run `npm run perf` with the same Playwright browser setup as the browser tests. It uses a local poster for consistent timing. Run `npm run perf -- --real-images` to measure the real photos bundled in `public/covers`. The [demo photo list](src/app/data-access/mock/demo-covers.ts) maps the original URLs, including ones in existing browser storage, to responsive AVIF files. New demo photos need 160, 320, 384, 768 and 1280 px versions named `<photo-id>-<width>.avif`. To compare an existing production build, run `node scripts/performance.mjs path/to/browser --real-images`. Use the same image mode, browser and machine for both runs.
 
-The script serves the build on loopback with gzip compression. It takes the median of three cold loads per page for home, Explore, event details and checkout. The test uses a 390 × 844 mobile viewport at 2× pixel density, 4 Mbps download, 80 ms latency and 4× CPU slowdown. It reports first and largest contentful paint, layout shifts during load, compressed HTML, JS and CSS bytes and request counts. `TTFB` measures the wait for the first byte. `FCP − TTFB` isolates the time from that byte to the first visible content.
+The script serves the build on loopback with gzip compression. It takes the median of three cold loads per page for the demo selector, Explore, the queue, event details and checkout. The navigation measurement starts when the buyer selects Lucía. The test uses a 390 × 844 mobile viewport at 2× pixel density, 4 Mbps download, 80 ms latency and 4× CPU slowdown. It reports first and largest contentful paint, layout shifts during load, compressed HTML, JS and CSS bytes and request counts. `TTFB` measures the wait for the first byte. `FCP − TTFB` isolates the time from that byte to the first visible content.
 
 Add `--operations` to measure the organizer dashboard, the event picker at the gate and the scanner with their respective demo accounts. For example, run `npm run perf -- --operations --real-images --check`. The page timing and layout limits also apply to these routes. The photo budgets below apply to buyer routes only. The scanner starts with the camera off.
 
@@ -132,9 +140,9 @@ To include photo budgets, use `npm run perf -- --check --real-images` with netwo
 
 ## Demo Roles
 
-Use the role switcher in the header. On smaller screens, tap the current user's initial next to Demo.
+Use the selector at `/` or `/demo`. Open separate tabs for each part of a transfer or admission.
 
-- Consumers include `Andrea Perez` and `Lucía Rojas`
+- **Lucía Rojas** starts without purchases. **Andrea Perez** starts with two active tickets for Caracas Music Fest. Both cards adapt to invitations, payments, listings and ownership changes.
 - Organizer: `Producciones Avila`
 - Scanner: `Carlos Entrada`
 
@@ -142,7 +150,8 @@ Organizer and scanner routes are protected by demo role guards. Switch roles bef
 
 ## Key Routes
 
-- `/` marketplace home
+- `/` demo selector on a fresh load, marketplace home through **Inicio** or in the public build
+- `/demo` switch roles, open the guide or reset the interactive demo
 - `/events` event list
 - `/events/caracas-music-fest` event detail
 - `/checkout/event-caracas-music-fest` checkout
@@ -161,14 +170,14 @@ Organizer and scanner routes are protected by demo role guards. Switch roles bef
 
 ## Demo Happy Path
 
-Use the `Demo` dropdown in the app header to keep the walkthrough deterministic.
+1. Open `/` and choose **Comprador → Mi primera compra** with Lucía on a fresh demo.
+2. Open Caracas Music Fest, join the queue and wait for **Entrar a la venta**.
+3. Buy one General ticket using the simulated payment, then open **Ver entrada QR**.
+4. Expand **Ver código manual** and copy the issued code. In a second tab, open `/`, choose **Personal de acceso** and select the same event.
+5. Validate the code, confirm admission, then scan it again to see how duplicate entry is handled.
+6. In a third tab, choose **Organizador** to review event sales.
 
-1. Click `Reset demo data` to restore seeded data and switch back to the consumer user.
-2. Open `Comprar ticket` and buy one General ticket for Caracas Music Fest.
-3. Open `Mis tickets` to show the issued QR tickets.
-4. Open `Scanner con QR` or copy `BLX-CMF-GEN-1001` from the demo dropdown.
-5. Validate the QR, then mark entry to show duplicate-prevention behavior.
-6. Open `Dashboard` to review organizer metrics.
+For a quick scan without a new purchase, **Guía de la demo** offers a shortcut with Andrea's sample ticket `BLX-CMF-GEN-1001`.
 
 ## Buyer notifications
 
@@ -182,7 +191,7 @@ The inbox shows the latest payment status per order, pending invitations, respon
 
 ## Mock Data
 
-The demo store is persisted in `localStorage` under `bolexa.mock-db.v1`. Use `Reset demo data` whenever a walkthrough needs a clean seed state.
+The demo store is persisted in `localStorage` under `bolexa.mock-db.v1`. Use **Reiniciar demo** in the selector only when all tabs can discard their progress.
 
 Sample QR: `BLX-CMF-GEN-1001`.
 

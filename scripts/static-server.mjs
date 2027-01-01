@@ -13,6 +13,8 @@ export function staticServer(root = 'dist/bolexa-web/browser') {
     css: 'text/css',
     avif: 'image/avif',
     svg: 'image/svg+xml',
+    png: 'image/png',
+    ico: 'image/x-icon',
     woff2: 'font/woff2',
   };
   // Exercise the generated global Netlify rules on the actual production assets.

@@ -40,7 +40,12 @@
               [title]="slide.event.title"
             />
             <div class="copy" aria-live="polite" aria-atomic="true">
-              <h1 class="poster-title" tabindex="-1" #heroTitle>{{ slide.event.title }}</h1>
+              <h1
+                class="poster-title"
+                [attr.data-poster]="slide.event.category"
+                tabindex="-1"
+                [textContent]="slide.event.title"
+              ></h1>
               <p>
                 <span
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -48,7 +53,13 @@
                     <circle cx="12" cy="10" r="3" /></svg
                   >{{ slide.venue.name }} · {{ slide.venue.city }}</span
                 >
-                <time [attr.datetime]="slide.event.startsAt">{{ slide.time }}</time>
+                <time [attr.datetime]="slide.event.startsAt">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  {{ slide.time }}
+                </time>
               </p>
             </div>
           </div>
@@ -90,24 +101,28 @@
               @for (poster of posters(); track poster.event.id) {
                 <button
                   type="button"
+                  class="poster-art zoom-cover"
                   [attr.aria-pressed]="index() === $index"
-                  (click)="selectPoster($index, heroTitle)"
+                  (click)="selectPoster($index)"
                 >
                   @if (poster.event.coverImageUrl; as url) {
                     <img
                       [appEventCover]="url"
-                      coverSize="thumbnail"
+                      coverSize="pass"
                       [sizes]="sizes.featured"
-                      width="90"
-                      height="90"
+                      width="320"
+                      height="180"
                       loading="lazy"
                       decoding="async"
                       alt=""
                     />
                   }
                   <span class="info">
-                    <b>{{ poster.event.title }}</b>
-                    <span class="text-muted">{{ poster.date }} · {{ poster.venue.city }}</span>
+                    <b [attr.data-poster]="poster.event.category">{{ poster.event.title }}</b>
+                    <span>
+                      <time [attr.datetime]="poster.event.startsAt">{{ poster.date }}</time>
+                      · {{ poster.venue.city }}
+                    </span>
                     @if (poster.price) {
                       <span class="numeric"
                         >Desde <strong>{{ poster.price }}</strong></span
@@ -133,93 +148,101 @@
         }
       </div>
     }
-    <section class="discovery" aria-labelledby="explore">
-      @if (filtering()) {
-        <h1 id="explore" class="section-title">Resultados</h1>
-      } @else {
-        <h2 id="explore" class="section-title">{{ labels.explore }}</h2>
-        <app-event-collections class="block mb-6" [events]="events()" [cities]="cities()" />
-        <h2 class="section-title">Próximos eventos</h2>
-      }
-      <div
-        (focusin)="revealOption($event)"
-        (click)="revealOption($event)"
-        class="filter-strip scrollable"
-        role="group"
-        aria-label="Categorías"
-      >
-        <button
-          type="button"
-          [attr.aria-pressed]="selected() === 'all'"
-          (click)="chooseCategory('all')"
+    @defer (on immediate) {
+      <section class="discovery" aria-labelledby="explore">
+        @if (filtering()) {
+          <h1 id="explore" class="section-title">Resultados</h1>
+        } @else {
+          <h2 id="explore" class="section-title">{{ labels.explore }}</h2>
+          <app-event-collections class="block mb-6" [events]="events()" [cities]="cities()" />
+          <h2 class="section-title">Próximos eventos</h2>
+        }
+        <div
+          (focusin)="revealOption($event)"
+          (click)="revealOption($event)"
+          class="filter-strip scrollable"
+          role="group"
+          aria-label="Categorías"
         >
-          {{ labels.all }}
-        </button>
-        @for (category of options(); track category) {
           <button
             type="button"
-            [attr.aria-pressed]="selected() === category"
-            (click)="chooseCategory(category)"
+            [attr.aria-pressed]="selected() === 'all'"
+            (click)="chooseCategory('all')"
           >
-            {{ categories[category] }}
+            {{ labels.all }}
           </button>
-        }
-      </div>
-
-      @if (!query().trim()) {
-        <app-recent-searches (choose)="query.set($event)" />
-      }
-      @if (filtering()) {
-        <div class="flex items-center justify-between gap-3 text-sm text-muted mb-4">
-          <p role="status">
-            {{ results().length }}
-            {{ results().length === 1 ? catalog.results.singular : catalog.results.plural }}
-          </p>
-          @if (results().length) {
-            <button type="button" class="text-link font-semibold min-h-11" (click)="reset()">
-              Limpiar filtros
+          @for (category of options(); track category) {
+            <button
+              type="button"
+              [attr.aria-pressed]="selected() === category"
+              (click)="chooseCategory(category)"
+            >
+              {{ categories[category] }}
             </button>
           }
         </div>
-      } @else {
-        <p class="sr-only" role="status">
-          {{ results().length }}
-          {{ results().length === 1 ? catalog.results.singular : catalog.results.plural }}
-        </p>
-      }
-      @if (preview().length) {
-        <div class="event-grid">
-          @for (detail of preview(); track detail.event.id) {
-            <app-event-card
-              [headingLevel]="filtering() ? 2 : 3"
-              [favorite]="favorites.stateFor(detail.event.id)"
-              (favoriteToggle)="favorites.toggle(detail.event.id)"
-              (opened)="preferences.remember(query())"
-              [filters]="params()"
-              [eventDetail]="detail"
-            />
-          }
+
+        @if (!query().trim()) {
+          <app-recent-searches (choose)="query.set($event)" />
+        }
+        @if (filtering()) {
+          <div class="flex items-center justify-between gap-3 text-sm text-muted mb-4">
+            <p role="status">
+              {{ results().length }}
+              {{ results().length === 1 ? catalog.results.singular : catalog.results.plural }}
+            </p>
+            @if (results().length) {
+              <button type="button" class="text-link font-semibold min-h-11" (click)="reset()">
+                Limpiar filtros
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="sr-only" role="status">
+            {{ results().length }}
+            {{ results().length === 1 ? catalog.results.singular : catalog.results.plural }}
+          </p>
+        }
+        @if (preview().length) {
+          <div class="event-grid">
+            @for (detail of preview(); track detail.event.id) {
+              <app-event-card
+                [headingLevel]="filtering() ? 2 : 3"
+                [favorite]="favorites.stateFor(detail.event.id)"
+                (favoriteToggle)="favorites.toggle(detail.event.id)"
+                (opened)="preferences.remember(query())"
+                [filters]="params()"
+                [eventDetail]="detail"
+              />
+            }
+          </div>
+        } @else if (filtering()) {
+          <div class="border-y border-line py-6">
+            <h2 class="text-xl font-bold">{{ catalog.empty.title }}</h2>
+            <p class="mt-2 text-muted">{{ catalog.empty.description }}</p>
+            <button type="button" class="btn btn-outline mt-5" (click)="reset()">
+              Limpiar filtros
+            </button>
+          </div>
+        }
+        <div class="mt-6">
+          <a
+            class="btn btn-outline px-6"
+            routerLink="/events"
+            (click)="results().length && preferences.remember(query())"
+            [queryParams]="results().length ? params() : null"
+            >{{ results().length && filtering() ? 'Ver en el catálogo' : labels.viewAll
+            }}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
         </div>
-      } @else if (filtering()) {
-        <div class="border-y border-line py-6">
-          <h2 class="text-xl font-bold">{{ catalog.empty.title }}</h2>
-          <p class="mt-2 text-muted">{{ catalog.empty.description }}</p>
-          <button type="button" class="btn btn-outline mt-5" (click)="reset()">
-            Limpiar filtros
-          </button>
-        </div>
-      }
-      <div class="mt-6">
-        <a
-          class="btn btn-outline px-6"
-          routerLink="/events"
-          (click)="results().length && preferences.remember(query())"
-          [queryParams]="results().length ? params() : null"
-          >{{ results().length && filtering() ? 'Ver en el catálogo' : labels.viewAll
-          }}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
-        ></a>
+      </section>
+    } @placeholder {
+      <div class="discovery min-h-screen" aria-hidden="true">
+        <div class="skeleton h-7 w-48"></div>
       </div>
-    </section>
+    } @error {
+      <a class="btn btn-outline mt-8" routerLink="/events">Explorar eventos</a>
+    }
   } @else {
     @defer (on immediate) {
       <app-empty-state
@@ -229,25 +252,27 @@
       />
     }
   }
-  <section
-    class="mt-14 flex flex-col items-start justify-between gap-6 border-y border-line py-10 sm:flex-row sm:items-center"
-  >
-    <div>
-      <h2 class="mt-2 text-2xl font-bold sm:text-3xl">{{ labels.organizerCta.title }}</h2>
-      <p class="mt-2 text-muted">{{ labels.organizerCta.description }}</p>
-    </div>
-    <a class="btn btn-primary shrink-0" routerLink="/sell">{{ labels.organizerCta.action }}</a>
-  </section>
-  <footer class="flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
-    <a class="brand-link" routerLink="/">Bolexa</a>
-    @if (preferences.buyer()) {
-      <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/security"
-        >Centro de seguridad</a
-      >
-      <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/resale"
-        >Reventa de entradas</a
-      >
-    }
-    {{ labels.footer }}
-  </footer>
+  @if (!loading()) {
+    <section
+      class="mt-14 flex flex-col items-start justify-between gap-6 border-y border-line py-10 sm:flex-row sm:items-center"
+    >
+      <div>
+        <h2 class="mt-2 text-2xl font-bold sm:text-3xl">{{ labels.organizerCta.title }}</h2>
+        <p class="mt-2 text-muted">{{ labels.organizerCta.description }}</p>
+      </div>
+      <a class="btn btn-primary shrink-0" routerLink="/sell">{{ labels.organizerCta.action }}</a>
+    </section>
+    <footer class="flex flex-wrap items-center justify-between gap-4 py-8 text-sm text-muted">
+      <a class="brand-link" routerLink="/"><span class="brand-word">Bolexa</span></a>
+      @if (preferences.buyer()) {
+        <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/security"
+          >Centro de seguridad</a
+        >
+        <a class="min-h-11 inline-flex items-center text-link font-semibold" routerLink="/resale"
+          >Reventa de entradas</a
+        >
+      }
+      {{ labels.footer }}
+    </footer>
+  }
 </main>

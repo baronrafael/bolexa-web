@@ -20,7 +20,7 @@
   <div class="admitted" [attr.inert]="!online() || status.phase === 'processing' ? '' : null">
     @if (checkout()) {
       @defer (on immediate) {
-        <app-checkout-page #purchase [initialDetail]="detail()" />
+        <app-checkout-page #editor #purchase [initialDetail]="detail()" />
       } @loading {
         <p class="page" role="status">Abriendo tu compra…</p>
       } @error {
@@ -37,6 +37,13 @@
     }
   </div>
 } @else {
+  @if (checkout()) {
+    <header class="shell-header mx-auto max-w-7xl border-b border-line px-4 sm:px-8">
+      <a class="brand-link my-1 lg:my-4" routerLink="/" aria-label="Inicio de Bolexa"
+        ><span class="brand-word">Bolexa</span></a
+      >
+    </header>
+  }
   <main class="page max-w-7xl pt-3 lg:pt-6 pb-12 room" aria-busy="false">
     @if (detail(); as festival) {
       <header class="poster" [appEventPoster]="festival" [filters]="filters()"></header>

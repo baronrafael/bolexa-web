@@ -8,6 +8,7 @@ export { bundledCover, coverImage, coverSizes } from './cover-sources';
     referrerpolicy: 'no-referrer',
     '[attr.srcset]': 'image().srcset',
     '[src]': 'image().src',
+    '[class.cover-right]': 'image().focusRight',
     '(error)': 'failed.set(true)',
   },
 })

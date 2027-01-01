@@ -1,10 +1,13 @@
 import { approvedCover } from '../../data-access/cover-policy';
 import { demoCovers } from '../../data-access/mock/demo-covers';
 
+// Keep the saved URLs as identifiers for the new artwork, whose subject sits on the right.
+const artwork = ['caracas-music-fest', 'lecheria-10k', 'noches-de-stand-up'] as const;
+const originals = new Map<string, string>(artwork.map((slug) => [demoCovers[slug], slug]));
 const bundled = new Map(
   Object.values(demoCovers).map((url) => [
     url,
-    '/covers/' + new URL(url).pathname.slice('/photo-'.length),
+    '/covers/' + (originals.get(url) ?? new URL(url).pathname.slice('/photo-'.length)),
   ]),
 );
 const fallback = '/event-cover.svg';
@@ -12,7 +15,7 @@ const fallback = '/event-cover.svg';
 export const coverSizes = {
   list: '(min-width: 640px) 152px, 92px',
   grid: '(min-width:1280px) 390px, (min-width:1024px) 31vw, (min-width:640px) 46vw, 94vw',
-  featured: '(min-width:848px) 98px, (min-width:640px) 44vw, calc(50vw - 22px)',
+  featured: '(min-width:1280px) 406px, (min-width:848px) 32vw, (min-width:640px) 58vw, 78vw',
   hero: '(min-width: 1280px) 780px, (min-width: 848px) 62vw, (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
   poster:
     '(min-width: 1280px) 736px, (min-width: 1024px) calc(65vw - 96px), (min-width: 640px) calc(100vw - 64px), calc(100vw - 32px)',
@@ -48,6 +51,7 @@ export function coverImage(url: string | undefined, kind: CoverKind) {
             : [384, 768, 1280];
     return {
       src: source(widths[0]),
+      focusRight: (kind === 'thumbnail' || kind === 'pass') && originals.has(url),
       srcset: widths.map((w) => source(w) + ' ' + w + 'w').join(', '),
     };
   }

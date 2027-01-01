@@ -66,6 +66,16 @@ export class Home {
     loader: () => this.eventsRepository.listEvents(),
   });
 
+  constructor() {
+    // Seed the resource from this browser's catalog. Keep its asynchronous
+    // error and retry path if the snapshot cannot be read.
+    try {
+      this.eventsResource.set(this.eventsRepository.catalogSnapshot());
+    } catch {
+      // The loader handles unavailable data and exposes the error to the page.
+    }
+  }
+
   protected readonly labels = catalogLabels.home;
   protected readonly sizes = coverSizes;
   protected readonly catalog = catalogLabels.eventsList;
@@ -128,10 +138,9 @@ export class Home {
       .slice(0, 6);
   });
   protected readonly suggestions = eventSuggestions(this.results, this.query);
-  protected selectPoster(index: number, heading: HTMLElement) {
+  protected selectPoster(index: number) {
     this.index.set(index);
-    heading.focus({ preventScroll: true });
-    if (heading.getBoundingClientRect().top < 0) heading.scrollIntoView({ block: 'center' });
+    this.focus('.spotlight h1');
   }
   protected move(step: number) {
     const length = this.featured().length;

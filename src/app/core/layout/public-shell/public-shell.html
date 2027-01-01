@@ -7,7 +7,7 @@
       [routerLink]="walletOffline() ? '/my-tickets' : '/'"
       [attr.aria-label]="walletOffline() ? 'Bolexa · Mis entradas' : labels.brand.homeAriaLabel"
     >
-      {{ labels.brand.name }}
+      <span class="brand-word">{{ labels.brand.name }}</span>
     </a>
 
     @if (walletOffline()) {
@@ -19,8 +19,9 @@
         [attr.aria-label]="labels.navigation.primaryAriaLabel"
       >
         @for (link of links; track link.path) {
-          @if (auth.hasRole('consumer') || link.path === '/events' || link.path === '/profile') {
+          @if (auth.hasRole('consumer') || link.path === '/events') {
             <a
+              [class.profile-link]="link.path === '/profile'"
               [class.home-link]="link.path === '/'"
               [class.wallet-link]="link.path === '/my-tickets'"
               routerLinkActive="active"
@@ -31,9 +32,10 @@
                 matrixParams: 'ignored',
                 fragment: 'ignored',
               }"
+              [attr.aria-label]="link.icon === 'tickets' ? 'Mis entradas' : null"
               [routerLink]="link.path"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="link.icon" /></svg>
+              <svg aria-hidden="true"><use [attr.href]="'/navigation.svg#' + link.icon" /></svg>
               @if (link.path === '/my-tickets') {
                 <span class="full-name">Mis entradas</span><span class="short-name">Entradas</span>
               } @else {
@@ -42,78 +44,55 @@
             </a>
           }
         }
-        @if (!auth.hasRole('consumer')) {
+
+        <a class="sell" routerLink="/sell" routerLinkActive="active" ariaCurrentWhenActive="page"
+          >Vende tu evento</a
+        >
+        @if (auth.demo && auth.hasRole('visitor')) {
+          <a class="hidden lg:flex" routerLink="/demo">Cambiar de rol</a>
+        }
+        @if (auth.hasRole('organizer') || auth.hasRole('scanner')) {
           <a [routerLink]="auth.defaultRouteForRole(auth.currentRole())">{{
             auth.hasRole('organizer') ? 'Mi panel' : 'Escáner'
           }}</a>
-          <a
-            class="sm:hidden"
-            [routerLink]="auth.hasRole('organizer') ? '/organizer/events/new' : '/sell'"
-            >{{ auth.hasRole('organizer') ? 'Crear evento' : 'Vender' }}</a
-          >
         }
       </nav>
-
       <div class="shell-actions">
         @if (auth.hasRole('consumer')) {
-          <a
-            routerLink="/notifications"
-            routerLinkActive="text-link"
-            ariaCurrentWhenActive="page"
-            [attr.aria-label]="'Notificaciones · ' + inbox.unread() + ' sin leer'"
-            class="relative inline-flex items-center justify-center size-11 rounded-full hover:bg-base-300"
+          <app-header-bell [count]="inbox.unread()" />
+        }
+        <app-account-menu />
+        @if (auth.hasRole('visitor')) {
+          <details
+            class="dropdown lg:hidden"
+            #guest
+            (keydown.escape)="guest.open = false"
+            (focusout)="!guest.contains($any($event.relatedTarget)) && (guest.open = false)"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 8H4c0-2 2-3 2-8Zm4 11a2.5 2.5 0 0 0 4 0" />
-            </svg>
-            @if (inbox.unread()) {
-              <span
-                class="absolute top-0 right-0 bg-primary text-primary-content rounded-full px-1 min-w-4 text-center text-[11px] font-bold"
-                >{{ inbox.unread() > 99 ? '99+' : inbox.unread() }}</span
+            <summary aria-label="Navegación">
+              <svg
+                width="21"
+                height="21"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
               >
-            }
-          </a>
-        }
-        @defer (on interaction) {
-          <app-demo-controls [initiallyOpen]="true" />
-        } @placeholder {
-          <button
-            class="btn btn-ghost btn-sm text-muted demo-trigger"
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-          >
-            Demo
-          </button>
-        } @error {
-          <button type="button" class="btn btn-ghost btn-sm" disabled>Demo sin conexión</button>
-        }
-        <app-demo-role-switcher />
-        @if (auth.hasRole('organizer')) {
-          <a
-            class="btn btn-primary btn-sm hidden sm:inline-flex"
-            routerLink="/organizer/events/new"
-          >
-            {{ labels.navigation.actions.createEvent }}
-          </a>
-        } @else {
-          <a class="btn btn-outline btn-sm hidden sm:inline-flex" routerLink="/sell">
-            {{ labels.navigation.actions.sellEvent }}
-          </a>
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </summary>
+            <div class="dropdown-content">
+              @if (auth.demo) {
+                <a routerLink="/demo" (click)="guest.open = false">Cambiar de rol</a>
+              }
+              <a routerLink="/events" (click)="guest.open = false">Explorar</a
+              ><a routerLink="/sell" (click)="guest.open = false">Vende tu evento</a>
+            </div>
+          </details>
         }
       </div>
     }
   </header>
-
   <router-outlet />
 </div>

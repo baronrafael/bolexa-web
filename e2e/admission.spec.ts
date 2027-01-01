@@ -1,10 +1,11 @@
+import { chooseAccount, openHome } from '../scripts/demo-account.mjs';
 import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 import qrcode from 'qrcode-generator';
 
 test('event day puts a usable QR first and keeps it clear of the mobile dock', async ({ page }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
-  await page.goto('/');
+  await openHome(page);
   const start = await page
     .getByRole('region', { name: 'Eventos destacados' })
     .locator('app-ticket-date time')
@@ -36,8 +37,7 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
       page.url(),
     ).toBeLessThanOrEqual(1);
   const switchTo = async (name: RegExp) => {
-    await button(/Comprador/).click();
-    await page.getByRole('menuitemradio', { name }).click();
+    await chooseAccount(page, name);
   };
   const readTicket = async (expanded = false) => {
     await page.getByText('Ver código manual').click();
@@ -103,7 +103,7 @@ test('purchase, transfer, invalidate old QR and admit exactly once', async ({ pa
 
 test('image scans still work if the browser blocks workers', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada');
+    sessionStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada');
     window.Worker = class {
       constructor() {
         throw new DOMException('Worker blocked', 'SecurityError');

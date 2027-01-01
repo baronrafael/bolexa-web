@@ -17,7 +17,7 @@ export const catalogLabels = {
       description: 'Publica tu evento, revisa las ventas y controla el acceso con códigos QR.',
       action: 'Conocer Bolexa',
     },
-    footer: 'Eventos en Venezuela',
+    footer: 'Nos vemos adentro.',
     errorTitle: 'No pudimos cargar la cartelera',
     errorDescription: 'Revisa tu conexión y vuelve a intentarlo.',
   },

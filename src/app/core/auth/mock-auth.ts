@@ -1,18 +1,34 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { User, UserRole } from '../../data-access/models';
-import { AppArea, DEFAULT_ROUTE_BY_ROLE } from './role-routes';
+import { demoEnabled } from '../demo/mode';
+import { DEFAULT_ROUTE_BY_ROLE } from './role-routes';
+
+// A signed-out session never borrows a buyer's saved profile or purchases.
+const visitor: User = {
+  id: 'visitor',
+  role: 'visitor',
+  name: 'Visitante',
+  email: '',
+  createdAt: '',
+  updatedAt: '',
+};
 
 @Injectable({
   providedIn: 'root',
 })
 export class MockAuth {
   private readonly database = inject(MockDatabase);
+  readonly demo = demoEnabled;
   private readonly storageKey = 'bolexa.current-user-id.v1';
   private readonly currentUserId = signal(this.loadUserId());
 
   readonly demoUsers = computed(() =>
-    this.database.state().users.filter((user) => user.role !== 'admin'),
+    this.demo
+      ? this.database
+          .state()
+          .users.filter((user) => user.role !== 'admin' && user.role !== 'visitor')
+      : [],
   );
   readonly currentUser = computed(() => this.findCurrentUser());
   readonly initials = computed(() =>
@@ -82,7 +98,10 @@ export class MockAuth {
   }
 
   switchUser(userId: string): void {
-    if (!this.database.state().users.some((user) => user.id === userId)) {
+    if (
+      !this.demo ||
+      (userId !== visitor.id && !this.demoUsers().some((user) => user.id === userId))
+    ) {
       return;
     }
 
@@ -98,21 +117,9 @@ export class MockAuth {
     }
   }
 
-  switchToArea(area: AppArea): string {
-    this.switchRole(area);
-
-    return this.defaultRouteForRole(area);
-  }
-
-  resetDemoUser(): void {
-    this.switchRole('consumer');
-  }
-
   private findCurrentUser(): User {
-    const users = this.database.state().users;
-    const selectedUser = users.find((user) => user.id === this.currentUserId());
-
-    return selectedUser ?? users.find((user) => user.role === 'consumer') ?? users[0];
+    if (this.currentUserId() === visitor.id) return visitor;
+    return this.demoUsers().find((user) => user.id === this.currentUserId()) ?? visitor;
   }
 
   canRestoreAccount(): boolean {
@@ -120,12 +127,10 @@ export class MockAuth {
   }
 
   private loadUserId(): string {
+    if (!this.demo) return visitor.id;
     try {
-      if (typeof localStorage === 'undefined') {
-        return 'user-andrea';
-      }
-
-      return localStorage.getItem(this.storageKey) ?? 'user-andrea';
+      // The demo keeps its historical sample buyer on direct links without a selection.
+      return sessionStorage.getItem(this.storageKey) ?? 'user-andrea';
     } catch {
       return 'user-andrea';
     }
@@ -133,9 +138,7 @@ export class MockAuth {
 
   private persistUserId(userId: string): void {
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(this.storageKey, userId);
-      }
+      sessionStorage.setItem(this.storageKey, userId);
     } catch {
       // Auth is mocked; persistence is not critical for the demo.
     }

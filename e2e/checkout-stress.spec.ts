@@ -79,6 +79,7 @@ test('two tabs compete for the last ticket and the loser can return to the event
     loser.locator('app-ticket-type-selector').filter({ hasText: 'General' }).getByRole('button'),
   ).toHaveCount(0);
   await expect(loser.locator('app-checkout-actions button')).toBeDisabled();
+  loser.once('dialog', (dialog) => dialog.accept());
   await loser.getByRole('link', { name: /Volver al evento/ }).click();
   await expect(loser.getByRole('heading', { level: 1, name: /Caracas Music Fest/ })).toBeVisible();
   await expect(loser.getByRole('button', { name: /General.*Agotadas/ })).toBeDisabled();
@@ -177,14 +178,15 @@ test('a late inventory error must not replace the address of a different page', 
   try {
     await approve(page).click();
     await expect.poll(gate.pending).toBe(1);
-    await page.locator('.shell-header a[href="/events"]').first().click();
-    await expect(page).toHaveURL(/\/events$/);
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.locator('.shell-header .brand-link').click();
+    await expect(page).toHaveURL(/\/$/);
     await expect(page.locator('app-checkout-page')).toHaveCount(0);
   } finally {
     await gate.release();
   }
   await other.evaluate(() => navigator.locks.request('bolexa-demo-inventory', () => undefined));
   await page.reload();
-  await expect(page).toHaveURL(/\/events$/);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('app-checkout-page')).toHaveCount(0);
 });

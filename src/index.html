@@ -6,16 +6,32 @@
     <meta name="robots" content="noindex,nofollow" />
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#05070D" />
+    <meta name="theme-color" content="#071619" />
     <link
       rel="preload"
-      href="/fonts/outfit-latin-wght-normal.woff2"
+      href="/fonts/onest-latin-wght-normal.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <script>
-      if (/^\/(?:events\/[^/]+\/?|)$/.test(location.pathname)) {
+      const demoEntry = true;
+      if (demoEntry && /^\/(demo\/?)?$/.test(location.pathname)) {
+        document.documentElement.setAttribute('data-demo-entry', '');
+        if (!navigator.connection?.saveData) {
+          const cover = document.createElement('link');
+          cover.rel = 'preload';
+          cover.as = 'image';
+          // Limit the decorative mobile background to 768 px even at high density.
+          const wide = matchMedia('(min-width:54rem)').matches;
+          cover.imageSrcset = (wide ? [768, 1280] : [384, 768])
+            .map((width) => '/covers/1533174072545-7a4b6ad7a6c3-' + width + '.avif ' + width + 'w')
+            .join(', ');
+          // The 3:2 photo fills the entire height of the desktop panel.
+          cover.imageSizes = wide ? 'max(48vw, 150vh)' : '100vw';
+          document.head.append(cover);
+        }
+      } else if (/^\/(?:events\/[^/]+\/?|)$/.test(location.pathname)) {
         const type = document.createElement('link');
         type.rel = 'preload';
         type.href = '/fonts/anton-latin-400-normal.woff2';
@@ -25,15 +41,16 @@
         document.head.append(type);
       }
     </script>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="bolexa.svg" />
     <style>
       /* The preview paints before the global stylesheet arrives. */
       @font-face {
-        font-family: Outfit;
+        font-family: Onest;
         font-style: normal;
         font-weight: 100 900;
         font-display: swap;
-        src: url('/fonts/outfit-latin-wght-normal.woff2') format('woff2');
+        src: url('/fonts/onest-latin-wght-normal.woff2') format('woff2');
       }
       @font-face {
         font-family: Anton;
@@ -42,8 +59,18 @@
         font-display: swap;
         src: url('/fonts/anton-latin-400-normal.woff2') format('woff2');
       }
+      /* Also style the public preview while the rest of the CSS is in flight. */
+      [data-poster='theater'],
+      [data-poster='conference'],
+      [data-poster='other'] {
+        --font-poster: var(--font-sans);
+        --poster-weight: 760;
+        --poster-case: none;
+        --poster-tracking: -0.035em;
+        --poster-scale: 0.84;
+      }
       html {
-        background: #05070d;
+        background: #071619;
         color: #f8fafc;
         color-scheme: dark;
       }
@@ -51,6 +78,17 @@
         margin: 0;
       }
       /* Keep the preview while the first route still displays its loading state. */
+      html[data-demo-entry] .startup {
+        display: none !important;
+      }
+      html[data-demo-entry] app-root:empty::before {
+        content: '';
+        display: block;
+        width: 8rem;
+        aspect-ratio: 417/102;
+        margin: 1.5rem;
+        background: var(--brand-wordmark) center/contain no-repeat;
+      }
       app-root:has(router-outlet + *):not(:has(main[aria-busy='true'])) + .startup {
         display: none;
       }
@@ -61,7 +99,7 @@
         background: #000b;
       }
       .startup {
-        background: #05070d;
+        background: #071619;
         z-index: 35;
         position: absolute;
         inset: 0;
@@ -70,7 +108,7 @@
         margin: auto;
         --startup-gutter: var(--page-gutter, 1rem);
         /* The full theme may still be in flight on the first frame. */
-        --preview-surface: var(--color-base-300, #111a2b);
+        --preview-surface: var(--color-base-300, #162c31);
         padding-inline: var(--startup-gutter);
       }
       .startup header {
@@ -112,7 +150,7 @@
         width: min(100%, 32rem);
         height: 3rem;
         border-radius: var(--radius-field, 0.75rem);
-        background: var(--color-base-200, #0a101c);
+        background: var(--color-base-200, #0e2024);
       }
       .work-start span:first-child {
         width: min(70%, 16rem);
@@ -153,7 +191,7 @@
       .purchase-start {
         margin: auto;
         max-width: 68rem;
-        padding-top: calc(0.5rem + var(--target));
+        padding-top: 1.25rem;
       }
       .startup .purchase-start:not([hidden]) + .work-start {
         padding-top: 1.25rem;
@@ -163,7 +201,7 @@
       }
       @media (width >= 40rem) {
         .purchase-start {
-          padding-top: calc(2rem + var(--target));
+          padding-top: 2rem;
         }
         .startup .purchase-start:not([hidden]) + .work-start {
           padding-top: 1.75rem;
@@ -179,11 +217,6 @@
       @media (width < 40rem) {
         .startup[data-page] {
           --startup-gutter: var(--mobile-gutter);
-        }
-      }
-      @media (width < 64rem) {
-        .startup[data-page='checkout'] header {
-          margin-bottom: var(--target);
         }
       }
       @media (width >= 64rem) {
@@ -215,8 +248,11 @@
       @media (width >= 64rem) {
         .startup[data-workspace='organizer'] {
           max-width: none;
-          --startup-gutter: 1.65rem;
-          padding-block-start: 1.2rem;
+          --startup-gutter: 2rem;
+        }
+        .startup[data-workspace='organizer'] header,
+        .startup[data-workspace='scan'] header {
+          min-height: calc(4.75rem + 1px);
         }
         .startup[data-workspace='organizer'] .work-start {
           margin-left: 16rem;
@@ -248,7 +284,7 @@
         aspect-ratio: 16/9;
       }
       .startup[data-view='grid'] .event-grid span {
-        box-sizing: content-box;
+        box-sizing: border-box;
         border: 1px solid var(--color-line);
         border-radius: var(--radius-box, 1rem);
       }
@@ -301,11 +337,19 @@
           height: 3rem;
         }
       }
+      @media (min-width: 70rem) {
+        .catalog-start .filters {
+          margin-block: 3rem 5rem;
+        }
+      }
+      .startup[data-view='list'] .event-grid img {
+        object-position: 72% center;
+      }
       .startup .rail {
         height: calc(3rem + 2px);
         margin: 0.5rem 0 0.9rem;
         border-radius: 1rem;
-        background: #0e1624;
+        background: #12272b;
       }
       .startup .pass {
         border-radius: 1rem;
@@ -313,7 +357,7 @@
         background: var(--preview-surface);
       }
       .startup .art {
-        background: #10192a;
+        background: #152b30;
       }
       .startup .home-cover .poster-title {
         margin-bottom: calc(var(--meta-gap) + 1.5 * var(--meta-size));
@@ -334,12 +378,7 @@
         height: 0.9rem;
         width: min(55%, 14rem);
         margin-bottom: 1.5rem;
-        box-shadow: 0 1.5rem #19253a;
-      }
-      @media (width < 64rem) {
-        .detail-start {
-          margin-top: var(--target);
-        }
+        box-shadow: 0 1.5rem #20383d;
       }
       @media (min-width: 64rem) {
         .detail-start {
@@ -349,19 +388,18 @@
       }
       .startup .stub {
         height: 5rem;
-        border-top: 1px dashed #384761;
+        border-top: 1px dashed #39555b;
         display: flex;
         align-items: center;
         justify-content: space-between;
         padding: 1rem;
       }
       .startup .stub::before,
-      .startup .stub::after,
-      .startup .row::before {
+      .startup .stub::after {
         content: '';
         display: block;
         width: 35%;
-        background: #19253a;
+        background: #20383d;
         height: 1.15rem;
         border-radius: 0.55rem;
       }
@@ -369,26 +407,16 @@
         height: 2.75rem;
         border-radius: 0.8rem;
       }
-      .startup .row {
-        display: inline-grid;
-        width: 48%;
-        gap: 0.6rem;
-        align-items: center;
-        margin-top: 4.15rem;
+      .startup .alternatives {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.85rem;
+        padding-top: 3.2rem;
       }
-      .startup .row + .row {
-        margin-left: 2%;
-      }
-      .startup .row::before {
-        height: 5.5rem;
-        width: 100%;
-      }
-      .startup .row::after {
-        content: '';
-        width: 37%;
-        height: 1rem;
+      .startup .alternatives span {
+        min-height: clamp(8rem, 40vw, 12rem);
         background: var(--preview-surface);
-        border-radius: 0.45rem;
+        border-radius: 1rem;
       }
       @media (width < 40rem) {
         .startup {
@@ -412,16 +440,15 @@
         }
       }
       @media (min-width: 53rem) {
-        .startup .home-start .pass {
-          width: 64%;
-          float: left;
-          margin-right: 3%;
+        .startup .alternatives {
+          grid-template-columns: 1fr;
+          padding-block: 3.6rem;
         }
-        .startup .row {
-          width: 30%;
+        .startup .alternatives span {
+          min-height: 0;
         }
-        .startup .row + .row {
-          margin-left: 0;
+        .home-start .stub {
+          height: 5.6rem;
         }
       }
       @media (min-width: 64rem) {
@@ -446,15 +473,15 @@
     <app-root></app-root>
     <div class="startup" role="status">
       <header>
-        <span class="brand-link">Bolexa</span><span class="text-sm text-muted">Cargando…</span>
+        <span class="brand-link"><span class="brand-word">Bolexa</span></span
+        ><span class="text-sm text-muted">Cargando…</span>
       </header>
       <script>
         const rootSection = location.pathname.split('/')[1];
         if (rootSection === 'scan' || rootSection === 'organizer') {
           const start = document.currentScript.parentElement;
           start.dataset.workspace = rootSection;
-          if (rootSection === 'scan')
-            start.querySelector('.brand-link').textContent = 'Bolexa Scan';
+          if (rootSection === 'scan') start.querySelector('.brand-link').append(' Scan');
         } else if (/^\/events\/?$/.test(location.pathname)) {
           const view = new URLSearchParams(location.search).get('view');
           document.currentScript.parentElement.dataset.view =
@@ -494,14 +521,15 @@
       </div>
       <div class="home-start" aria-hidden="true">
         <div class="rail"></div>
-        <div class="pass">
-          <div class="art poster-art home-cover">
-            <img hidden alt="" /><span class="poster-title"></span>
+        <div class="billboard">
+          <div class="pass">
+            <div class="art poster-art home-cover">
+              <img hidden alt="" /><span class="poster-title"></span>
+            </div>
+            <div class="stub"></div>
           </div>
-          <div class="stub"></div>
+          <div class="alternatives"><span></span><span></span></div>
         </div>
-        <div class="row"></div>
-        <div class="row"></div>
       </div>
     </div>
     <template id="load-failure">
@@ -546,7 +574,10 @@
             const brand = document.createElement('a');
             brand.className = 'brand-link mb-4';
             brand.href = '/';
-            brand.textContent = 'Bolexa';
+            const word = document.createElement('span');
+            word.className = 'brand-word';
+            word.textContent = 'Bolexa';
+            brand.append(word);
             view.prepend(brand);
             // The router restores its previous URL while unwinding a failed navigation.
             queueMicrotask(() => history.replaceState(history.state, '', initial));

@@ -8,6 +8,13 @@ import { DemoControls } from './demo-controls';
 describe('DemoControls', () => {
   beforeEach(async () => {
     localStorage.clear();
+    // jsdom does not implement modal dialogs. Real focus and dismissal are covered by Playwright.
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function () {
+      this.open = false;
+    };
     await TestBed.configureTestingModule({
       imports: [DemoControls],
       providers: [
@@ -33,68 +40,46 @@ describe('DemoControls', () => {
     fixture.nativeElement.querySelector('button').click();
     fixture.detectChanges();
     const buttons = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button'));
-    buttons.find((b) => b.textContent?.includes('Escanear QR'))!.click();
+    buttons.find((b) => b.textContent?.includes('Entrar como personal de acceso'))!.click();
     await fixture.whenStable();
     expect(router.url).toBe('/scan/events/event-caracas-music-fest/scanner?qr=BLX-CMF-GEN-1001');
     expect(auth.currentRole()).toBe('scanner');
   });
 
-  it('resets demo data back to the seeded mock state', async () => {
-    const database = TestBed.inject(MockDatabase);
-    const auth = TestBed.inject(MockAuth);
-    auth.switchRole('scanner');
-    database.update((state) => {
-      state.orders = [];
-      state.events[0].title = 'Changed Event Title';
-    });
+  it.each([true, false])(
+    'restores the fixture and reports whether the reset persisted (%s)',
+    async (persisted) => {
+      const database = TestBed.inject(MockDatabase);
+      const auth = TestBed.inject(MockAuth);
+      auth.switchRole('scanner');
+      database.update((state) => {
+        state.orders = [];
+        state.events[0].title = 'Changed Event Title';
+      });
 
-    const fixture = TestBed.createComponent(DemoControls);
-    fixture.detectChanges();
+      const fixture = TestBed.createComponent(DemoControls);
+      fixture.detectChanges();
 
-    const demoButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    demoButton.click();
-    fixture.detectChanges();
-
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
-    ) as HTMLButtonElement[];
-    const resetButton = buttons.find((button) => button.textContent?.includes('Reiniciar demo'));
-
-    expect(resetButton).toBeTruthy();
-    resetButton!.click();
-    fixture.detectChanges();
-
-    expect(database.snapshot().orders).toHaveLength(0);
-    expect(resetButton!.textContent).toContain('Confirmar reinicio');
-    resetButton!.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const state = database.snapshot();
-    expect(state.orders).toHaveLength(2);
-    expect(state.events[0].title).toBe('Caracas Music Fest');
-    expect(auth.currentRole()).toBe('consumer');
-    expect(fixture.nativeElement.textContent).not.toContain('Reiniciar demo');
-  });
-
-  it('closes the menu from the close button', () => {
-    const fixture = TestBed.createComponent(DemoControls);
-    fixture.detectChanges();
-
-    const demoButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-    demoButton.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Probar Bolexa');
-
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('button'),
-    ) as HTMLButtonElement[];
-    const closeButton = buttons.find((button) => button.textContent?.includes('Cerrar'));
-
-    expect(closeButton).toBeTruthy();
-    closeButton!.click();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).not.toContain('Probar Bolexa');
-  });
+      const btn = (label: string) =>
+        Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button')).find(
+          (b) => b.textContent?.trim() === label,
+        )!;
+      btn('Reiniciar demo').click();
+      btn('Cancelar').click();
+      expect(database.snapshot().orders).toHaveLength(0);
+      expect(auth.currentRole()).toBe('scanner');
+      btn('Reiniciar demo').click();
+      vi.spyOn(database, 'whenSaved').mockResolvedValue(persisted);
+      btn('Confirmar reinicio').click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const state = database.snapshot();
+      expect(state.orders).toHaveLength(2);
+      expect(state.events[0].title).toBe('Caracas Music Fest');
+      expect(auth.currentRole()).toBe('visitor');
+      expect(fixture.nativeElement.querySelector('[role="status"]').textContent).toContain(
+        persisted ? 'Demo reiniciada' : 'Se reinició esta pestaña',
+      );
+    },
+  );
 });

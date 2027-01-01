@@ -10,7 +10,7 @@ const confirm = (page: Page) => page.getByRole('button', { name: 'Confirmar ingr
 
 test('sales period survives reload and paid orders open in context', async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
+    sessionStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
   );
   await page.goto('/organizer/dashboard');
   await expect(page.locator('.metrics')).toContainText('3 entradas vendidas');
@@ -30,7 +30,7 @@ test('sales period survives reload and paid orders open in context', async ({ pa
 test.describe('admission desk', () => {
   test.beforeEach(async ({ context }) => {
     await context.addInitScript(() =>
-      localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada'),
+      sessionStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada'),
     );
   });
 

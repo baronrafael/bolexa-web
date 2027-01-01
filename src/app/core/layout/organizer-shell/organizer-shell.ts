@@ -12,16 +12,16 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { DemoRoleSwitcher } from '../../auth/demo-role-switcher/demo-role-switcher';
+import { AccountMenu } from '../account-menu/account-menu';
+import { HeaderBell } from '../header-bell/header-bell';
 import { appLabels } from '../../content/app-labels';
-import { DemoControls } from '../../demo/demo-controls/demo-controls';
 
 @Component({
   selector: 'app-organizer-shell',
   imports: [
     OrganizerEventSubnav,
-    DemoControls,
-    DemoRoleSwitcher,
+    AccountMenu,
+    HeaderBell,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -36,7 +36,11 @@ export class OrganizerShell {
   private readonly repo = inject(OrganizerRepository);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  protected readonly name = computed(() => this.auth.currentUser().name);
+  protected readonly pending = computed(() =>
+    this.repo
+      .pendingPayments(this.auth.currentOrganizerId() ?? '')
+      .reduce((sum, event) => sum + event.count, 0),
+  );
   protected readonly events = computed(() =>
     this.repo.navigationEvents(this.auth.currentOrganizerId() ?? ''),
   );

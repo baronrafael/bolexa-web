@@ -21,6 +21,9 @@
 /bolexa.svg
   Cache-Control: public, max-age=86400
 
+/bolexa-wordmark.svg
+  Cache-Control: public, max-age=86400
+
 # Private deep links always start from the account-neutral CSR shell.
 /app.html
   Cache-Control: private, no-store

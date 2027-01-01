@@ -1,4 +1,4 @@
-export type UserRole = 'consumer' | 'organizer' | 'scanner' | 'admin';
+export type UserRole = 'consumer' | 'organizer' | 'scanner' | 'admin' | 'visitor';
 export type OrganizerStatus = 'pending' | 'active' | 'suspended';
 export type EventCategory =
   | 'concert'

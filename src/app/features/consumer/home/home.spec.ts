@@ -37,11 +37,36 @@ describe('Event discovery', () => {
           provide: EventsRepository,
           useValue: {
             paidQuantities: signal(new Map([[details[0].ticketTypes[0].id, 2]])),
+            catalogSnapshot: vi.fn().mockReturnValue(details),
             listEvents: vi.fn().mockResolvedValue(details),
           },
         },
       ],
     });
+  });
+  it('renders the stored catalog on the first frame without a second read', async () => {
+    const repo = TestBed.inject(EventsRepository);
+    const page = TestBed.createComponent(Home);
+    page.detectChanges();
+    expect(page.nativeElement.querySelector('.spotlight h1')?.textContent).toContain(
+      'Caracas Music Fest',
+    );
+    await page.whenStable();
+    expect(repo.listEvents).not.toHaveBeenCalled();
+  });
+  it('can load the catalog when no local snapshot is available', async () => {
+    const repo = TestBed.inject(EventsRepository);
+    vi.mocked(repo.catalogSnapshot).mockImplementationOnce(() => {
+      throw Error('No snapshot');
+    });
+    const page = TestBed.createComponent(Home);
+    page.detectChanges();
+    await page.whenStable();
+    page.detectChanges();
+    expect(repo.listEvents).toHaveBeenCalledOnce();
+    expect(page.nativeElement.querySelector('.spotlight h1')?.textContent).toContain(
+      'Caracas Music Fest',
+    );
   });
   it('keeps the five latest confirmed queries and interests isolated by buyer', async () => {
     const prefs = TestBed.inject(DiscoveryPreferences);

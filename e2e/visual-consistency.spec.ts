@@ -1,3 +1,4 @@
+import { openHome } from '../scripts/demo-account.mjs';
 import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test, type Page } from '@playwright/test';
 import { createInitialMockDatabase } from '../src/app/data-access/mock/mock-data';
@@ -7,14 +8,14 @@ const checkout = '/checkout/event-caracas-music-fest?tt-cmf-general=1';
 
 async function organizer(page: Page) {
   await page.addInitScript(() =>
-    localStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
+    sessionStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
   );
 }
 
 for (const group of ['Categorías', 'Elegir colección'])
   test(group + ' stays inside the strip while tabbing in either direction', async ({ page }) => {
     if (page.viewportSize()!.width < 500) await page.setViewportSize({ width: 320, height: 680 });
-    await page.goto('/');
+    await openHome(page);
     const strip = page.getByRole('group', { name: group });
     await strip.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const items = strip.getByRole('button');
@@ -45,7 +46,7 @@ for (const group of ['Categorías', 'Elegir colección'])
 test('the poster selection and upcoming events are distinct, and only paid tickets rank', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openHome(page);
   await expect(page.locator('.spotlight h1')).toBeVisible();
   const tabs = page.getByRole('group', { name: 'Elegir colección' });
   await tabs.getByRole('button', { name: 'Más vendidos' }).click();
@@ -87,7 +88,7 @@ test('empty destinations provide one main heading in every workspace', async ({ 
   ]) {
     await page.addInitScript(
       ([path, id]) => {
-        if (location.pathname === path) localStorage.setItem('bolexa.current-user-id.v1', id);
+        if (location.pathname === path) sessionStorage.setItem('bolexa.current-user-id.v1', id);
       },
       [path, account],
     );
@@ -223,7 +224,10 @@ test('mobile gutters and touch targets hold up at the smallest widths', async ({
         return [width, height];
       }),
     );
-    expect(boxes.length).toBeGreaterThan(2);
+    expect(boxes).toHaveLength(2);
+    await expect(
+      page.locator('.shell-header').getByRole('link', { name: 'Volver al evento' }),
+    ).toBeVisible();
     // Firefox can report a 44px layout as 43.99997 CSS pixels.
     for (const [w, h] of boxes)
       expect(Number(Math.min(w, h).toFixed(3))).toBeGreaterThanOrEqual(44);

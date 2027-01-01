@@ -40,6 +40,7 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
 
 @Component({
   selector: 'app-checkout-page',
+  host: { '(window:beforeunload)': 'beforeUnload($event)' },
   providers: [SeatHoldService],
   imports: [
     PurchaseSafety,
@@ -77,6 +78,7 @@ export class CheckoutPage {
   protected readonly recorded = signal<Order | null>(null);
   protected readonly previousAmount = signal('');
   private attemptId = '';
+  private leavingDuringPayment = false;
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly routeQueryParams = toSignal(this.route.queryParamMap);
   private readonly pageState = createAsyncPageState();
@@ -96,6 +98,33 @@ export class CheckoutPage {
   protected readonly contact = signal<BuyerContact>(this.defaults);
   protected readonly paymentMethod = signal<PaymentMethod>(this.defaults.paymentMethod);
   protected readonly paymentReference = signal('');
+  private hasUnsavedData() {
+    const contact = this.contact();
+    return (
+      !this.recorded() &&
+      (this.processing() ||
+        this.paymentReference().trim().length > 0 ||
+        this.paymentMethod() !== this.defaults.paymentMethod ||
+        contact.name !== this.defaults.name ||
+        contact.email !== this.defaults.email ||
+        contact.phone !== this.defaults.phone)
+    );
+  }
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (!this.hasUnsavedData()) return;
+    if (this.processing()) this.leavingDuringPayment = true;
+    event.preventDefault();
+  }
+  canLeave() {
+    if (!this.hasUnsavedData()) return true;
+    const leave = window.confirm(
+      this.processing()
+        ? 'El pago sigue en curso. Si sales, revisa tus compras antes de volver a pagar. ¿Salir de la compra?'
+        : 'Se perderán los datos que escribiste en esta compra. ¿Salir de la compra?',
+    );
+    if (leave && this.processing()) this.leavingDuringPayment = true;
+    return leave;
+  }
   protected readonly returnParams = computed(() => ({
     ...catalogFilters(this.routeQueryParams()),
     ...this.selection.params(),
@@ -216,6 +245,7 @@ export class CheckoutPage {
     const paymentReference = this.requiresPaymentReference()
       ? this.paymentReference().trim()
       : undefined;
+    this.leavingDuringPayment = false;
     this.processing.set(true);
     this.error.set(null);
     this.inventoryNotice.set('');
@@ -260,6 +290,9 @@ export class CheckoutPage {
         return;
       }
       this.recorded.set(order);
+      // Pushing a receipt while a reload is starting can erase the history entry
+      // with the attempt ID. If the buyer stayed, recorded() offers the same receipt.
+      if (this.leavingDuringPayment || this.destroyRef.destroyed) return;
       // Navigation is recoverable and never changes the outcome of a purchase.
       await this.router
         .navigate(['/checkout', order.eventId, 'confirmation', order.id])

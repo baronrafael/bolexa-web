@@ -44,7 +44,9 @@ describe('Buyer navigation and favorites', () => {
       );
     const heart = 'main app-favorite-button button';
     await wait(heart);
-    expect(page.querySelectorAll('.dock-nav a')).toHaveLength(5);
+    expect(
+      [...page.querySelectorAll('.dock-nav a:not(.sell)')].map((a) => a.getAttribute('href')),
+    ).toEqual(['/', '/events', '/my-tickets', '/favorites', '/profile']);
     page.querySelector<HTMLButtonElement>(heart)!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();

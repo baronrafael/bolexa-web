@@ -31,8 +31,14 @@ function imports(entry) {
 }
 
 const initial = imports('src/main.ts');
+const entry = 'src/app/core/demo/demo-entry/demo-entry.ts';
+const demo = !process.argv.includes('--public');
+const picker = demo ? [...imports(entry)].filter((file) => !initial.has(file)) : [];
 function page(name, feature = 'consumer', layout = 'public') {
-  const shell = imports(`src/app/core/layout/${layout}-shell/${layout}-shell.ts`);
+  const shell =
+    name === 'checkout-page'
+      ? []
+      : imports(`src/app/core/layout/${layout}-shell/${layout}-shell.ts`);
   const route = imports(`src/app/features/${feature}/${name}/${name}.ts`);
   // Staff route definitions are lazy too. Preload them alongside their own pages.
   const children =
@@ -45,6 +51,7 @@ function preloadCover(posters, sizes) {
   const network = navigator.connection;
   if (network?.saveData || network?.effectiveType?.includes('2g')) return;
   const path = location.pathname.replace(/\/$/, '');
+  if (document.documentElement.hasAttribute('data-demo-entry')) return;
   const cover = posters[path];
   if (!cover) return;
   try {
@@ -58,6 +65,7 @@ function preloadCover(posters, sizes) {
     link.rel = 'preload';
     link.as = 'image';
     link.dataset.firstCover = title ?? '';
+    if (cover.category) link.dataset.category = cover.category;
     link.imageSizes = width;
     link.imageSrcset = srcset;
     link.fetchPriority = 'high';
@@ -72,7 +80,7 @@ function preloadCover(posters, sizes) {
   }
   add(cover.srcset, path ? sizes.poster : sizes.hero, cover.title);
 }
-function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff, receipt) {
+function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff, receipt, picker) {
   function add(href, priority) {
     const link = document.createElement('link');
     link.rel = 'modulepreload';
@@ -86,17 +94,22 @@ function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff,
   if (navigator.connection?.saveData) return;
   // Warm the module graph together. WebKit may retain failed modulepreload links
   // across a retry after reconnection. Native imports let a fresh document recover.
-  document.addEventListener(
-    'bolexa:prepare-receipt',
-    () => {
-      // The normal checkout and router imports still handle failures and show recovery.
-      for (const file of receipt) void import('./' + file).catch(() => {});
-    },
-    { once: true },
-  );
+  function prepareOn(intent, files) {
+    document.addEventListener(
+      intent,
+      () => {
+        // The normal router imports still handle failures and show recovery.
+        for (const file of files) void import('./' + file).catch(() => {});
+      },
+      { once: true },
+    );
+  }
+  prepareOn('bolexa:prepare-receipt', receipt);
+  if (picker.length) prepareOn('bolexa:prepare-home', home);
   const paths = location.pathname.split('/').filter(Boolean);
   let files;
-  if (gatedPaths.includes(paths.join('/'))) files = queue;
+  if (picker.length && (!paths.length || paths.join('/') === 'demo')) files = picker;
+  else if (gatedPaths.includes(paths.join('/'))) files = queue;
   else if (!paths.length) files = home;
   else if (paths.length === 1 && paths[0] === 'events') files = catalog;
   else if (paths.length === 2 && paths[0] === 'events') files = event;
@@ -112,7 +125,7 @@ function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff,
     files = staff[path];
     if (!files || navigator.connection?.effectiveType?.includes('2g')) return;
     try {
-      if (!localStorage.getItem('bolexa.current-user-id.v1')) return;
+      if (!sessionStorage.getItem('bolexa.current-user-id.v1')) return;
     } catch {
       return;
     }
@@ -130,7 +143,7 @@ function preview(checkout) {
     try {
       if (
         localStorage.getItem('bolexa.mock-db.v1') ||
-        localStorage.getItem('bolexa.current-user-id.v1')
+        sessionStorage.getItem('bolexa.current-user-id.v1')
       )
         return;
     } catch {
@@ -168,7 +181,10 @@ function preview(checkout) {
   image.srcset = hero.imageSrcset;
   image.hidden = false;
   const caption = section.querySelector('.poster-title');
-  if (caption) caption.textContent = hero.dataset.firstCover;
+  if (caption) {
+    caption.textContent = hero.dataset.firstCover;
+    caption.dataset.poster = hero.dataset.category;
+  }
   if (detail) {
     start.querySelector('.work-start').hidden = true;
     section.hidden = false;
@@ -232,21 +248,33 @@ const checkoutFiles = new Set([...initial, ...page('checkout-page')]);
 const receipt = [
   ...new Set([
     ...imports('src/app/data-access/repositories/order-fulfillment.ts'),
+    ...imports('src/app/core/layout/public-shell/public-shell.ts'),
     ...imports('src/app/features/consumer/confirmation/confirmation.ts'),
   ]),
 ].filter((file) => !checkoutFiles.has(file));
-const args = JSON.stringify([core, ...routes, gated, staff, receipt]).replaceAll('<', '\\u003c');
+const routeHints = demo
+  ? [...routes, gated, staff, receipt, picker]
+  : [...routes.slice(0, 3), [], [], [], {}, [], []];
+const args = JSON.stringify([core, ...routeHints]).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
   const posters = Object.fromEntries(
     events.map((event) => [
       '/events/' + event.slug,
-      { title: event.title, srcset: coverImage(event.coverImageUrl, 'poster').srcset },
+      {
+        title: event.title,
+        category: event.category,
+        srcset: coverImage(event.coverImageUrl, 'poster').srcset,
+      },
     ]),
   );
   if (events.length) {
     const first = events[0].coverImageUrl;
-    posters[''] = { title: events[0].title, srcset: coverImage(first, 'hero').srcset };
+    posters[''] = {
+      title: events[0].title,
+      category: events[0].category,
+      srcset: coverImage(first, 'hero').srcset,
+    };
     posters['/events'] = {
       list: coverImage(first, 'thumbnail').srcset,
       grid: coverImage(first, 'card').srcset,
@@ -256,14 +284,15 @@ if (!html.includes('data-route-preloads')) {
   const checkout = JSON.stringify({
     title,
     description,
-    ids: events.filter((e) => !e.requiresQueue).map((e) => e.id),
+    ids: events.filter((e) => demo && !e.requiresQueue).map((e) => e.id),
   }).replaceAll('<', '\\u003c');
   const covers = JSON.stringify([posters, coverSizes]).replaceAll('<', '\\u003c');
   const hint = `<script data-cover-preload>(${preloadCover})(...${covers})</script>`;
-  // Reuse the header mark for the tab icon so it doesn't compete with checkout modules.
-  const mark =
-    'data:image/svg+xml;base64,' + readFileSync(join(root, 'browser/bolexa.svg'), 'base64');
-  const brand = '<style>html{--brand-mark:url(' + mark + ')}';
+  // Ship both marks with the offline shell. Neither should wait for a font or request.
+  const svg = (name) =>
+    'data:image/svg+xml;base64,' + readFileSync(join(root, 'browser', name), 'base64');
+  const mark = svg('bolexa.svg');
+  const brand = '<style>html{--brand-wordmark:url(' + svg('bolexa-wordmark.svg') + ')}';
   // Angular inlines the startup CSS. Fetch the rest immediately, but only block
   // the application on it. Even on a slow connection the preview can paint first.
   const sheet = html.match(/<link rel="stylesheet" href="([^"]+)"[^>]*>/);
@@ -273,6 +302,7 @@ if (!html.includes('data-route-preloads')) {
   writeFileSync(
     index,
     html
+      .replace('const demoEntry = true;', 'const demoEntry = ' + demo + ';')
       .replace('<style>', brand)
       .replace('href="bolexa.svg"', 'href="' + mark + '"')
       .replace('<link rel="icon"', hint + script + '<link rel="icon"')
@@ -280,6 +310,11 @@ if (!html.includes('data-route-preloads')) {
       .replace('</body>', `<script>(${preview})(${checkout})</script>${applyStyle}</body>`),
   );
 }
+
+const shell = readFileSync(index, 'utf8');
+const headers = securityHeaders(shell);
+writeFileSync(join(root, 'browser/_headers'), writeNetlifyRules(headers));
+if (!demo) process.exit(0);
 
 // Generate the wallet worker from this build. Changes to the shell or the asset
 // graph install a new cache before retiring the previous one.
@@ -291,14 +326,12 @@ const walletAssets = [
     ...imports('src/app/features/consumer/wallet.ts'),
     ...imports('src/app/shared/ui/access-denied/access-denied.ts'),
     ...imports('angular:styles/global:styles'),
-    'fonts/outfit-latin-wght-normal.woff2',
+    'fonts/onest-latin-wght-normal.woff2',
     'event-cover.svg',
   ]),
 ].map((file) => '/' + file);
 const worker = readFileSync(new URL('./wallet-worker.js', import.meta.url), 'utf8');
-const shell = readFileSync(index, 'utf8');
-const headers = securityHeaders(shell);
-writeFileSync(join(root, 'browser/_headers'), writeNetlifyRules(headers));
+
 const manifest =
   'const walletHeaders=' +
   JSON.stringify(headers) +

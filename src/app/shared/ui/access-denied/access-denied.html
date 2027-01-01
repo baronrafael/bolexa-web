@@ -4,8 +4,8 @@
     [eyebrow]="labels.code"
     [title]="labels.title"
     [description]="description()"
-    actionLink="/"
-    [actionLabel]="labels.actions.home"
+    [actionLink]="demo ? '/demo' : '/'"
+    [actionLabel]="demo ? labels.actions.switchRole : labels.actions.home"
   >
     @if (showEventsAction()) {
       <a class="btn btn-ghost" routerLink="/events">{{ labels.actions.events }}</a>

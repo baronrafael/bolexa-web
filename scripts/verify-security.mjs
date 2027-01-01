@@ -1,3 +1,4 @@
+import { chooseAccount } from './demo-account.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -64,7 +65,7 @@ try {
       ),
     );
     const routes = [
-      ['/', 'app-home'],
+      ['/', 'app-demo-entry'],
       ['/events', 'app-events-list'],
       ['/events/caracas-music-fest', 'app-sale-queue'],
       ['/events/final-de-temporada', 'app-event-detail'],
@@ -78,11 +79,7 @@ try {
       await expect(page.locator(selector).first()).toBeAttached();
     }
     await expect(page.getByAltText('Código QR de tu entrada')).toBeVisible();
-    await page
-      .getByRole('button', { name: /Comprador/ })
-      .first()
-      .click();
-    await page.getByRole('menuitemradio', { name: /Carlos Entrada/ }).click();
+    await chooseAccount(page, /Carlos Entrada/);
     await page.waitForURL('**/scan/events');
     const scanner = await page.goto('/scan/events/event-caracas-music-fest/scanner');
     checkHeaders(scanner.headers());

@@ -29,8 +29,8 @@
               },
               {
                 "glob": "LICENSE",
-                "input": "node_modules/@fontsource-variable/outfit",
-                "output": "fonts/outfit"
+                "input": "node_modules/@fontsource-variable/onest",
+                "output": "fonts/onest"
               },
               {
                 "glob": "LICENSE",
@@ -38,8 +38,8 @@
                 "output": "fonts/anton"
               },
               {
-                "glob": "outfit-latin-wght-normal.woff2",
-                "input": "node_modules/@fontsource-variable/outfit/files",
+                "glob": "onest-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/onest/files",
                 "output": "fonts"
               },
               {
@@ -74,6 +74,7 @@
               ],
               "outputHashing": "all"
             },
+            "public": { "define": { "BOLEXA_DEMO": "false" } },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -95,7 +96,8 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": { "setupFiles": ["src/test-setup.ts"] }
         }
       }
     }

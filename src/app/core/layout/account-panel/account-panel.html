@@ -1,0 +1,40 @@
+<section class="dropdown-content" aria-label="Mi cuenta">
+  <div class="identity">
+    <span aria-hidden="true">{{ auth.initials() }}</span>
+    <div>
+      <strong>{{ auth.currentUser().name }}</strong>
+      <p>{{ auth.currentUser().email }}</p>
+    </div>
+  </div>
+  @for (item of options; track item.title) {
+    <a
+      [routerLink]="item.url"
+      [queryParams]="item.vista ? { vista: item.vista } : null"
+      (click)="dismiss.emit()"
+      [class.divider]="item.url === '/security'"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg
+      >{{ item.title }}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </a>
+  }
+  @if (auth.demo) {
+    <a class="divider role-link" routerLink="/demo" (click)="dismiss.emit()"
+      ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-4-4M21 16H3l4 4" /></svg
+      >Cambiar de rol</a
+    >
+    @if (auth.hasRole('consumer')) {
+      <a class="role-link" routerLink="/demo" [info]="'buyers'" (click)="dismiss.emit()"
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 20q0-6 7-6t7 6M17 4q6 4 0 8m1 3q4 1 4 5" /></svg
+        >Cambiar de comprador</a
+      >
+    }
+    <button type="button" class="divider logout" (click)="signOut()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 3H5q-2 0-2 2v14q0 2 2 2h5M10 12h11m-4-4 4 4-4 4" /></svg
+      >Cerrar sesión
+    </button>
+  }
+</section>

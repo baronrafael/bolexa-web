@@ -4,7 +4,7 @@ import { publicCatalog, renderPublicPage } from '../server/public-page';
 import { publicOrigin } from '../src/app/core/content/public-metadata';
 
 async function prerender() {
-  const root = 'dist/bolexa-web/browser';
+  const root = join(process.argv[2] ?? 'dist/bolexa-web', 'browser');
   const shell = readFileSync(join(root, 'index.html'), 'utf8');
   if (shell.includes('<app-public-page') || !shell.includes('data-route-preloads')) {
     throw new Error('Run npm run build to regenerate the unrendered, optimized entry point.');

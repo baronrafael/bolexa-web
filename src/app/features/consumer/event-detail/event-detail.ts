@@ -55,7 +55,7 @@ export class EventDetail {
   // in another tab cannot reset the buyer's selection or form.
   readonly initialDetail = input<EventDetailModel | null>(null);
   private readonly route = inject(ActivatedRoute);
-  private readonly auth = inject(MockAuth);
+  protected readonly auth = inject(MockAuth);
   private readonly eventsRepository = inject(EventsRepository);
   private readonly router = inject(Router);
   private readonly queryParams = toSignal(this.route.queryParamMap);

@@ -2,7 +2,8 @@ import { securityRoutes } from './features/consumer/security/routes';
 import { profileRoutes } from './features/consumer/profile/profile.routes';
 import { inject } from '@angular/core';
 import { MockDatabase } from './data-access/mock/mock-database';
-import { CanMatchFn, Routes } from '@angular/router';
+import { demoEnabled } from './core/demo/mode';
+import { CanMatchFn, Router, Routes } from '@angular/router';
 import { demoRoleGuard, navigationRole } from './core/auth/demo-role-guard';
 import { purchasePages } from './core/navigation/purchase-pages';
 
@@ -15,14 +16,44 @@ const queuedSale: CanMatchFn = (_, [section, key]) =>
       (e) => e.requiresQueue && (section.path === 'events' ? e.slug : e.id) === key.path,
     );
 
+type PurchaseView = { canLeave?: () => boolean };
+const leavePurchase = (page: PurchaseView) => page?.canLeave?.() ?? true;
+
 const queue = {
+  canDeactivate: [leavePurchase],
   canMatch: [queuedSale],
   data: { purchaseBar: true },
   pathMatch: 'full' as const,
   loadComponent: purchasePages.queue,
 };
 
+const entry = () => import('./core/demo/demo-entry/demo-entry').then((m) => m.DemoEntry);
+const demoRoutes: Routes = demoEnabled
+  ? [
+      // Ask once per document. Returning to "/" via Inicio stays in the current role.
+      {
+        path: '',
+        pathMatch: 'full',
+        canMatch: [() => !inject(Router).navigated],
+        loadComponent: entry,
+        title: 'Elige tu rol | Bolexa',
+      },
+      { path: 'demo', loadComponent: entry, title: 'Elige tu rol | Bolexa' },
+    ]
+  : [];
 export const routes: Routes = [
+  ...demoRoutes,
+  // The payment page owns its compact header. Admission and role checks still run first.
+  { path: 'checkout/:eventId', title: 'Completa tu compra | Bolexa', ...queue },
+  {
+    path: 'checkout/:eventId',
+    title: 'Completa tu compra | Bolexa',
+    pathMatch: 'full',
+    canDeactivate: [leavePurchase],
+    canMatch: [demoRoleGuard],
+    data: { requiredRole: 'consumer', purchaseBar: true },
+    loadComponent: purchasePages.checkout,
+  },
   {
     path: '',
     loadComponent: () =>
@@ -38,18 +69,10 @@ export const routes: Routes = [
           import('./features/consumer/events-list/events-list').then((m) => m.EventsList),
       },
       { path: 'events/:eventSlug', ...queue },
-      { path: 'checkout/:eventId', title: 'Completa tu compra | Bolexa', ...queue },
       {
         path: 'events/:eventSlug',
         loadComponent: purchasePages.event,
         data: { purchaseBar: true },
-      },
-      {
-        path: 'checkout/:eventId',
-        title: 'Completa tu compra | Bolexa',
-        canMatch: [demoRoleGuard],
-        data: { requiredRole: 'consumer', purchaseBar: true },
-        loadComponent: purchasePages.checkout,
       },
       {
         path: 'checkout/:eventId/confirmation/:orderId',

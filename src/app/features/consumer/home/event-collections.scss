@@ -59,17 +59,18 @@ img {
 .copy {
   display: grid;
   gap: 0.1rem;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 strong {
-  font-size: 1rem;
+  font-size: 1.08rem;
+  letter-spacing: -0.015em;
   color: var(--color-base-content);
   line-height: 1.3;
 }
 .caption {
-  color: var(--color-link);
+  color: var(--color-subtle);
 }
 @container viewport (max-width: 58rem) {
   ol {

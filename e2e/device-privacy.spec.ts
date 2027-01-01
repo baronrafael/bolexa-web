@@ -1,3 +1,4 @@
+import { chooseAccount, openDemo } from '../scripts/demo-account.mjs';
 import { test, expect, type Page } from '@playwright/test';
 import { createInitialMockDatabase } from '../src/app/data-access/mock/mock-data';
 import { snapshotKey } from '../src/app/data-access/mock/demo-storage';
@@ -41,7 +42,7 @@ test('legacy accounts migrate once, the QR stays private and reset clears other 
   await expect(
     second.getByRole('main').getByText('Perfil de prueba', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Demo', exact: true }).click();
+  await openDemo(page);
   await page.getByRole('button', { name: 'Reiniciar demo' }).click();
   await page.getByRole('button', { name: 'Confirmar reinicio' }).click();
   await expect.poll(() => raw(page)).toBeNull();
@@ -112,10 +113,11 @@ for (const invalid of ['{"v":2,', '{"v":3,"data":"future"}']) {
       await expect(page.getByAltText('Código QR de tu entrada')).toHaveCount(0);
       await expect(page.getByText(/No se pudieron abrir los datos guardados/)).toBeVisible();
       expect(await raw(page)).toBe(invalid);
-      await page.getByRole('button', { name: 'Demo', exact: true }).click();
+      await openDemo(page);
       await page.getByRole('button', { name: 'Reiniciar demo' }).click();
       await page.getByRole('button', { name: 'Confirmar reinicio' }).click();
       await expect.poll(() => raw(page)).toBeNull();
+      await chooseAccount(page, /Andrea/);
       await page.goto('/my-tickets/ticket-1001');
       await expect(page.getByAltText('Código QR de tu entrada')).toBeVisible();
     },

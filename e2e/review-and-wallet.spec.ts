@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { expect, test, type Page } from '@playwright/test';
 
 const reference = (page: Page) => page.getByRole('textbox', { name: 'Referencia de pago' });
@@ -18,11 +19,7 @@ async function requestReview(page: Page, seat = false) {
 }
 async function openOrders(page: Page, id: string) {
   await page.goto('/');
-  await page
-    .getByRole('button', { name: /Comprador/ })
-    .first()
-    .click();
-  await page.getByRole('menuitemradio', { name: /Producciones Avila/ }).click();
+  await chooseAccount(page, /Producciones Avila/);
   await page.waitForURL('**/organizer/dashboard');
   await page.goto(path(id));
   await expect(button(page, 'Aprobar pago')).toBeVisible();
@@ -38,7 +35,7 @@ for (const approved of [true, false]) {
       const fresh = await context.newPage();
       await openOrders(fresh, general);
       const stale = await context.newPage();
-      await stale.goto(path(general));
+      await openOrders(stale, general);
       await button(stale, approved ? 'Rechazar' : 'Aprobar pago').click();
       await expect(stale.getByRole('dialog')).toBeVisible();
       await button(fresh, approved ? 'Aprobar pago' : 'Rechazar').click();
@@ -76,12 +73,7 @@ test('an expired seat cannot be approved, and a payment check never issues anoth
   await expect(button(org, 'Cerrar revisión')).toBeVisible();
   const other = await context.newPage();
   await other.goto('/');
-  await other
-    .getByRole('button', { name: /Organizador/ })
-    .first()
-    .click();
-  await other.getByRole('menuitemradio', { name: /Lucía/ }).click();
-  await other.waitForURL('**/events');
+  await chooseAccount(other, /Lucía/);
   await other.goto('/checkout/' + seated + '?tt-standup-platea=B1');
   await reference(other).fill('PM-111002');
   await other.getByRole('button', { name: /Simular pago aprobado/ }).click();

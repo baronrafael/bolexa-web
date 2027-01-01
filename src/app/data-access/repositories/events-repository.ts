@@ -17,7 +17,12 @@ export class EventsRepository {
 
   async listEvents(filters: EventFilters = {}): Promise<EventDetail[]> {
     await mockReadDelay();
+    return this.catalogSnapshot(filters);
+  }
 
+  // The local store is ready before bootstrapping. Consumers with immediate
+  // access can render the same catalog without a separate loading frame.
+  catalogSnapshot(filters: EventFilters = {}): EventDetail[] {
     const state = this.database.state();
     const query = filters.query ? normalizeSearch(filters.query) : undefined;
 

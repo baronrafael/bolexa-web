@@ -39,12 +39,20 @@ export class Sell {
     (method) => appLabels.checkout.paymentMethods[method],
   );
   protected readonly organizer = computed(() =>
-    this.auth.hasRole('organizer')
-      ? this.auth.currentUser()
-      : this.auth.demoUsers().find((user) => user.role === 'organizer'),
+    !this.auth.demo
+      ? undefined
+      : this.auth.hasRole('organizer')
+        ? this.auth.currentUser()
+        : this.auth.demoUsers().find((user) => user.role === 'organizer'),
   );
   protected open(destination: 'events/new' | 'dashboard') {
     const user = this.organizer();
-    if (user) void this.navigation.go(user.id, '/organizer/' + destination);
+    if (!user) return;
+    if (
+      !this.auth.hasRole('organizer') &&
+      !window.confirm('¿Cambiar al rol de organizador en esta pestaña?')
+    )
+      return;
+    void this.navigation.go(user.id, '/organizer/' + destination);
   }
 }

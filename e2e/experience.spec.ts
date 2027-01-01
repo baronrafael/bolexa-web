@@ -1,3 +1,4 @@
+import { chooseAccount, openHome } from '../scripts/demo-account.mjs';
 import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
@@ -7,7 +8,7 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
 }) => {
   await page.route('**/covers/*.avif', (route) => route.abort());
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
-  await page.goto('/');
+  await openHome(page);
   const hero = page.getByRole('region', { name: 'Eventos destacados' });
   const image = hero.locator('img.cover');
   await expect(image).toHaveAttribute('src', '/event-cover.svg');
@@ -60,6 +61,7 @@ test('organizer can edit inventory from the sales panel and keep the section whe
 }) => {
   await page.goto('/sell');
   await expect(page.getByRole('link', { name: /Ver evento de ejemplo/ })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Ver panel de ventas' }).click();
   await expect(page.getByRole('heading', { name: 'Resumen de ventas' })).toBeVisible();
   await page
@@ -91,8 +93,7 @@ test('organizer can edit inventory from the sales panel and keep the section whe
 
 test('gate search across venue and organizer recovers from no results', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: /Comprador/ }).click();
-  await page.getByRole('menuitemradio', { name: /Carlos Entrada/ }).click();
+  await chooseAccount(page, /Carlos Entrada/);
   const input = page.getByRole('searchbox', { name: /Buscar evento/ });
   await input.fill('sin-coincidencias');
   await expect(page.getByText(/No encontramos eventos/)).toBeVisible();

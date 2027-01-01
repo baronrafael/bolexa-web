@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { test, expect, type Page } from '@playwright/test';
 import { holdPayments, readState as state, savedState, saveState } from './demo-state';
 import { enterSale } from '../scripts/enter-sale.mjs';
@@ -19,10 +20,7 @@ const enter = async (p: Page, ref = 'PM-123889') => {
 const receipt = (p: Page) => p.getByRole('heading', { name: 'Tu entrada está lista' });
 async function organizer(page: Page) {
   await page.goto('/');
-  await button(page, /Comprador/)
-    .first()
-    .click();
-  await page.getByRole('menuitemradio', { name: /Producciones Avila/ }).click();
+  await chooseAccount(page, /Producciones Avila/);
   await page.waitForURL('**/organizer/dashboard');
 }
 const price = (p: Page) => p.getByRole('spinbutton', { name: /Precio/ });
@@ -201,6 +199,8 @@ for (const { action, disconnected } of [
 
 test('a reload on submit cannot strand a partial order', async ({ page }) => {
   await enter(page);
+  // Confirm the intentional reload when the browser protects the in-progress payment.
+  page.once('dialog', (d) => d.accept());
   // Interrupt on the first durable order write, independently of the speed of the device.
   await page.evaluate((key) => {
     const save = Storage.prototype.setItem;
@@ -212,6 +212,31 @@ test('a reload on submit cannot strand a partial order', async ({ page }) => {
   await Promise.all([page.waitForEvent('load'), approve(page).click()]);
   await expect(page.getByRole('main')).toContainText('Compra confirmada');
   await expect(approve(page)).toHaveCount(0);
+  expect((await orders(page)).map((o) => o.status)).toEqual(['paid']);
+});
+
+test('a cancelled reload during payment keeps one receipt and no second payment button', async ({
+  page,
+}) => {
+  await enter(page);
+  const gate = await holdPayments(page);
+  try {
+    await approve(page).click();
+    await expect.poll(gate.pending).toBe(1);
+    const stayed = page.waitForEvent('dialog').then(async (d) => {
+      const type = d.type();
+      await d.dismiss();
+      return type;
+    });
+    await page.evaluate(() => location.reload());
+    expect(await stayed).toBe('beforeunload');
+  } finally {
+    await gate.release();
+  }
+  await expect(page.getByRole('heading', { name: 'Compra confirmada' })).toBeVisible();
+  await expect(approve(page)).toHaveCount(0);
+  await page.getByRole('link', { name: 'Ver mi compra' }).click();
+  await expect(receipt(page)).toBeVisible();
   expect((await orders(page)).map((o) => o.status)).toEqual(['paid']);
 });
 
@@ -257,6 +282,7 @@ test('an older interrupted order is recoverable and cannot be silently replaced'
 test('editing capacity from an old tab keeps a newer price', async ({ page, context }) => {
   await organizer(page);
   const second = await context.newPage();
+  await organizer(second);
   await Promise.all([edit(page), edit(second)]);
   await price(page).fill('30');
   await save(page);

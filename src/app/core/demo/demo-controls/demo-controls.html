@@ -1,84 +1,59 @@
-<div (focusout)="onBlur($event)" class="dropdown">
-  <button
-    class="btn btn-ghost btn-sm text-muted"
-    type="button"
-    aria-haspopup="dialog"
-    [attr.aria-expanded]="isOpen()"
-    (click)="toggleMenu()"
-  >
-    {{ labels.trigger }}
-  </button>
-
-  @if (isOpen()) {
-    <div
-      class="dropdown-content w-80 p-4 text-left max-sm:w-auto"
-      role="dialog"
-      [attr.aria-label]="labels.title"
-    >
-      <div class="flex items-start justify-between gap-3">
-        <p class="eyebrow text-primary">
-          {{ labels.title }}
-        </p>
-        <button class="btn btn-ghost btn-xs" type="button" (click)="closeMenu(true)">
-          {{ labels.close }}
-        </button>
-      </div>
-      <p class="mt-2 text-sm leading-6 text-subtle">{{ labels.description }}</p>
-
-      <div class="mt-4 grid gap-2 text-xs text-subtle">
-        <p class="rounded-field bg-base-200 p-3 font-semibold">
-          {{ labels.featuredEvent }}
-        </p>
-        <p class="rounded-field bg-base-200 p-3 font-mono font-semibold">
-          {{ labels.qrCode }}
-        </p>
-      </div>
-
-      <div class="mt-3 grid grid-cols-2 gap-2">
-        <button class="btn btn-secondary btn-sm" type="button" (click)="copyQrCode()">
-          {{ labels.copyQr }}
-        </button>
-        <button class="btn btn-success btn-sm" type="button" (click)="openDemo(scannerLink)">
-          {{ labels.openScannerWithQr }}
-        </button>
-      </div>
-
-      @if (copyDone()) {
-        <p class="text-success text-sm mt-2" role="status">{{ labels.copyDone }}</p>
-      }
-      @if (copyFailed()) {
-        <p role="alert" class="text-warning text-sm mt-2">
-          No se pudo copiar. Selecciona el código de prueba y cópialo manualmente.
-        </p>
-      }
-      <div class="mt-4 rounded-field bg-primary/10 p-3 text-xs leading-5 text-base-content">
-        <p class="font-bold text-primary">{{ labels.happyPathTitle }}</p>
-        <p class="mt-1">{{ labels.happyPath }}</p>
-      </div>
-
-      <div class="mt-4 grid grid-cols-2 gap-2">
-        @for (link of demoLinks; track link.path) {
-          <button class="btn btn-ghost btn-sm justify-start" type="button" (click)="openDemo(link)">
-            {{ link.label }}
-          </button>
-        }
-      </div>
-
-      @if (confirming()) {
-        <p role="alert" class="mt-4 text-sm text-warning">
-          Se borrarán del navegador los datos de perfil, compras, entradas, incidencias y demás
-          cambios de todas las cuentas de prueba.
-        </p>
-        <button class="btn btn-ghost w-full mt-2" (click)="confirming.set(false)">Cancelar</button>
-      }
-      <button
-        class="btn mt-3 w-full"
-        [class.btn-error]="confirming()"
-        [class.btn-outline]="!confirming()"
-        (click)="resetDemoData()"
-      >
-        {{ confirming() ? 'Confirmar reinicio' : labels.reset }}
-      </button>
-    </div>
-  }
+<p class="note">Usa datos ficticios. No se harán cobros.</p>
+<div class="actions">
+  <button type="button" (click)="message.set(''); tools.showModal()">Guía de la demo</button>
+  <button type="button" (click)="message.set(''); confirm.showModal()">Reiniciar demo</button>
 </div>
+@if (message() && !tools.open) {
+  <p role="status" class="text-sm text-center">{{ message() }}</p>
+}
+<dialog
+  (keydown.escape)="$event.stopPropagation()"
+  #tools
+  aria-labelledby="tips"
+  (close)="message.set('')"
+>
+  <h2 class="section-title" id="tips">Guía de la demo</h2>
+  <p>
+    Elige un rol en cada pestaña. Los cambios se comparten en este navegador y se borran tras 30
+    días de inactividad.
+  </p>
+  <p>
+    Prueba la fila en Caracas Music Fest o elige otro evento para comprar directamente. También
+    puedes transferir una entrada entre compradores.
+  </p>
+  <p>Código de prueba de Caracas Music Fest</p>
+  <strong class="select-all">{{ code }}</strong>
+  <div class="actions">
+    <button type="button" (click)="copy()">Copiar código</button
+    ><button type="button" (click)="scan()">Entrar como personal de acceso</button>
+  </div>
+  @if (message() && tools.open) {
+    <p role="status">{{ message() }}</p>
+  }
+  <button type="button" class="btn btn-primary" (click)="tools.close()">Cerrar</button>
+</dialog>
+<dialog
+  (keydown.escape)="$event.stopPropagation()"
+  #confirm
+  aria-labelledby="restart"
+  aria-describedby="warning"
+>
+  <h2 class="section-title" id="restart">¿Reiniciar la demo?</h2>
+  <p id="warning">
+    Se borrarán las compras, las transferencias y los demás cambios de todos los perfiles en este
+    navegador, incluidas las otras pestañas. Esta acción es irreversible.
+  </p>
+  <div class="actions">
+    <button
+      type="button"
+      class="btn btn-outline"
+      [disabled]="resetting()"
+      (click)="confirm.close()"
+    >
+      Cancelar
+    </button>
+    <button type="button" class="btn btn-error" [disabled]="resetting()" (click)="reset(confirm)">
+      Confirmar reinicio
+    </button>
+  </div>
+</dialog>

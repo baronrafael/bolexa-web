@@ -5,6 +5,12 @@ import type { EventForm } from './event-form/event-form';
 export const organizerRoutes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   {
+    path: 'notifications',
+    title: 'Notificaciones del organizador | Bolexa',
+    loadComponent: () =>
+      import('./organizer-notices/organizer-notices').then((m) => m.OrganizerNotices),
+  },
+  {
     path: 'dashboard',
     title: 'Panel del organizador | Bolexa',
     loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard),

@@ -1,3 +1,4 @@
+import { chooseAccount } from './demo-account.mjs';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 import { staticServer } from './static-server.mjs';
@@ -16,11 +17,7 @@ const qr = (p) => p.getByAltText('Código QR de tu entrada');
 const ready = (p) => p.getByText('Acceso sin conexión listo', { exact: true });
 const button = (p, name) => p.getByRole('button', { name, exact: true });
 const account = async (p, name) => {
-  await p
-    .getByRole('button', { name: /Comprador|Escáner/ })
-    .first()
-    .click();
-  await p.getByRole('menuitemradio', { name }).click();
+  await chooseAccount(p, name);
 };
 const inspect = async (p) => {
   const urls = await p.evaluate(async () => {
@@ -121,6 +118,9 @@ async function verify(baseURL, mobile) {
     const first = await qr(p).getAttribute('src');
     await button(p, 'Ampliar QR').click();
     const dialog = p.getByRole('dialog');
+    const word = dialog.locator('.brand-word');
+    await expect(word).toHaveText('Bolexa');
+    await expect(word).toHaveCSS('background-image', /^url\("data:image\/svg\+xml/);
     await dialog.getByRole('link', { name: 'Entrada siguiente' }).click();
     await expect(dialog).toContainText('2 de 2');
     await expect(qr(p)).not.toHaveAttribute('src', first);
@@ -149,7 +149,6 @@ async function verify(baseURL, mobile) {
     await p.getByText('Ver código manual').click();
     const code = await p.locator('details p.select-all').innerText();
     await account(p, /Andrea/);
-    await p.waitForURL('**/events');
     await connection(false);
     const denied = await open(pass);
     await expect(denied.locator('app-empty-state')).toBeVisible();
@@ -163,12 +162,13 @@ async function verify(baseURL, mobile) {
     await button(p, 'Confirmar ingreso').click();
     await expect(p.getByText('Ingreso registrado', { exact: true }).first()).toBeVisible();
     await account(p, /Lucía/);
-    await p.waitForURL('**/events');
     await connection(false);
-    const used = await open(pass);
-    await expect(used.getByText('Usada', { exact: true }).first()).toBeVisible();
-    await expect(qr(used)).toHaveCount(0);
-    await inspect(used);
+    // Stay in Lucía's tab. A new tab has its own account.
+    const offlinePass = await p.goto(pass);
+    assert(offlinePass.fromServiceWorker());
+    await expect(p.getByText('Usada', { exact: true }).first()).toBeVisible();
+    await expect(qr(p)).toHaveCount(0);
+    await inspect(p);
     console.log(
       (mobile ? 'Móvil' : 'Escritorio') +
         ' · Compra, QR, recuperación de archivos, recarga, dos entradas, transferencia y pase usado comprobados sin red.',

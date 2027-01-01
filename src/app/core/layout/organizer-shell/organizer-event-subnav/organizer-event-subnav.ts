@@ -22,7 +22,7 @@ export class OrganizerEventSubnav {
     'ticket-types': 'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3',
     orders: 'M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h6',
     attendees:
-      'M3 21v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 4a4 4 0 0 1 0 7m1 3q5 0 5 2 5 5v2',
+      'M3 21v-3a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v3M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 4a4 4 0 0 1 0 7m1 3c3 0 5 2 5 5v2',
     reports: 'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
   };
   protected readonly labels = organizerLabels.organizerEventSubnav;

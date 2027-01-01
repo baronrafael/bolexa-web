@@ -1,27 +1,49 @@
 <div class="gate workspace min-h-screen bg-base-100 text-base-content">
   <header class="border-b border-line">
-    <div class="shell-header mx-auto max-w-5xl gap-2">
-      <div>
-        <a class="brand-link" routerLink="/">{{ labels.name }}</a>
-      </div>
-
-      <div class="shell-actions">
-        @defer (on interaction) {
-          <app-demo-controls [initiallyOpen]="true" />
-        } @placeholder {
-          <button
-            class="btn btn-ghost btn-sm text-muted demo-trigger"
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-          >
-            Demo
-          </button>
-        } @error {
-          <button type="button" class="btn btn-ghost btn-sm" disabled>Demo sin conexión</button>
-        }
-        <app-demo-role-switcher />
-      </div>
+    <div class="shell-header mx-auto max-w-5xl" [class.has-event]="active()">
+      <a class="brand-link" routerLink="/" aria-label="Inicio de Bolexa"
+        ><span class="brand-word">{{ labels.name }}</span>
+        <span class="text-link text-base">{{ ' ' + labels.product }}</span></a
+      >
+      @if (active(); as event) {
+        <label class="chooser">
+          <span>{{ event.title }}</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+          <select aria-label="Evento activo" #select (change)="changeEvent(select)">
+            @for (item of events(); track item.id) {
+              <option [selected]="item.id === event.id" [value]="item.id">{{ item.title }}</option>
+            }
+          </select>
+        </label>
+      }
+      <span
+        role="status"
+        class="connection"
+        [class.text-link]="online()"
+        [class.text-warning]="!online()"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          @if (online()) {
+            <path
+              d="M2 8a16 16 0 0 1 20 0M5.5 11.5a11 11 0 0 1 13 0M9 15a5.6 5.6 0 0 1 6 0M12 19v.2"
+            />
+          } @else {
+            <path
+              d="M3 3l18 18M2 8q1-1 3-2m4-1a16 16 0 0 1 13 3M5.5 11.5q1-1 3-1.6m6-.1q2 .4 4 1.7M9 15a5.6 5.6 0 0 1 6 0M12 19v.2"
+            />
+          }</svg
+        >{{ online() ? 'En línea' : 'Sin conexión' }}
+      </span>
+      @if (active()) {
+        <span class="save" [class.text-warning]="!saved()" role="status">
+          <svg aria-hidden="true" viewBox="0 0 24 24" [class.text-link]="saved()">
+            <circle cx="12" cy="12" r="9" />
+            <path [attr.d]="saved() ? 'M8 12l3 3 5-6' : 'M12 7v6m0 3v.2'" />
+          </svg>
+          {{ saved() ? 'Guardado local' : 'Sin guardar' }}</span
+        >
+      }
+      <app-account-menu />
     </div>
   </header>
 

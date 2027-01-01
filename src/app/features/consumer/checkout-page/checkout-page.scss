@@ -1,11 +1,28 @@
+:host {
+  display: block;
+  container: viewport / inline-size;
+}
 .back {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.5rem;
   min-height: var(--target);
+  font-size: 0.875rem;
+  font-weight: 640;
   color: var(--color-link);
-  font-size: 0.95rem;
-  font-weight: 580;
+}
+@media (width<40rem) {
+  :host {
+    --page-gutter: var(--mobile-gutter);
+  }
+  .shell-header {
+    padding-inline: var(--mobile-gutter);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main.page-enter {
+    animation: page-in var(--duration-ui) var(--ease-interface);
+  }
 }
 .payment-bar {
   margin-top: 1rem;
@@ -108,7 +125,6 @@ details[open] summary svg {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   }
   app-checkout-actions {
-    display: block;
     max-width: 40rem;
     margin: auto;
   }

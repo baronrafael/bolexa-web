@@ -3,7 +3,6 @@ article {
 }
 .holder,
 .toolbar,
-.brand,
 .zoom span,
 summary,
 .toolbar button {
@@ -112,7 +111,7 @@ dialog {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #020409f2;
+  background: #040d0ef2;
 }
 .viewer {
   padding: 0.5rem min(0.75rem, 3vw) 1rem;
@@ -125,17 +124,8 @@ dialog::backdrop {
   width: 100%;
   padding-left: 0.5rem;
 }
-.brand {
+.brand-word {
   font-size: min(1.25rem, 6vw, 7dvh);
-  font-weight: 780;
-  letter-spacing: -0.035em;
-  gap: 0.3rem;
-}
-.brand::before {
-  content: '';
-  width: 1.35em;
-  height: 1.35em;
-  background: var(--brand-mark, url('/bolexa.svg')) center / contain no-repeat;
 }
 .toolbar button {
   min-width: var(--target);

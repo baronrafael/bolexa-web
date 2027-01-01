@@ -60,7 +60,7 @@
             <h3 class="font-bold text-base-content">
               {{ labels.purchaseRestrictedTitle }}
             </h3>
-            {{ labels.purchaseRestrictedDescription }}
+            {{ auth.demo ? labels.purchaseRestrictedDescription : labels.publicDescription }}
           </div>
         } @else if (firstAvailable(); as first) {
           <div

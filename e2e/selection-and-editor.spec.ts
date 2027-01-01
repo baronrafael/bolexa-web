@@ -29,6 +29,12 @@ test('organizer edits two tiers, reorders zones and publishes the reviewed event
   page,
 }) => {
   await page.goto('/sell');
+  const create = page.getByRole('button', { name: 'Crear evento' });
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await create.click();
+  await expect(page).toHaveURL(/\/sell$/);
+  await expect(page.getByRole('button', { name: /Mi cuenta · Comprador/ })).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Crear evento' }).click();
   const form = page.locator('app-event-form form');
   await form.getByRole('textbox', { name: 'Título' }).fill('Ensayo en Caracas');

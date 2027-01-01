@@ -3,7 +3,8 @@ import type { ScanResultStatus } from '../../data-access/models';
 
 export const scannerLabels = {
   shell: {
-    name: 'Bolexa Scan',
+    name: 'Bolexa',
+    product: 'Scan',
     ariaLabel: 'Escáner',
     links: {
       events: 'Eventos',

@@ -3,15 +3,30 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Exercise the generated HTML, including the first frame before the full CSS arrives.
-export async function verifyStartupPreviews(browser, localUrl) {
+export async function verifyStartupPreviews(browser, localUrl, publicHome = false) {
   const checkout = '/checkout/event-final-temporada?tt-final-general=1';
-  const cases = [
-    ['/', '.home-cover .poster-title', '.spotlight h1', 390],
-    ['/events/caracas-music-fest', '.detail-start .poster-title', '.poster h1', 320],
-    [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 390],
-    [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 768],
-  ];
-  for (const [path, initial, interactive, width] of cases) {
+  const cases = publicHome
+    ? [320, 390, 848, 1120, 1366].map((width) => [
+        '/',
+        '.home-cover .poster-title',
+        '.spotlight h1',
+        width,
+        'Anton',
+      ])
+    : [
+        ['/events/caracas-music-fest', '.detail-start .poster-title', '.poster h1', 320, 'Anton'],
+        ['/events/noches-de-stand-up', '.detail-start .poster-title', '.poster h1', 360, 'Onest'],
+        [
+          '/events/tech-summit-venezuela',
+          '.detail-start .poster-title',
+          '.poster h1',
+          390,
+          'Onest',
+        ],
+        [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 390, 'Onest'],
+        [checkout, '.purchase-start .page-title', 'app-checkout-page h1', 768, 'Onest'],
+      ];
+  for (const [path, initial, interactive, width, font] of cases) {
     const page = await browser.newPage({
       viewport: { width, height: 844 },
       isMobile: true,
@@ -37,7 +52,11 @@ export async function verifyStartupPreviews(browser, localUrl) {
           Array.from(document.fonts).some(
             (face) => face.family === family && face.status === 'loaded',
           ),
-        path === checkout ? 'Outfit' : 'Anton',
+        font,
+      );
+      assert.ok(
+        (await preview.evaluate((el) => getComputedStyle(el).fontFamily)).startsWith(font),
+        path,
       );
       const title = await preview.textContent();
       const before = await preview.boundingBox();
@@ -83,7 +102,13 @@ export async function verifyStartupPreviews(browser, localUrl) {
       await page.close();
     }
   }
-  console.log('Portada, evento y compra comprobados antes y después de cargar los estilos.');
+  if (publicHome) {
+    console.log(
+      'Portada pública comprobada antes y después de cargar los estilos en cinco anchos.',
+    );
+    return;
+  }
+  console.log('Evento y compra comprobados antes y después de cargar los estilos.');
 
   // Inspect only the static preview. The app may legitimately select a different
   // cover or redirect the visitor once it has read the stored account.
@@ -93,7 +118,7 @@ export async function verifyStartupPreviews(browser, localUrl) {
     [event, () => localStorage.setItem('bolexa.mock-db.v1', '{}')],
     ['/events/unknown'],
     ['/events?city=Caracas'],
-    [checkout, () => localStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada')],
+    [checkout, () => sessionStorage.setItem('bolexa.current-user-id.v1', 'user-carlos-entrada')],
     ['/checkout/event-caracas-music-fest/confirmation/order-1001'],
   ]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
@@ -154,8 +179,11 @@ async function verifyCheckoutFallback(browser, outputs, localUrl) {
   }
 }
 
-// Hold inventory so a module download is distinguishable from actual confirmation.
-async function verifyReceiptPreloads(browser, outputs, localUrl) {
+async function verifyIntentPreloads(browser, outputs, localUrl) {
+  const home = Object.keys(outputs).find((key) =>
+    outputs[key].entryPoint?.endsWith('/home/home.ts'),
+  );
+  assert.ok(home);
   const entry = Object.keys(outputs).find((key) =>
     outputs[key].entryPoint?.endsWith('/confirmation/confirmation.ts'),
   );
@@ -172,6 +200,29 @@ async function verifyReceiptPreloads(browser, outputs, localUrl) {
         (value) => Object.defineProperty(navigator, 'connection', { value }),
         connection,
       );
+      const enabled = !connection.saveData && connection.effectiveType === '4g';
+      const homeUrl = localUrl('/' + home);
+      let homeRequests = 0;
+      await page.goto(localUrl('/'));
+      const buyerOption = page.getByRole('button', { name: /Comprador/ });
+      await buyerOption.waitFor();
+      assert.equal(
+        await page.evaluate((url) => performance.getEntriesByName(url).length, homeUrl),
+        0,
+        'Precarga de la cartelera antes de elegir comprador',
+      );
+      page.on('request', (req) => {
+        if (req.url() === homeUrl) homeRequests++;
+      });
+      const prepared = enabled ? page.waitForResponse(homeUrl) : null;
+      await buyerOption.click();
+      await page.locator('#buyers').waitFor();
+      if (prepared) await prepared;
+      assert.equal(homeRequests, enabled ? 1 : 0, JSON.stringify(connection));
+      await page.getByRole('button', { name: /Lucía/ }).click();
+      await page.locator('.spotlight h1').waitFor();
+      assert.equal(homeRequests, 1, 'Descarga duplicada de la cartelera');
+
       const receipt = localUrl('/' + entry);
       let requests = 0;
       page.on('request', (request) => {
@@ -181,7 +232,6 @@ async function verifyReceiptPreloads(browser, outputs, localUrl) {
       const reference = page.getByRole('textbox', { name: 'Referencia de pago' });
       await reference.fill('PM-341191');
       assert.equal(requests, 0, 'Precarga del recibo antes de enviar el pago');
-      const enabled = !connection.saveData && connection.effectiveType === '4g';
       if (enabled) {
         await page.getByRole('button', { name: 'Simular pago rechazado' }).click();
         await page
@@ -191,6 +241,7 @@ async function verifyReceiptPreloads(browser, outputs, localUrl) {
         assert.equal(requests, 0, 'Precarga de un recibo al rechazar un pago');
         await reference.fill('PM-341192');
       }
+      // Hold inventory to distinguish module preloading from actual confirmation.
       const lock = 'bolexa-demo-inventory';
       const release = await page.evaluateHandle(
         (name) =>
@@ -220,7 +271,7 @@ async function verifyReceiptPreloads(browser, outputs, localUrl) {
       await page.close();
     }
   }
-  console.log('Recibo comprobado con conexión normal, ahorro de datos y 2G.');
+  console.log('Cartelera y recibo comprobados con conexión normal, ahorro de datos y 2G.');
 }
 
 // Block the real, hashed module in a cold browser. A dev-server mock cannot catch
@@ -230,6 +281,7 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
   const checkout = '/checkout/event-caracas-music-fest';
   const profile = '/profile';
   const cases = [
+    ['demo-entry/demo-entry', '/'],
     ['styles', profile],
     ['main', profile],
     ['profile/profile', profile],
@@ -258,7 +310,10 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
     const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
     try {
       page.setDefaultTimeout(6000);
-      await page.addInitScript((id) => localStorage.setItem('bolexa.current-user-id.v1', id), user);
+      await page.addInitScript(
+        (id) => sessionStorage.setItem('bolexa.current-user-id.v1', id),
+        user,
+      );
       const pattern = '**/' + file;
       let loads = 0;
       page.on('request', (request) => {
@@ -293,6 +348,6 @@ export async function verifyRouteRecovery(browser, root, localUrl) {
     }
   }
   await verifyCheckoutFallback(browser, outputs, localUrl);
-  await verifyReceiptPreloads(browser, outputs, localUrl);
+  await verifyIntentPreloads(browser, outputs, localUrl);
   console.log('Recuperación de rutas comprobada en ' + (cases.length + 1) + ' escenarios.');
 }

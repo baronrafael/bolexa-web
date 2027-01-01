@@ -1,0 +1,45 @@
+@let guest = auth.hasRole('visitor');
+@if (!guest || auth.demo) {
+  <button
+    type="button"
+    [class.login]="guest"
+    [attr.aria-label]="
+      guest
+        ? 'Iniciar sesión'
+        : 'Mi cuenta · ' + roles[auth.currentRole()] + ' · ' + auth.currentUser().name
+    "
+    [attr.aria-expanded]="guest ? null : open()"
+    (click)="toggle()"
+    (keydown.arrowdown)="!guest && open.set(true)"
+  >
+    @if (guest) {
+      <span
+        ><svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21a7 7 0 0 1 14 0" />
+        </svg>
+        Iniciar sesión</span
+      >
+    } @else {
+      <span>{{ auth.initials() }}</span>
+    }
+  </button>
+}
+@if (open()) {
+  @defer (on immediate) {
+    <app-account-panel (dismiss)="close(true)" />
+  } @loading (after 150ms) {
+    <p class="dropdown-content p-4 text-sm" role="status">Abriendo…</p>
+  } @error {
+    <p class="dropdown-content p-4 text-sm" role="alert">
+      No pudimos cargar el menú. Vuelve a intentarlo.
+    </p>
+  }
+}

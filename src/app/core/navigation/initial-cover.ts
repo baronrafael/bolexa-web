@@ -1,4 +1,5 @@
 import { DOCUMENT, inject } from '@angular/core';
+import { demoEnabled } from '../demo/mode';
 import { MockDatabase } from '../../data-access/mock/mock-database';
 import { isOnSale } from '../../data-access/event-availability';
 import { coverImage, coverSizes } from '../../shared/ui/event-cover';
@@ -10,7 +11,7 @@ export function prepareInitialCover() {
   const document = inject(DOCUMENT);
   const path = document.location.pathname;
   const slug = /^\/events\/([^/]+)\/?$/.exec(path)?.[1];
-  if ((!slug && path !== '/') || !canPreload()) return;
+  if ((!slug && (path !== '/' || demoEnabled)) || !canPreload()) return;
   const user = inject(MockAuth).currentUser();
   // Let the personalized carousel select its own image instead of guessing.
   if (!slug && (user.preferredCity || user.interests?.length)) return;

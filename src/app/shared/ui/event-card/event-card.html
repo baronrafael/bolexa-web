@@ -1,4 +1,7 @@
-<article class="relative panel event-card h-full overflow-hidden" [class.compact]="compact()">
+<article
+  class="relative panel event-card zoom-cover h-full overflow-hidden"
+  [class.compact]="compact()"
+>
   <a
     [appPrepareEvent]="eventDetail().event.requiresQueue"
     (click)="opened.emit()"
@@ -31,11 +34,11 @@
         ><time [attr.datetime]="eventDetail().event.startsAt">{{ time() }}</time>
       </div>
       @if (headingLevel() === 2) {
-        <h2 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
+        <h2 class="font-bold leading-tight text-base-content">
           {{ eventDetail().event.title }}
         </h2>
       } @else {
-        <h3 class="mt-1.5 text-xl leading-tight font-bold text-base-content">
+        <h3 class="font-bold leading-tight text-base-content">
           {{ eventDetail().event.title }}
         </h3>
       }

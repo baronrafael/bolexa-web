@@ -21,15 +21,15 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { DemoRoleSwitcher } from '../../auth/demo-role-switcher/demo-role-switcher';
+import { AccountMenu } from '../account-menu/account-menu';
+import { HeaderBell } from '../header-bell/header-bell';
 import { MockAuth } from '../../auth/mock-auth';
 import { appLabels } from '../../content/app-labels';
-import { DemoControls } from '../../demo/demo-controls/demo-controls';
 
 @Component({
   selector: 'app-public-shell',
   host: { '(window:offline)': 'online.set(false)', '(window:online)': 'online.set(true)' },
-  imports: [DemoControls, DemoRoleSwitcher, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AccountMenu, HeaderBell, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './public-shell.html',
   styleUrl: './public-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,26 +83,10 @@ export class PublicShell {
       !this.walletOffline(),
   );
   protected readonly links = [
-    { label: 'Inicio', path: '/', icon: 'M3 10 12 3l9 7v10H15v-7H9v7H3Z' },
-    {
-      label: 'Explorar',
-      path: '/events',
-      icon: 'M17.5 10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5L21 21',
-    },
-    {
-      label: 'Entradas',
-      path: '/my-tickets',
-      icon: 'M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4zM14 5v3m0 3v2m0 3v3',
-    },
-    {
-      label: 'Favoritos',
-      path: '/favorites',
-      icon: 'M20.5 5.8a5.6 5.6 0 0 0-8.5.6 5.6 5.6 0 0 0-8.5-.6C-.7 10.3 4.5 16 12 21c7.5-5 12.7-10.7 8.5-15.2Z',
-    },
-    {
-      label: 'Perfil',
-      path: '/profile',
-      icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a8 7 0 0 1 16 0v1',
-    },
+    { label: 'Inicio', path: '/', icon: 'home' },
+    { label: 'Explorar', path: '/events', icon: 'search' },
+    { label: 'Entradas', path: '/my-tickets', icon: 'tickets' },
+    { label: 'Favoritos', path: '/favorites', icon: 'heart' },
+    { label: 'Perfil', path: '/profile', icon: 'person' },
   ];
 }

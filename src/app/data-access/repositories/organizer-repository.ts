@@ -89,6 +89,15 @@ export class OrganizerRepository {
   private readonly auth = inject(MockAuth);
 
   readonly lastSavePersisted = this.database.lastSavePersisted;
+  pendingPayments(organizerId: string) {
+    const counts = new Map<string, number>();
+    for (const order of this.database.state().orders) {
+      if (needsReview(order)) counts.set(order.eventId, (counts.get(order.eventId) ?? 0) + 1);
+    }
+    return this.navigationEvents(organizerId)
+      .filter((event) => counts.has(event.id))
+      .map((event) => ({ ...event, count: counts.get(event.id)! }));
+  }
   navigationEvents(organizerId: string) {
     return this.database
       .state()

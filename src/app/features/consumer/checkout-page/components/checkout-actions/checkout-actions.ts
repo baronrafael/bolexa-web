@@ -19,6 +19,7 @@ export class CheckoutActions {
 
   readonly amount = input.required<string>();
 
+  protected readonly domain = appLabels.brand.demoDomain;
   protected readonly isDisabled = computed(
     () => this.expired() || this.selectedCount() === 0 || this.processing(),
   );

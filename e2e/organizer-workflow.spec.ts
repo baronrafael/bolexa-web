@@ -7,7 +7,7 @@ const attendees = 'app-organizer-attendee-list-item';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
+    sessionStorage.setItem('bolexa.current-user-id.v1', 'user-producciones-avila'),
   );
 });
 

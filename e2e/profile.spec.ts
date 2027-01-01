@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
-  await page.addInitScript(() => localStorage.setItem('bolexa.current-user-id.v1', 'user-lucia'));
+  await page.addInitScript(() => sessionStorage.setItem('bolexa.current-user-id.v1', 'user-lucia'));
   await page.goto('/profile');
   await expect(page.getByRole('heading', { name: 'Mi perfil' })).toBeVisible();
 });

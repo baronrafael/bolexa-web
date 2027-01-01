@@ -1,0 +1,108 @@
+<main id="entry">
+  <div id="hero">
+    <picture id="photo">
+      <source
+        media="(min-width:54rem)"
+        sizes="max(48vw, 150vh)"
+        srcset="
+          /covers/1533174072545-7a4b6ad7a6c3-768.avif   768w,
+          /covers/1533174072545-7a4b6ad7a6c3-1280.avif 1280w
+        "
+      />
+      <img
+        src="/covers/1533174072545-7a4b6ad7a6c3-768.avif"
+        srcset="
+          /covers/1533174072545-7a4b6ad7a6c3-384.avif 384w,
+          /covers/1533174072545-7a4b6ad7a6c3-768.avif 768w
+        "
+        sizes="100vw"
+        alt=""
+        fetchpriority="high"
+      />
+    </picture>
+    <span class="brand-word">Bolexa</span>
+    <strong aria-hidden="true">Nos vemos<br />adentro<span>.</span></strong>
+  </div>
+  <section id="choice" aria-labelledby="question">
+    <h1 id="question" #heading tabindex="-1" aria-live="polite">
+      @if (choosing()) {
+        ¿Qué quieres probar como <em>comprador</em>?
+      } @else {
+        ¿Con qué rol quieres ver la <em>demo</em>?
+      }
+    </h1>
+    @if (choosing()) {
+      <div id="buyers">
+        @for (account of accounts(); track account.user.id) {
+          <button
+            type="button"
+            class="pick"
+            [disabled]="busy()"
+            (click)="enter(account.user.id, account.path)"
+          >
+            <svg class="art" viewBox="0 0 60 60" aria-hidden="true">
+              <use [attr.href]="'/demo-roles.svg#' + account.icon" /></svg
+            ><span
+              ><b>{{ account.label }}</b
+              ><small
+                ><strong>{{ account.user.name }}</strong> · {{ account.detail }}</small
+              ></span
+            ><svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <use href="/demo-roles.svg#next" />
+            </svg>
+          </button>
+        } @empty {
+          <p>No hay compradores disponibles.</p>
+        }
+      </div>
+      <button type="button" class="link" id="back" (click)="showBuyers(false)">
+        <svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M20 12H4m7-7-7 7 7 7" /></svg
+        >Volver a los roles
+      </button>
+    } @else {
+      <div id="choices">
+        <button type="button" class="pick" [disabled]="busy()" (click)="showBuyers(true)">
+          <svg class="art" viewBox="0 0 60 60" aria-hidden="true">
+            <use href="/demo-roles.svg#pass" /></svg
+          ><span><b>Comprador</b><small>Compra, transfiere y recibe entradas.</small></span
+          ><svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24">
+            <use href="/demo-roles.svg#next" />
+          </svg>
+        </button>
+        @for (item of staff(); track item.role) {
+          @if (item.user; as user) {
+            <button
+              type="button"
+              class="pick"
+              [disabled]="busy()"
+              (click)="enter(user.id, staffHome(item.role))"
+            >
+              <svg class="art" viewBox="0 0 60 60" aria-hidden="true">
+                <use [attr.href]="'/demo-roles.svg#' + item.icon" /></svg
+              ><span
+                ><b>{{ item.label }}</b
+                ><small>{{ item.help }}</small></span
+              ><svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <use href="/demo-roles.svg#next" />
+              </svg>
+            </button>
+          }
+        }
+      </div>
+      <button
+        class="link"
+        type="button"
+        [disabled]="busy()"
+        (focus)="prepareHome()"
+        (pointerenter)="prepareHome()"
+        (click)="enter('visitor', '/')"
+      >
+        Explorar como visitante<svg class="line-icon" aria-hidden="true" viewBox="0 0 24 24">
+          <use href="/demo-roles.svg#go" />
+        </svg>
+      </button>
+    }
+    <app-demo-controls (resetDone)="showBuyers(false)" />
+  </section>
+</main>

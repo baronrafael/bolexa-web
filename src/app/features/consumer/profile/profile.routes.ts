@@ -11,6 +11,7 @@ const editor = {
 export const profileRoutes: Routes = [
   {
     path: 'profile',
+    canMatch: [demoRoleGuard],
     title: 'Perfil | Bolexa',
     loadComponent: () => import('./profile').then((m) => m.Profile),
   },

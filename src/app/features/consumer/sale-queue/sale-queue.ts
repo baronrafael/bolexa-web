@@ -87,6 +87,10 @@ export class SaleQueue {
     }
   });
 
+  private readonly editor = viewChild<CheckoutPage>('editor');
+  canLeave() {
+    return this.editor()?.canLeave() ?? true;
+  }
   private readonly purchase = viewChild<unknown, ElementRef<HTMLElement>>('purchase', {
     read: ElementRef,
   });

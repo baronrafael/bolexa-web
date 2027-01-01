@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -52,9 +53,7 @@ test('stores a domain without visiting it and keeps the incident timeline in its
   await expect(button('Guardar denuncia')).toBeDisabled();
   await page.getByRole('link', { name: /Ver denuncia/ }).click();
   await expect(page).toHaveURL(url);
-  await page.getByRole('button', { name: /Comprador/ }).click();
-  await page.getByRole('menuitemradio', { name: /Lucía/ }).click();
-  await page.waitForURL('**/events');
+  await chooseAccount(page, /Lucía/);
   await page.goto(url);
   await expect(main).toContainText('Caso no disponible');
   await expect(main).not.toContainText(domain);

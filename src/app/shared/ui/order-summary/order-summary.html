@@ -13,23 +13,27 @@
   } @else {
     <ul class="mt-4 grid gap-3">
       @for (item of items(); track $index) {
+        @let unit = inclusivePrices()?.[$index] ?? item.unitPrice;
         <li class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 text-sm">
-          <div class="min-w-0 flex-[1_1_8rem]">
-            <p class="font-semibold">
-              <span class="text-link">{{ item.quantity }} ×</span> {{ item.label }}
-            </p>
-            @if (item.quantity > 1) {
-              <p class="mt-1 text-muted">
-                {{ formatMoney(item.unitPrice, item.currency) }} por entrada sin servicio
-              </p>
-            }
-          </div>
-          <p class="font-bold text-base-content">
-            {{ formatMoney(item.quantity * item.unitPrice, item.currency) }}
+          <p class="min-w-0 flex-[1_1_8rem] font-semibold">
+            {{ item.quantity }} × {{ item.label }}
           </p>
+          <p class="font-bold text-base-content">
+            {{ formatMoney(item.quantity * unit, item.currency) }}
+          </p>
+          @if (item.quantity > 1) {
+            <p class="w-full text-muted">{{ formatMoney(unit, item.currency) }} por entrada</p>
+          }
         </li>
       }
     </ul>
+    <p class="mt-2 text-sm text-muted">
+      @if (inclusivePrices()) {
+        Servicio incluido
+      } @else {
+        Precios sin servicio. El desglose incluye el cargo del pedido.
+      }
+    </p>
   }
 
   <div class="mt-4 grid gap-2 ticket-edge pt-4 text-sm">

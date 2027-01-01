@@ -23,12 +23,13 @@ export function publicCatalog() {
   return events
     .filter(isOnSale)
     .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
-    .map(({ slug, title, description, coverImageUrl, startsAt, venueId }) => {
+    .map(({ slug, title, category, description, coverImageUrl, startsAt, venueId }) => {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('Invalid public slug');
       const venue = venues.find((v) => v.id === venueId)!;
       return {
         path: '/events/' + slug,
         title,
+        category,
         description,
         coverImageUrl,
         startsAt,
@@ -48,10 +49,13 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
   encapsulation: ViewEncapsulation.None,
   template: `
     <header>
-      <a class="brand-link" href="/">Bolexa</a>
+      <a class="brand-link" href="/"><span class="brand-word">Bolexa</span></a>
       <a class="text-sm text-muted" href="/events">Explorar eventos</a>
     </header>
-    <main [class]="catalog ? 'catalog-start catalog-list pt-5 lg:pt-10' : ''">
+    <main
+      [class]="catalog ? 'catalog-start catalog-list pt-5 lg:pt-10' : ''"
+      [class.billboard]="!catalog && !detail && !!featured"
+    >
       @if (catalog) {
         <div class="grid items-center gap-3 lg:grid-cols-[1fr_40%]">
           <h1 class="page-title">Explorar</h1>
@@ -75,7 +79,11 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
                 />
                 <img alt="" />
               </picture>
-              <h1 class="poster-title">{{ featured.title }}</h1>
+              <h1
+                class="poster-title"
+                [attr.data-poster]="featured.category"
+                [textContent]="featured.title"
+              ></h1>
             </div>
             <div class="public-info">
               <time [attr.datetime]="featured.startsAt">{{ featured.date }}</time>
@@ -134,6 +142,16 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
         height: 100%;
         object-fit: cover;
       }
+      app-public-page .billboard {
+        row-gap: 0;
+      }
+      app-public-page .home-start {
+        display: contents;
+      }
+      app-public-page .home-start .rail,
+      app-public-page .public-note {
+        grid-column: 1 / -1;
+      }
       app-public-page .public-info {
         padding: 1rem;
         line-height: 1.5;
@@ -142,14 +160,14 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
         margin: 0.25rem 0;
       }
       app-public-page time {
-        color: #93c5fd;
+        color: #7eeecb;
       }
       app-public-page nav a {
         display: flex;
         align-items: start;
         gap: 0.875rem;
         padding: var(--list-padding, 1rem) 0;
-        border-top: 1px solid #263043;
+        border-top: 1px solid #284147;
       }
       app-public-page nav a > div {
         display: grid;
@@ -175,15 +193,14 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
       }
       app-public-page nav p {
         font-size: 0.875rem;
-        color: #c2cadd;
+        color: #cddfde;
       }
       app-public-page .public-info a,
       app-public-page nav a:hover {
         text-decoration: underline;
       }
       app-public-page .public-note {
-        color: #aebbd0;
-        clear: both;
+        color: #a7bdbe;
         padding-block: 1rem;
       }
       app-public-page[data-preview] {
@@ -205,6 +222,7 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
       app-public-page[data-view='grid'] nav picture {
         width: 100%;
         aspect-ratio: 16/9;
+        border: 1px solid transparent;
         margin-bottom: 0.6rem;
       }
       app-public-page.startup[data-view='list'] nav.event-grid {
@@ -236,9 +254,6 @@ const PAGE = new InjectionToken<{ path: string; events: Catalog }>('Public page'
         margin-bottom: 0;
       }
       @media (min-width: 53rem) {
-        app-public-page .home-start ~ nav {
-          margin-left: 67%;
-        }
         app-public-page nav:not(.event-grid) picture {
           aspect-ratio: 1.3;
         }

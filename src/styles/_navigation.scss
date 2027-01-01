@@ -23,11 +23,24 @@
     letter-spacing: -0.04em;
     white-space: nowrap;
   }
-  .brand-link::before {
-    content: '';
-    width: 1.55em;
-    height: 1.55em;
-    background: var(--brand-mark, url('/bolexa.svg')) center/contain no-repeat;
+  // Keep the name in the accessibility tree and reserve its size before fonts load.
+  .brand-word {
+    display: inline-block;
+    flex: none;
+    width: 5.1em;
+    height: 1.25em;
+    overflow: hidden;
+    white-space: nowrap;
+    text-indent: 100%;
+    background: var(--brand-wordmark, url('/bolexa-wordmark.svg')) center / contain no-repeat;
+  }
+  @media print, (forced-colors: active) {
+    .brand-word {
+      background: none;
+      width: auto;
+      height: auto;
+      text-indent: 0;
+    }
   }
   .nav-strip {
     display: flex;
@@ -80,10 +93,6 @@
     .brand-link {
       font-size: 1.19rem;
     }
-    .brand-link::before {
-      width: 1.25em;
-      height: 1.25em;
-    }
     .shell-actions {
       gap: 0.125rem;
     }
@@ -104,17 +113,6 @@
     }
     .shell-actions > * {
       min-width: 0;
-    }
-    .shell-actions app-demo-role-switcher {
-      flex: 1;
-    }
-    .shell-actions .dropdown,
-    .shell-actions .btn {
-      width: 100%;
-    }
-    .shell-actions .btn {
-      font-size: 0.75rem;
-      padding-inline: 0.25rem;
     }
     .nav-strip a {
       min-height: 2rem;
@@ -167,18 +165,10 @@
   .nav-strip a {
     transition: color var(--duration-ui);
   }
-  .brand-link::before,
   .dock-nav a svg {
-    transition:
-      scale 140ms,
-      transform 180ms var(--ease-interface);
+    transition: scale 140ms;
   }
   .dock-nav a:active svg {
     scale: 0.92;
-  }
-  @media (hover: hover) {
-    .brand-link:hover::before {
-      transform: rotate(10deg);
-    }
   }
 }

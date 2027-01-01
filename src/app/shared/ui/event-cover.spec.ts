@@ -54,6 +54,18 @@ describe('Responsive event covers', () => {
     }
   });
 
+  it('keeps the subjects of the new posters in view in thumbnails and ticket summaries', () => {
+    for (const kind of ['thumbnail', 'pass'] as const) {
+      for (const slug of ['caracas-music-fest', 'lecheria-10k', 'noches-de-stand-up'] as const) {
+        expect(coverImage(demoCovers[slug], kind)).toMatchObject({
+          src: '/covers/' + slug + '-160.avif',
+          focusRight: true,
+        });
+      }
+      expect(coverImage(demoCovers['final-de-temporada'], kind).focusRight).toBe(false);
+    }
+  });
+
   it('removes failed candidates and recovers when the event changes', () => {
     @Component({
       imports: [EventCover],

@@ -11,23 +11,33 @@ Comprador, organizador y control de acceso comparten los estilos de [src/styles.
 
 ## Identidad y color
 
-El símbolo de entrada con la B se sirve desde `public/bolexa.svg`. Usa `brand-link` junto al nombre visible. La cabecera de carga y la aplicación comparten el mismo símbolo. La compilación incrusta la marca en el HTML para hacerla visible desde el primer fotograma.
+Las dos bandas de la «x» evocan una pulsera de acceso. Usa el [nombre dibujado](../../public/bolexa-wordmark.svg) en la cabecera pública, el panel de organización, Scan, los mensajes de recuperación y el visor QR. En el [icono de pestaña](../../public/bolexa.svg) la separación entre bandas mide aproximadamente 1,1 px al mostrarse a 16 px. Usa esta variante en espacios pequeños y conserva el dibujo original en el nombre completo y en el icono de inicio. En una foto ausente usa la [portada de respaldo](../../public/event-cover.svg). Deja el código QR y su margen blanco libres de marcas.
 
-Usa Outfit variable para navegación, precios, controles y lectura. Reserva `poster-title` (Anton en mayúsculas) para el nombre del evento sobre la foto de portada y de detalle. Las dos familias se sirven en WOFF2 latino desde el mismo origen. Precarga Outfit en todas las rutas y Anton solo en las que usan carteles. Usa `font-display: swap` en ambas para que se apliquen aunque la descarga termine después de la primera pintura.
+Dentro de `brand-link`, aplica `brand-word` a un elemento que contenga el nombre completo. Así se conserva el texto accesible y se recupera la versión de texto al imprimir o activar colores forzados. La compilación incrusta los dos SVG en el HTML inicial y en la versión sin conexión. El logotipo conserva su tamaño aunque falte la tipografía. Consulta [la guía de identidad](../../DESIGN.md) para ver el sistema completo.
+
+«Nos vemos adentro.» cierra la portada. En la compra y en la puerta, explica el precio, el estado de la entrada y la siguiente acción. La marca por sí sola nunca acredita el pago ni la validez de una entrada.
+
+Usa Onest variable para navegación, precios, controles y lectura. Usa `poster-title` con el atributo `data-poster` de la categoría en la portada, el detalle y sus vistas previas. Los títulos de teatro, conferencias y otros eventos conservan sus mayúsculas originales en Onest. Para conciertos, festivales, fiestas, carreras y deportes, usa Anton en mayúsculas. Las dos familias se sirven en WOFF2 latino desde el mismo origen. Precarga Onest en todas las rutas y Anton solo en las que usan carteles. Usa `font-display: swap` en ambas para que se apliquen aunque la descarga termine después de la primera pintura.
 
 | Uso                                     | Token                        | Color                     |
 | --------------------------------------- | ---------------------------- | ------------------------- |
-| Fondo, panel y nivel elevado            | base-100, base-200, base-300 | #05070D, #0A101C, #111A2B |
-| Texto, metadatos y separadores          | base-content, muted, line    | #F8FAFC, #A6B2C7, #2B384F |
-| Texto secundario y borde destacado      | subtle, line-strong          | #CBD5E1, #384761          |
-| Bordes de campos en reposo y al apuntar | control, control-hover       | #63728A, #8B9CBA          |
-| Acción, enlace y foco                   | primary, link, focus         | #389AFF, #73BAFF, #7ECAFF |
-| Secundario y acento                     | secondary, accent            | #B39AFF, #23D3EE          |
-| Éxito, aviso y error                    | success, warning, error      | #22C55E, #F59E0B, #FF7F8C |
+| Fondo, panel y nivel elevado            | base-100, base-200, base-300 | #071619, #0E2024, #162C31 |
+| Texto, metadatos y separadores          | base-content, muted, line    | #F8FAFC, #A7BDBE, #284147 |
+| Texto secundario y borde destacado      | subtle, line-strong          | #CDDFDE, #39555B          |
+| Bordes de campos en reposo y al apuntar | control, control-hover       | #69898E, #92B3B6          |
+| Acción, enlace y foco                   | primary, link, focus         | #51EDBA, #7EEECB, #FFDB88 |
+| Secundario y acento                     | secondary, accent            | #B9ACFF, #64D7E4          |
+| Éxito, aviso y error                    | success, warning, error      | #A1E47B, #FFBD61, #FF8895 |
 
 Usa las clases semánticas de Tailwind como `text-muted` o `border-line`. En SCSS, las variables correspondientes son `var(--color-muted)` y `var(--color-line)`. Para las selecciones usa `var(--surface-selected)`. Usa el color de contenido del tema para el texto de cada botón sólido. Acompaña el color de un estado con una etiqueta explícita.
 
-El azul identifica la acción principal. Reserva el violeta y el cian para diferenciar información secundaria. Deja visibles los colores de la foto y oscurece la zona bajo el texto para que se pueda leer. En la portada, el catálogo, la agenda del organizador y el escáner, [app-ticket-date](../../src/app/shared/ui/ticket-date.ts) presenta el día y el mes en una entrada inclinada, con la fecha completa accesible. Usa `tear` en una separación de borde a borde con dos muescas dentro de un panel con recorte. Usa `ticket-edge` cuando solo haga falta la línea discontinua.
+El menta destaca la marca, la acción principal, las fechas y la navegación activa. Usa tonos neutros para el perfil y los iconos de lugar y hora. Reserva el coral `#FF655D` para el contador de avisos de [app-header-bell](../../src/app/core/layout/header-bell/header-bell.html). Oculta el contador cuando no haya avisos. El ámbar claro señala el foco de teclado. Reserva el violeta y el cian para diferenciar información secundaria. Deja visibles los colores de la foto y oscurece la zona bajo el texto para que se pueda leer. En la portada, el catálogo, la agenda del organizador y el escáner, [app-ticket-date](../../src/app/shared/ui/ticket-date.ts) presenta el día y el mes en una entrada inclinada, con la fecha completa accesible. Usa `tear` en una separación de borde a borde con dos muescas dentro de un panel con recorte. Usa `ticket-edge` cuando solo haga falta la línea discontinua.
+
+## Portada y catálogo
+
+La portada combina un cartel principal con dos alternativas. En escritorio, las alternativas van a la derecha. En móvil, quedan debajo y sus flechas pasan a la izquierda para dejar libres los rostros. Elige imágenes con el motivo hacia la derecha y espacio para leer el título a la izquierda. Al seleccionar otro cartel, el foco pasa a su título después de actualizar el contenido.
+
+La vista inicial y la interactiva usan `billboard` y `home-cover`. Comprueba las dos en los anchos de cambio de columna antes de ajustar un encuadre. En el catálogo, la cuadrícula superpone el título al pie de la imagen y la lista da prioridad a la fecha y la hora. Las dos vistas comparten [app-event-card](../../src/app/shared/ui/event-card/event-card.ts).
 
 ## Jerarquía y composición
 
@@ -37,6 +47,14 @@ El azul identifica la acción principal. Reserva el violeta y el cian para difer
 - Usa `numeric` en importes y métricas. Los [formateadores](../../src/app/shared/formatting/formatters.ts) comparten la configuración regional y usan la hora de Caracas por defecto.
 - Para comparar series usa [app-bar-chart](../../src/app/shared/ui/bar-chart/bar-chart.ts). La página calcula las barras con `label`, `value` y `percentage` entre 0 y 100. Cada barra muestra su valor en texto y oculta la parte gráfica a los lectores de pantalla.
 - Organiza la cabecera con `shell-header` y `shell-actions`. La navegación usa `nav-strip` y `aria-current="page"`. La página activa se distingue también por el subrayado.
+
+## Cabeceras por perfil
+
+- En la zona pública, muestra «Iniciar sesión» al visitante. El comprador tiene acceso a sus entradas y a los avisos sin leer.
+- Comparte [app-account-menu](../../src/app/core/layout/account-menu/account-menu.ts) entre las cabeceras pública, de organización y de acceso. Carga el panel al abrirlo. La tecla Escape devuelve el foco al botón.
+- En organización prioriza «Crear evento». Mantén «Panel», «Eventos» y «Ventas» en una segunda fila si falta espacio. La campana reúne pagos por revisar de los eventos del organizador.
+- En Scan muestra el evento activo, la conexión y el estado de guardado en el dispositivo por separado.
+- En la compra deja solo la marca y «Volver al evento». Conserva la selección al regresar y usa los mismos márgenes del contenido en la vista previa y en la pantalla interactiva.
 
 ## Interacción y accesibilidad
 
@@ -56,7 +74,7 @@ En la venta directa, usa `formatTicketPrice` para mostrar el precio de una entra
 
 El [plano](../../src/app/shared/ui/zone-map/zone-map.ts) y la lista muestran la misma [selección](../../src/app/features/consumer/ticket-selection.ts). En las zonas sin numerar se puede sumar o restar sin salir del plano. Las zonas numeradas llevan el foco a las butacas. Distingue los estados de disponibilidad con texto además del color y respeta la preferencia de movimiento reducido.
 
-Usa [app-order-summary](../../src/app/shared/ui/order-summary/order-summary.ts) para compartir cantidades, butacas, servicio y total entre evento, compra y confirmación. En la compra móvil, presenta el desglose antes de los datos de contacto. En escritorio, mantenlo junto al formulario. Carga el editor al abrirlo y devuelve el foco a su control al terminar.
+Usa [app-order-summary](../../src/app/shared/ui/order-summary/order-summary.ts) para compartir cantidades, butacas, servicio y total entre evento, compra y confirmación. En la compra móvil, presenta el desglose antes de los datos de contacto. Muestra el precio por entrada y por tipo con servicio incluido cuando su suma coincida con el total. Si se redondeó el servicio sobre el pedido o se aplicó otra tarifa, conserva los precios base y el cargo registrado. Mantén el dominio visible junto al botón de pago y vincúlalo mediante `aria-describedby`. En escritorio, mantenlo junto al formulario. Carga el editor al abrirlo y devuelve el foco a su control al terminar.
 
 En la ficha de evento, sitúa la fecha y la sede sobre una superficie de color sólido. Reserva el espacio de la foto mientras se carga. Mantén los precios del plano y la lista sincronizados, con el servicio incluido. Si se ofrecen butacas contiguas, muestra sus códigos antes de seleccionarlas.
 
@@ -98,7 +116,9 @@ Al transferir, identifica la entrada y pide que se elija una cuenta cada vez que
 
 Importa cada componente desde su archivo para mantener la carga por ruta. Los tres estados de página se pueden importar juntos desde `shared/ui/page-states`. Activa solo los módulos de daisyUI necesarios en el tema.
 
-Pasa la URL original a [appEventCover](../../src/app/shared/ui/event-cover.ts). Elige `coverSize` según el uso de la foto (`hero`, `poster` por defecto, `card`, `pass` para la ficha de acceso o `thumbnail`) e indica en `sizes` el ancho que ocupará en pantalla. Reserva su espacio antes de descargarla y asigna prioridad alta solo a la foto principal. En el catálogo, aplaza la foto hasta que la tarjeta se acerque al área visible. El título, la fecha y el enlace deben estar disponibles desde el principio.
+Pasa la URL original a [appEventCover](../../src/app/shared/ui/event-cover.ts). Elige `coverSize` según el uso de la foto (`hero`, `poster` por defecto, `card`, `pass` para la ficha de acceso y los carteles secundarios o `thumbnail` para las miniaturas) e indica en `sizes` el ancho que ocupará en pantalla. Reserva su espacio antes de descargarla y asigna prioridad alta solo a la foto principal. En el catálogo, aplaza la foto hasta que la tarjeta se acerque al área visible. El título, la fecha y el enlace deben estar disponibles desde el principio.
+
+Las ilustraciones de Caracas Music Fest, Lecheria 10K y Noches de Stand-Up se generaron para la demo. Cada una tiene variantes AVIF de 160, 320, 384, 768 y 1280 px en `public/covers`. Las URL de la demo anterior siguen sirviendo de identificadores para las cuentas existentes. [cover-sources](../../src/app/shared/ui/cover-sources.ts) las asocia con los recursos locales tanto para el HTML prerenderizado como para el navegador.
 
 Usa `appPrepareEvent` en los enlaces de descubrimiento. Al recibir el foco o el puntero, se prepara la ficha. Al seleccionar entradas, se prepara la compra. Estas descargas anticipadas se omiten en 2G y con ahorro de datos. En la navegación pública, anima solo la opacidad del contenido entrante con `--duration-ui`. Evita capturar la pantalla anterior o desplazar la barra fija de compra. Conserva el foco al cambiar cantidades y evita animar los filtros, los cambios de perfil y la navegación con movimiento reducido.
 

@@ -13,7 +13,7 @@ h2 {
   isolation: isolate;
   display: grid;
   align-items: end;
-  background: linear-gradient(145deg, #164271, #08101d);
+  background: linear-gradient(145deg, #12594d, #071619);
   min-height: 11rem;
   border-radius: 0.7rem;
   overflow: hidden;
@@ -32,7 +32,7 @@ h2 {
 .poster:after {
   content: '';
   z-index: -1;
-  background: linear-gradient(transparent, #040815ed);
+  background: linear-gradient(transparent, #061417ed);
 }
 .poster p {
   color: var(--color-subtle);

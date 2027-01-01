@@ -116,6 +116,25 @@ svg {
 .rows app-event-card {
   border-top: 1px solid var(--color-line);
 }
+@container viewport (width >= 70rem) {
+  .controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+    margin-block: 1.25rem;
+  }
+  #event-filters {
+    display: contents;
+  }
+  #event-filters > label:last-of-type {
+    grid-column: 4 / -1;
+  }
+  .checks {
+    grid-area: 2 / 2 / 3 / 4;
+    justify-content: center;
+  }
+  .counts {
+    grid-area: 2 / 1;
+  }
+}
 @container viewport (width<64rem) {
   header {
     display: grid;

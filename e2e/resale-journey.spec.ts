@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { expect, test, type Locator } from '@playwright/test';
 
 async function visibleAboveDock(action: Locator) {
@@ -53,9 +54,7 @@ test('keeps both receipts after reload without exposing buyer details or a previ
   const button = (name: string) => main.getByRole('button', { name });
   const link = (name: RegExp) => main.getByRole('link', { name });
   const switchTo = async (name: RegExp) => {
-    await page.getByRole('button', { name: /Comprador/ }).click();
-    await page.getByRole('menuitemradio', { name }).click();
-    await page.waitForURL('**/events');
+    await chooseAccount(page, name);
   };
   await page.goto('/resale?ticket=ticket-1001');
   await page.evaluate(() => document.fonts.ready);

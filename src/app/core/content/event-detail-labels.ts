@@ -5,8 +5,10 @@ export const eventDetailLabels = {
   noTicketsSelected: 'Elige al menos una entrada para continuar.',
   continueToCheckout: 'Continuar',
   purchaseRestrictedTitle: 'Vista de consulta',
+  publicDescription:
+    'Puedes consultar los precios. La compra está desactivada en la vista pública.',
   purchaseRestrictedDescription:
-    'Para comprar entradas, cambia al perfil de comprador en el menú superior.',
+    'Para comprar, inicia sesión como comprador o elige «Cambiar de rol» en el menú de tu cuenta.',
   ticketsReadOnly: 'Tipos de entrada',
   unavailable: 'No hay entradas a la venta para este evento.',
   notFoundTitle: 'Evento no encontrado',

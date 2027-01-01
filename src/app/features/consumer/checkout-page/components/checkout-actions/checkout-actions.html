@@ -1,7 +1,11 @@
 @if (!selectedCount()) {
   <p class="mb-2 text-sm text-warning">{{ labels().noTicketsSelected }}</p>
 }
+<p id="checkout-domain" class="mb-2 text-center text-sm text-muted">
+  Verifica que estás en <strong class="text-base-content">{{ domain }}</strong>
+</p>
 <button
+  aria-describedby="checkout-domain"
   class="btn btn-primary w-full h-auto min-h-12 flex-wrap gap-x-2 gap-y-0 py-2"
   type="submit"
   [disabled]="isDisabled()"

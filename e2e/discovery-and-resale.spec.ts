@@ -1,3 +1,4 @@
+import { chooseAccount, openHome, enterHome } from '../scripts/demo-account.mjs';
 import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
@@ -8,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('featured alternatives fit above the dock and the quoted price carries through to checkout', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openHome(page);
   const hero = page.getByRole('region', { name: 'Eventos destacados' });
   const heading = hero.getByRole('heading', { level: 1 });
   const choices = page.getByRole('group', { name: 'Elegir evento destacado' }).getByRole('button');
@@ -40,16 +41,44 @@ test('featured alternatives fit above the dock and the quoted price carries thro
   await expect(page.locator('app-order-summary .grand-total')).toContainText('37,80');
 });
 
+test('changing the featured event keeps its new title in view and clear of the date', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await openHome(page);
+    const title = page.locator('.spotlight h1');
+    const date = page.locator('.spotlight app-ticket-date');
+    const choices = page.getByRole('group', { name: 'Elegir evento destacado' });
+    await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    for (const name of ['Lecheria 10K', 'Noches de Stand-Up', 'Caracas Music Fest']) {
+      const choice = choices.getByRole('button').filter({ hasText: name });
+      await choice.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await choice.press('Enter');
+      await expect(title).toHaveText(name);
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport({ ratio: 1 });
+      const stamp = (await date.boundingBox())!;
+      expect((await title.boundingBox())!.y).toBeGreaterThan(stamp.y + stamp.height);
+    }
+  }
+});
+
 test('personalized discovery, keyboard suggestions and catalog return path', async ({ page }) => {
-  await page.goto('/');
+  await openHome(page);
   await page.getByText('Personalizar portada').click();
   await page.getByLabel('Ubicación favorita').selectOption('Lecheria');
   const featured = page.getByRole('heading', { level: 1 });
   await expect(featured).toHaveText('Lecheria 10K');
   await expect(page.locator('app-event-collections ol')).toContainText('Tu ciudad');
   await page.reload();
+  await enterHome(page);
   await expect(featured).toHaveText('Lecheria 10K');
-  await expect(page.locator('link[rel="preload"][as="image"]')).toHaveCount(0);
+  await expect(page.locator('link[data-first-cover]')).toHaveCount(0);
   const search = page.getByRole('combobox', { name: /Buscar por evento/ });
   await search.fill('cá');
   await expect(search).toHaveAttribute('aria-expanded', 'true');
@@ -114,9 +143,7 @@ test('seller withdraws, relists and transfers the only admission after simulated
     return page.locator('details p.select-all').innerText();
   };
   const switchTo = async (name: RegExp) => {
-    await button(/Comprador/).click();
-    await page.getByRole('menuitemradio', { name }).click();
-    await page.waitForURL('**/events');
+    await chooseAccount(page, name);
   };
   const publish = async () => {
     await link('Revender entrada').click();
@@ -182,9 +209,7 @@ test('withdrawing a listing closes a pending purchase in another tab', async ({
   const buyer = await context.newPage();
   await buyer.route('https://images.unsplash.com/**', (route) => route.abort());
   await buyer.goto('/resale');
-  await buyer.getByRole('button', { name: /Comprador/ }).click();
-  await buyer.getByRole('menuitemradio', { name: /Lucía/ }).click();
-  await buyer.waitForURL('**/events');
+  await chooseAccount(buyer, /Lucía/);
   await buyer.goto('/resale');
   await buyer.getByRole('link', { name: 'Revisar oferta' }).click();
   await expect(buyer.getByRole('button', { name: 'Simular compra' })).toBeVisible();

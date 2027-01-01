@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -71,8 +72,7 @@ test('only shows an empty wallet after the last invitation is declined', async (
   await page.getByRole('radio', { name: /Lucía Rojas/ }).check();
   await page.getByRole('button', { name: 'Crear invitación' }).click();
   await expect(page.getByRole('heading', { name: 'Invitación pendiente' })).toBeVisible();
-  await page.getByRole('button', { name: /Comprador/ }).click();
-  await page.getByRole('menuitemradio', { name: /Lucía/ }).click();
+  await chooseAccount(page, /Lucía/);
   const empty = page.getByText('No tienes entradas activas');
   await expect(page.getByRole('navigation', { name: 'Secciones de mis entradas' })).toBeVisible();
   await expect(empty).toHaveCount(0);

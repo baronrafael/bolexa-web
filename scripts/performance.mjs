@@ -9,12 +9,12 @@ import { verifyStartupPreviews, verifyRouteRecovery } from './route-recovery.mjs
 const args = process.argv.slice(2);
 const realImages = args.includes('--real-images');
 const check = args.includes('--check');
-const photoLimits = { Portada: 100, Explorar: 100, Evento: 60, Fila: 60, Compra: 20 };
+const photoLimits = { Demo: 100, Explorar: 100, Evento: 60, Fila: 60, Compra: 20 };
 const root = args.find((arg) => !arg.startsWith('--')) ?? 'dist/bolexa-web/browser';
 const scannerPath = '/scan/events/event-caracas-music-fest/scanner';
 const scannerUser = 'user-carlos-entrada';
 const fixtures = [
-  ['Portada', '/', '.spotlight h1'],
+  ['Demo', '/', 'app-demo-entry h1'],
   ['Explorar', '/events', 'app-event-card'],
   ['Fila', '/events/caracas-music-fest', 'app-sale-queue .gate'],
   ['Evento', '/events/final-de-temporada', 'app-ticket-options'],
@@ -64,7 +64,7 @@ async function mobilePage(browser) {
 }
 
 async function useAccount(page, userId) {
-  await page.addInitScript((id) => localStorage.setItem('bolexa.current-user-id.v1', id), userId);
+  await page.addInitScript((id) => sessionStorage.setItem('bolexa.current-user-id.v1', id), userId);
 }
 
 async function measure(browser, path, selector, userId, expectCover = true) {
@@ -157,7 +157,7 @@ async function journey(browser) {
   try {
     await page.goto(localUrl('/'), { waitUntil: 'networkidle' });
     // Advancing the queue with Playwright also replaces performance.now and
-    // requestAnimationFrame. Measure all four transitions with the same native clock.
+    // requestAnimationFrame. Measure all transitions with the same native clock.
     const clock = await page.evaluateHandle(() => ({
       now: performance.now.bind(performance),
       frame: requestAnimationFrame.bind(window),
@@ -191,6 +191,11 @@ async function journey(browser) {
       await page.waitForFunction(() => window.arrival !== null, undefined, { timeout: 10000 });
       return page.evaluate(() => Math.round(window.arrival));
     };
+    await page.locator('button.pick').first().click();
+    const home = await step(
+      page.locator('#buyers button.pick').filter({ hasText: 'Lucía' }),
+      '.spotlight h1',
+    );
     const queue = await step(page.locator('.spotlight a').first(), 'app-sale-queue .gate');
     const turn = await waitForTurn(page, { realTime: args.includes('--real-queue') });
     const event = await step(turn, 'app-ticket-options');
@@ -206,6 +211,7 @@ async function journey(browser) {
       'submit',
     );
     return {
+      'Selector a portada (ms)': home,
       'Portada a fila (ms)': queue,
       'Turno a evento (ms)': event,
       'Evento a compra (ms)': checkout,

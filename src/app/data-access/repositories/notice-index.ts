@@ -9,13 +9,6 @@ export class NoticeIndex {
   private readonly db = inject(MockDatabase);
   private readonly auth = inject(MockAuth);
 
-  hasIncoming(userId: string) {
-    const state = this.db.state();
-    return state.tickets.some(
-      (t) => t.invitation?.recipientId === userId && transferable(state, t),
-    );
-  }
-
   readonly rows = computed(() => {
     const user = this.auth.currentUser();
     if (user.role !== 'consumer') return [];

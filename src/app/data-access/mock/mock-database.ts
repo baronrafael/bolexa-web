@@ -1,3 +1,4 @@
+import { demoEnabled } from '../../core/demo/mode';
 import { expireSeatReviews, nextReviewDeadline } from '../payment-review';
 import {
   computed,
@@ -36,7 +37,7 @@ export class MockDatabase {
   private serial = Promise.resolve();
   private pending = Promise.resolve();
   private generation = 0;
-  private resetId = lastReset();
+  private resetId = demoEnabled ? lastReset() : null;
   readonly stale = signal(false);
   private readonly persisted = signal(initialDemo.available);
   readonly locked = signal(initialDemo.locked);
@@ -46,7 +47,7 @@ export class MockDatabase {
   readonly paidSales = computed(() => paidSalesByType(this.state()));
 
   constructor(destroyRef?: DestroyRef) {
-    if (!destroyRef || typeof window === 'undefined') return;
+    if (!demoEnabled || !destroyRef || typeof window === 'undefined') return;
     const sync = (event: StorageEvent) => {
       if (event.key !== snapshotKey && event.key !== resetKey && event.key !== null) return;
       if (this.checkReset() || event.key === resetKey) return;

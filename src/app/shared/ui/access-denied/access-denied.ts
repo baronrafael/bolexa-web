@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EmptyState } from '../page-states';
 import { UserRole } from '../../../data-access/models';
+import { demoEnabled } from '../../../core/demo/mode';
 import { accessDeniedLabels } from '../../../core/content/access-denied-labels';
 
 @Component({
@@ -19,8 +20,10 @@ export class AccessDenied {
   });
 
   protected readonly labels = accessDeniedLabels;
+  protected readonly demo = demoEnabled;
 
   protected readonly description = computed(() => {
+    if (!this.demo) return this.labels.descriptions.public;
     const requiredRole = this.queryParams().get('requiredRole') as UserRole | null;
 
     if (requiredRole === 'consumer') {

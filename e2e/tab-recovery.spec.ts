@@ -1,3 +1,4 @@
+import { chooseAccount } from '../scripts/demo-account.mjs';
 import { test, expect, type Page } from '@playwright/test';
 import { savedState } from './demo-state';
 import { snapshotKey } from '../src/app/data-access/mock/demo-storage';
@@ -9,6 +10,10 @@ async function delayedTab(page: Page, path: string) {
   await tab.addInitScript(() => {
     window.addEventListener('storage', (event) => event.stopImmediatePropagation(), true);
   });
+  if (path === '/my-tickets') {
+    await tab.goto('/');
+    await chooseAccount(tab, /Lucía/);
+  }
   await tab.goto(path);
   return tab;
 }
@@ -27,8 +32,7 @@ async function invitation(page: Page) {
       async () => (await savedState(page)).tickets.find((t) => t.id === 'ticket-1001')?.invitation,
     )
     .toBeTruthy();
-  await button(page, /Comprador/).click();
-  await page.getByRole('menuitemradio', { name: /Lucía/ }).click();
+  await chooseAccount(page, /Lucía/);
   await expect(button(page, 'Aceptar entrada')).toBeVisible();
 }
 
@@ -84,8 +88,7 @@ test('a suspended guest cannot undo a check-in by accepting the old invitation',
   const late = await delayedTab(page, '/my-tickets');
   await expect(button(late, 'Aceptar entrada')).toBeVisible();
   const code = (await savedState(page)).tickets.find((t) => t.id === 'ticket-1001')!.qrCode;
-  await button(page, /Comprador/).click();
-  await page.getByRole('menuitemradio', { name: /Carlos Entrada/ }).click();
+  await chooseAccount(page, /Carlos Entrada/);
   await page.waitForURL('**/scan/events');
   await page.goto('/scan/events/event-caracas-music-fest/scanner');
   await page.getByPlaceholder('Ej. BLX-CMF-001-A1').fill(code);

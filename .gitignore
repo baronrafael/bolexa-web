@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Notes for local prototypes under dist/offline-test
+/.impeccable/surfaces/dist-offline-test-*.md
+
 # Node
 /node_modules
 npm-debug.log

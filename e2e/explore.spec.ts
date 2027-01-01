@@ -1,3 +1,4 @@
+import { openHome } from '../scripts/demo-account.mjs';
 import { expect, test } from '@playwright/test';
 
 test('the chosen layout survives sorting, an event visit, reload and clearing filters', async ({
@@ -30,7 +31,7 @@ test('the chosen layout survives sorting, an event visit, reload and clearing fi
 test('suggestions use the whole search bar and Enter goes to results without picking an event', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openHome(page);
   const home = page.getByRole('combobox', { name: /Buscar por evento/ });
   await home.fill('ca');
   const menu = page.getByRole('listbox');

@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+import { enterHome } from '../scripts/demo-account.mjs';
 const views = [
+  ['roles', '/', 'app-demo-entry'],
+  ['buyers', '/', '#buyers'],
   ['home', '/', '.spotlight h1'],
   ['explore', '/events', 'app-event-card'],
   ['queue', '/events/caracas-music-fest', '.gate[data-phase="welcome"]'],
@@ -16,6 +19,11 @@ for (const [name, path, ready] of views) {
     // The catalogue rolls its dates forward each week. Freeze only the clock, not timers.
     await page.clock.setFixedTime(new Date('2026-12-31T18:00:00Z'));
     await page.goto(path);
+    if (name === 'home') {
+      await enterHome(page);
+      await expect(page.locator('app-event-collections')).toBeVisible();
+    }
+    if (name === 'buyers') await page.locator('.pick').first().click();
     await expect(page.locator(ready).first()).toBeVisible();
     if (name === 'payment') {
       await page.getByRole('textbox', { name: 'Referencia de pago' }).fill('PM-147136');

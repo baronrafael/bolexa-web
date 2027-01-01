@@ -7,6 +7,7 @@ import {
   inject,
   Injector,
 } from '@angular/core';
+import { DemoTransition } from './core/auth/demo-transition';
 import { MockDatabase } from './data-access/mock/mock-database';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -40,7 +41,9 @@ export class App {
     router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (!(event instanceof NavigationEnd)) return;
       const next = event.urlAfterRedirects.split(/[?#]/)[0];
-      const changed = path !== undefined && next !== path;
+      const changed =
+        path !== undefined &&
+        (next !== path || router.currentNavigation()?.extras.info instanceof DemoTransition);
       path = next;
       if (
         !changed ||

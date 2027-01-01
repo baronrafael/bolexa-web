@@ -10,29 +10,29 @@
   prefersdark: false;
   color-scheme: dark;
 
-  --color-base-100: #05070d;
-  --poster-control: rgb(5 7 13 / 84%);
+  --color-base-100: #071619;
+  --poster-control: rgb(7 22 25 / 84%);
   --poster-border: #ffffff52;
-  --color-base-200: #0a101c;
-  --color-base-300: #111a2b;
+  --color-base-200: #0e2024;
+  --color-base-300: #162c31;
   --color-base-content: #f8fafc;
 
-  --color-primary: #389aff;
-  --color-primary-content: #05070d;
-  --color-secondary: #b39aff;
+  --color-primary: #51edba;
+  --color-primary-content: #071619;
+  --color-secondary: #b9acff;
   --color-secondary-content: #140925;
-  --color-accent: #23d3ee;
+  --color-accent: #64d7e4;
   --color-accent-content: #03121a;
-  --color-neutral: #19253a;
+  --color-neutral: #20383d;
   --color-neutral-content: #f8fafc;
 
-  --color-info: #38bdf8;
+  --color-info: #6fc5ff;
   --color-info-content: #03121a;
-  --color-success: #22c55e;
+  --color-success: #a1e47b;
   --color-success-content: #04130a;
-  --color-warning: #f59e0b;
+  --color-warning: #ffbd61;
   --color-warning-content: #140c01;
-  --color-error: #ff7f8c;
+  --color-error: #ff8895;
   --color-error-content: #21070e;
 
   --radius-selector: 999rem;
@@ -46,17 +46,17 @@
 }
 
 @theme static {
-  --font-sans: Outfit, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: Onest, ui-sans-serif, system-ui, sans-serif;
   --font-poster: Anton, Impact, 'Arial Narrow', var(--font-sans);
-  --color-subtle: #cbd5e1;
-  --color-muted: #a6b2c7;
-  --color-line: #2b384f;
-  --color-control: #63728a;
-  --color-control-hover: #8b9cba;
-  --color-line-strong: #384761;
-  --color-primary-hover: #69b4ff;
-  --color-focus: #7ecaff;
-  --color-link: #73baff;
+  --color-subtle: #cddfde;
+  --color-muted: #a7bdbe;
+  --color-line: #284147;
+  --color-control: #69898e;
+  --color-control-hover: #92b3b6;
+  --color-line-strong: #39555b;
+  --color-primary-hover: #84f5cf;
+  --color-focus: #ffdb88;
+  --color-link: #7eeecb;
   --ease-interface: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 

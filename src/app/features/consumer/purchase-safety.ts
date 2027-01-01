@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { appLabels } from '../../core/content/app-labels';
 
@@ -9,8 +9,11 @@ import { appLabels } from '../../core/content/app-labels';
   template: `
     <aside class="text-sm leading-6 text-muted" aria-label="Cómo evitar estafas">
       <strong class="text-base-content">Evita las páginas falsas.</strong>
-      Comprueba que estás en <strong class="text-base-content">{{ domain }}</strong
-      >. La demo nunca pide dinero.
+      @if (showDomain()) {
+        Comprueba que estás en <strong class="text-base-content">{{ domain }}</strong
+        >.
+      }
+      La demo nunca pide dinero.
       <details>
         <summary class="cursor-pointer py-2.5 text-link font-semibold">Cómo evitar estafas</summary>
         <ul class="list-disc pl-5 space-y-2">
@@ -34,5 +37,6 @@ import { appLabels } from '../../core/content/app-labels';
   `,
 })
 export class PurchaseSafety {
+  readonly showDomain = input(true);
   protected readonly domain = appLabels.brand.demoDomain;
 }

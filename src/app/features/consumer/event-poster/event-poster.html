@@ -20,7 +20,7 @@
     alt=""
     fetchpriority="high"
   />
-  <h1 class="poster-title">{{ detail.event.title }}</h1>
+  <h1 class="poster-title" [attr.data-poster]="detail.event.category">{{ detail.event.title }}</h1>
   <p class="sr-only">{{ categoryLabel() }}</p>
 </div>
 <div class="schedule tear">

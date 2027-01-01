@@ -1,3 +1,4 @@
+import { chooseAccount, openDemo } from '../scripts/demo-account.mjs';
 import { expect, test, type Page } from '@playwright/test';
 import { holdPayments, readState, savedState, waitForSnapshot } from './demo-state';
 
@@ -77,10 +78,10 @@ test('closing a waiting tab cancels its pending request and allows one clean ret
 
 async function resetDemo(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Demo').click();
+  await openDemo(page);
   await button('Reiniciar demo').click();
   await button('Confirmar reinicio').click();
-  await expect(page.locator('.spotlight h1')).toBeVisible();
+  await expect(page.getByText(/Demo reiniciada/)).toBeVisible();
 }
 
 const restart = (page: Page) => page.getByRole('button', { name: 'Recargar página' });
@@ -172,6 +173,7 @@ test('a reset closes an expanded QR and the old ticket cannot replace a new purc
   const qr = page.getByAltText(/Código QR/);
   await expect(qr).toHaveCount(0);
 
+  await chooseAccount(other, /Andrea/);
   await prepare(other);
   await approve(other).click();
   const fresh = await expectSinglePayment(other);

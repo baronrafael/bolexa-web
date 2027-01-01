@@ -21,6 +21,7 @@ export const appLabels = {
       organizer: 'Organizador',
       scanner: 'Escáner',
       admin: 'Admin',
+      visitor: 'Visitante',
     } satisfies Record<UserRole, string>,
   },
   checkout: {

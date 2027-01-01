@@ -1,0 +1,221 @@
+#entry {
+  --inset: clamp(1rem, 5.13vw, 2rem);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  isolation: isolate;
+  overflow-wrap: anywhere;
+}
+.brand-word {
+  font-size: 1.53rem;
+}
+#photo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(17rem, 41svh, 24.5rem);
+  z-index: -1;
+}
+#photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 47%;
+}
+#photo:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#031215a1, #02161614 36%, #071619ba 67%, var(--color-base-100));
+}
+#hero {
+  padding: max(1.5rem, env(safe-area-inset-top)) var(--inset) 0;
+  min-height: clamp(10rem, 27.4svh, 18.3rem);
+}
+#hero strong {
+  display: none;
+}
+#choice {
+  width: 100%;
+  max-width: 35rem;
+  margin-inline: auto;
+  padding: 0 var(--inset) max(1rem, env(safe-area-inset-bottom));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+h1 {
+  font-size: clamp(1.8rem, 8.4vw, 2.5rem);
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1.09;
+  text-wrap: balance;
+  outline: 0;
+}
+em,
+#hero strong span {
+  color: var(--color-primary);
+  font-style: normal;
+}
+#choices,
+#buyers {
+  margin-top: clamp(1.35rem, 3.8svh, 2.3rem);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+}
+button {
+  cursor: pointer;
+  font-weight: 660;
+}
+.pick {
+  width: 100%;
+  min-height: clamp(5.5rem, 11.6svh, 6.55rem);
+  display: grid;
+  grid-template-columns: clamp(2.45rem, 13vw, 3.5rem) minmax(0, 1fr) 1rem;
+  gap: clamp(0.6rem, 3.6vw, 1.15rem);
+  align-items: center;
+  text-align: left;
+  padding: 0.92rem 4%;
+  position: relative;
+}
+.pick + .pick {
+  border-top: 1px dashed var(--color-line-strong);
+}
+.pick + .pick::before,
+.pick + .pick::after {
+  content: '';
+  position: absolute;
+  width: 0.48rem;
+  height: 0.96rem;
+  border-radius: 0 1rem 1rem 0;
+  background: var(--color-base-100);
+  top: -0.48rem;
+}
+.pick + .pick::after {
+  right: 0;
+  border-radius: 1rem 0 0 1rem;
+}
+.art {
+  width: 100%;
+  transition: transform var(--duration-ui) var(--ease-interface);
+}
+.pick b {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+.pick small {
+  display: block;
+  font-size: 0.875rem;
+  margin-top: 0.32rem;
+  color: var(--color-muted);
+  font-weight: 450;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.pick strong {
+  color: var(--color-subtle);
+}
+.line-icon {
+  width: 1.125rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pick:is(:focus-visible, :hover) {
+  color: var(--color-link);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pick:hover .art {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+}
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--target);
+  margin: 1rem auto 0;
+  color: var(--color-link);
+}
+#back {
+  margin-left: 0;
+}
+app-demo-controls {
+  margin-top: auto;
+}
+@media (width<20rem) {
+  .art {
+    display: none;
+  }
+  .pick {
+    grid-template-columns: 1fr 1rem;
+  }
+}
+@media (height<46rem) and (width<54rem) {
+  #hero {
+    min-height: 19svh;
+    padding-top: 1.15rem;
+  }
+  #photo {
+    height: 34svh;
+  }
+  .pick {
+    min-height: 5rem;
+    padding-block: 0.68rem;
+  }
+  #choices,
+  #buyers {
+    margin-top: 1.15rem;
+  }
+  .link {
+    margin-top: 0.5rem;
+  }
+}
+@media (width>=54rem) {
+  #entry {
+    display: grid;
+    grid-template-columns: 48fr 52fr;
+  }
+  #hero {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+    position: relative;
+    padding: 4.5vw;
+    isolation: isolate;
+  }
+  .brand-word {
+    font-size: clamp(1.7rem, 2.35vw, 2.3rem);
+  }
+  #photo {
+    height: 100%;
+  }
+  #photo:after {
+    background: linear-gradient(#07161991, transparent 37% 54%, #071619f5);
+  }
+  #hero strong {
+    display: block;
+    line-height: 1;
+    font-size: clamp(3.1rem, 5.2vw, 5.4rem);
+    letter-spacing: -0.04em;
+    font-weight: 780;
+  }
+  #choice {
+    align-self: center;
+    padding: 3rem clamp(1.5rem, 4vw, 4rem);
+    max-width: 37rem;
+  }
+  h1 {
+    font-size: clamp(2.3rem, 3.1vw, 3rem);
+  }
+  .pick {
+    min-height: 6.65rem;
+  }
+}

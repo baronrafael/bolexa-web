@@ -1,3 +1,4 @@
+import { enterHome } from '../scripts/demo-account.mjs';
 import { enterSale } from '../scripts/enter-sale.mjs';
 import { expect, test } from '@playwright/test';
 
@@ -16,6 +17,7 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
     ).toBeLessThanOrEqual(1);
   };
   await checkPage('/');
+  await enterHome(page);
   const nav = page.locator('nav.nav-strip');
   expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   await expect(page.getByLabel('Ciudad')).toBeVisible();
@@ -23,7 +25,10 @@ test('navigation and purchase controls reflow with 200% text', async ({ page }, 
   const profile = page.getByRole('button', { name: /Comprador/ });
   await expect(profile).toBeInViewport({ ratio: 1 });
   await profile.press('ArrowDown');
-  await expect(page.getByRole('menuitemradio').first()).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Mi perfil', exact: true })).toBeFocused();
+  const change = page.getByRole('link', { name: 'Cambiar de rol' });
+  await change.focus();
+  await expect(change).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(profile).toBeFocused();
   await checkPage('/checkout/event-caracas-music-fest?tt-cmf-general=1');
