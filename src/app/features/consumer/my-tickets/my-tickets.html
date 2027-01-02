@@ -15,6 +15,7 @@
     />
   } @else {
     @let active = tab() === 'activas';
+    @let buying = tab() === 'compras';
     @let online = access.online();
     @let empty = active && !activeCount() && (!online || !transfers.incoming().length);
     <nav
@@ -23,9 +24,9 @@
       [current]="tab()"
       [badges]="true"
     ></nav>
-    <div class="sections" [class.wallet]="active">
+    <div class="sections" [class.wallet]="active || buying">
       <div>
-        @if (tab() === 'compras') {
+        @if (buying) {
           <app-purchase-list [purchases]="purchases()" />
         } @else {
           <div class="grid gap-6">
@@ -75,7 +76,39 @@
       </div>
       @if (online || (active && hasValidTicket())) {
         <aside aria-label="Gestión de entradas">
-          @if (active && hasValidTicket()) {
+          @if (buying) {
+            <div class="waiting">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h6" />
+              </svg>
+              <div>
+                @if (purchases().length) {
+                  <strong>¿Dudas sobre un pago?</strong>
+                  <p>
+                    Abre la orden y elige «Informar un problema con la compra». Incluiremos el
+                    número de orden en tu reporte.
+                  </p>
+                } @else {
+                  <strong>¿Te transfirieron una entrada?</strong>
+                  <p>
+                    Al aceptarla, la verás en
+                    <a class="text-link underline" routerLink="/my-tickets">Activas</a>. El recibo
+                    queda en la cuenta de quien pagó.
+                  </p>
+                }
+              </div>
+            </div>
+          } @else if (active && hasValidTicket()) {
             <app-offline-access class="wallet-note" />
           } @else if (empty && online) {
             <div class="waiting">

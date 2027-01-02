@@ -60,33 +60,39 @@ describe('My tickets', () => {
     expect(page.querySelectorAll('a[href^="/my-tickets/"]')).toHaveLength(2);
     expect(page.textContent).not.toContain('BLX-');
   });
-  it('does not suggest an empty wallet while loading or after a failed read, and recovers on retry', async () => {
-    const repo = TestBed.inject(TicketsRepository);
-    let fail!: () => void;
-    vi.spyOn(repo, 'listMyTicketItems').mockImplementationOnce(
-      () =>
-        new Promise((_, reject) => {
-          fail = () => reject(new Error('Unavailable'));
-        }),
-    );
-    const harness = await RouterTestingHarness.create('/my-tickets');
-    const page = harness.routeNativeElement!;
-    harness.detectChanges();
-    expect(page.querySelector('app-loading-state')).not.toBeNull();
-    expect(page.querySelector('app-empty-wallet')).toBeNull();
-    fail();
-    await vi.waitFor(() => {
+  it.each([
+    ['/my-tickets', 'listMyTicketItems', 'article a[href^="/my-tickets/"]'],
+    ['/my-tickets?vista=compras', 'listPurchases', 'app-purchase-list .purchase'],
+  ] as const)(
+    'keeps %s out of the empty state until loading and retry finish',
+    async (url, read, rows) => {
+      const repo = TestBed.inject(TicketsRepository);
+      let fail!: () => void;
+      vi.spyOn(repo, read).mockImplementationOnce(
+        () =>
+          new Promise<never>((_, reject) => {
+            fail = () => reject(new Error('Unavailable'));
+          }),
+      );
+      const harness = await RouterTestingHarness.create(url);
+      const page = harness.routeNativeElement!;
       harness.detectChanges();
-      expect(page.querySelector('app-error-state')).not.toBeNull();
-    });
-    expect(page.querySelector('app-empty-wallet,app-offline-access')).toBeNull();
-    page.querySelector<HTMLButtonElement>('app-error-state button')!.click();
-    await vi.waitFor(() => {
-      harness.detectChanges();
-      expect(page.querySelectorAll('article a[href^="/my-tickets/"]')).toHaveLength(2);
-    });
-    expect(page.querySelector('app-error-state')).toBeNull();
-  });
+      expect(page.querySelector('app-loading-state')).not.toBeNull();
+      expect(page.querySelector('app-empty-wallet')).toBeNull();
+      fail();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(page.querySelector('app-error-state')).not.toBeNull();
+      });
+      expect(page.querySelector('app-empty-wallet,app-offline-access')).toBeNull();
+      page.querySelector<HTMLButtonElement>('app-error-state button')!.click();
+      await vi.waitFor(() => {
+        harness.detectChanges();
+        expect(page.querySelectorAll(rows)).toHaveLength(2);
+      });
+      expect(page.querySelector('app-error-state')).toBeNull();
+    },
+  );
   it('distinguishes an offline empty wallet from an account awaiting an invitation', async () => {
     TestBed.inject(MockDatabase).update((db) => {
       db.tickets = [];
@@ -177,10 +183,34 @@ describe('My tickets', () => {
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toContain('order-1002');
     expect(links[0].textContent).toContain('En revisión');
+    expect(links[0].textContent).toContain('Ver estado');
+    expect(links[0].textContent).not.toContain('Ver recibo');
     expect(links[0].textContent).toContain('Zelle');
     expect(links[0].textContent).not.toContain(
       createInitialMockDatabase().orders[1].paymentReference!,
     );
+  });
+  it('leaves the older review in date order, even after the reservation expires', async () => {
+    TestBed.inject(MockDatabase).update((db) => {
+      db.orders[0].status = 'expired';
+      db.orders[0].paymentCheckPending = true;
+    });
+    const harness = await open('/my-tickets?vista=compras');
+    const links = harness.routeNativeElement!.querySelectorAll('.purchase');
+    expect(links[0].textContent).toMatch(/order-1002.*Ver recibo/);
+    expect(links[1].textContent).toContain('Reserva vencida · Pago en revisión');
+    expect(links[1].textContent).toMatch(/order-1001.*Ver estado/);
+  });
+  it('keeps bank references and contact details outside the purchase list model', async () => {
+    const userId = TestBed.inject(MockAuth).currentUser().id;
+    const rows = await TestBed.inject(TicketsRepository).listPurchases(userId);
+    expect(rows).toHaveLength(2);
+    for (const { order, coverImageUrl } of rows) {
+      expect(coverImageUrl).toBeTruthy();
+      expect(order).not.toHaveProperty('paymentReference');
+      expect(order).not.toHaveProperty('buyerEmail');
+      expect(order).not.toHaveProperty('userId');
+    }
   });
   it('rejects direct links to another account', async () => {
     TestBed.inject(MockDatabase).update((db) => {

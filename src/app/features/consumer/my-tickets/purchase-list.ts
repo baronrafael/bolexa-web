@@ -3,12 +3,13 @@ import { RouterLink } from '@angular/router';
 import { appLabels } from '../../../core/content/app-labels';
 import type { PurchaseItem } from '../../../data-access/repositories/tickets-repository';
 import { formatDateEsVe, formatMoneyEsVe } from '../../../shared/formatting/formatters';
-import { EmptyState } from '../../../shared/ui/page-states';
+import { EventCover } from '../../../shared/ui/event-cover';
+import { EmptyWallet } from './empty-wallet';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 
 @Component({
   selector: 'app-purchase-list',
-  imports: [EmptyState, RouterLink, StatusBadge],
+  imports: [EmptyWallet, EventCover, RouterLink, StatusBadge],
   templateUrl: './purchase-list.html',
   styleUrl: './purchase-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

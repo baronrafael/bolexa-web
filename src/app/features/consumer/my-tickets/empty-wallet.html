@@ -1,42 +1,82 @@
-<svg viewBox="0 0 186 118" width="186" height="118" aria-hidden="true" class="stubs">
-  <g transform="translate(49 11) rotate(13 56 34)">
-    <path
-      fill="var(--surface-selected)"
-      stroke="var(--color-link)"
-      stroke-width="1.8"
-      d="M7 0h98q7 0 7 7v19a8 8 0 0 0 0 16v19q0 7-7 7H7q-7 0-7-7V42a8 8 0 0 0 0-16V7q0-7 7-7z"
-    />
-    <path stroke="var(--color-link)" stroke-width="2" stroke-dasharray="4 5" d="M86 0v68" />
-  </g>
-  <g transform="translate(15 27) rotate(-12 63 38)">
-    <path
-      fill="var(--color-primary)"
-      stroke="var(--color-base-100)"
-      stroke-width="4"
-      d="M10 0h109q10 0 10 10v19a10 10 0 0 0 0 20v19q0 10-10 10H10Q0 78 0 68V49a10 10 0 0 0 0-20V10Q0 0 10 0Z"
-    />
-    <path
-      fill="var(--color-base-100)"
-      transform="translate(29 20) scale(.51)"
-      d="M0 72L43 8Q48 0 58 0H78L35 64Q30 72 20 72ZM1 0H21Q28 0 33 8L34 9L21 28.5ZM77 72H57Q50 72 45 64L44 63L57 43.5Z"
-    />
-    <path
-      stroke="var(--color-base-100)"
-      stroke-linecap="round"
-      stroke-width="2.5"
-      stroke-dasharray="5 7"
-      d="M94 1v77"
-    />
-  </g>
-</svg>
-<div role="status">
-  <h2>No tienes entradas activas</h2>
-  @if (online()) {
-    <p>Cuando se apruebe tu compra o aceptes una invitación, verás aquí el QR de cada entrada.</p>
-  } @else {
-    <p>Vuelve a conectarte para comprobar si recibiste entradas o invitaciones.</p>
-  }
-</div>
+@if (purchases()) {
+  <svg viewBox="0 0 160 128" width="160" height="128" aria-hidden="true" class="stubs receipt">
+    <g transform="translate(43 22) rotate(12 46 40)">
+      <path
+        fill="var(--surface-selected)"
+        stroke="var(--color-link)"
+        stroke-width="2"
+        d="M6 0h86a6 6 0 0 1 6 6v17a8 8 0 0 0 0 16v16a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6Z"
+      />
+      <path stroke="var(--color-link)" stroke-width="2" stroke-dasharray="4 5" d="M75 1v59" />
+    </g>
+    <g transform="translate(22 12) rotate(-10 40 52)">
+      <path
+        fill="var(--color-primary)"
+        stroke="var(--color-base-100)"
+        stroke-width="4"
+        stroke-linejoin="round"
+        d="M0 104V7Q0 0 7 0H73Q80 0 80 7V104L70 97 60 104 50 97 40 104 30 97 20 104 10 97Z"
+      />
+      <path
+        fill="var(--color-base-100)"
+        transform="translate(23 14) scale(.43)"
+        d="M0 72L43 8Q48 0 58 0H78L35 64Q30 72 20 72ZM1 0H21Q28 0 33 8L34 9L21 28.5ZM77 72H57Q50 72 45 64L44 63L57 43.5Z"
+      />
+      <path
+        stroke="var(--color-base-100)"
+        stroke-width="3"
+        stroke-linecap="round"
+        d="M16 57h23m14 0h11M16 67h23m14 0h11M16 81h48"
+      />
+    </g>
+  </svg>
+  <div role="status">
+    <h2>Todavía no tienes compras</h2>
+    <p>
+      Aquí podrás consultar el estado de tus pagos y descargar los recibos de tus compras aprobadas.
+    </p>
+  </div>
+} @else {
+  <svg viewBox="0 0 186 118" width="186" height="118" aria-hidden="true" class="stubs">
+    <g transform="translate(49 11) rotate(13 56 34)">
+      <path
+        fill="var(--surface-selected)"
+        stroke="var(--color-link)"
+        stroke-width="1.8"
+        d="M7 0h98q7 0 7 7v19a8 8 0 0 0 0 16v19q0 7-7 7H7q-7 0-7-7V42a8 8 0 0 0 0-16V7q0-7 7-7z"
+      />
+      <path stroke="var(--color-link)" stroke-width="2" stroke-dasharray="4 5" d="M86 0v68" />
+    </g>
+    <g transform="translate(15 27) rotate(-12 63 38)">
+      <path
+        fill="var(--color-primary)"
+        stroke="var(--color-base-100)"
+        stroke-width="4"
+        d="M10 0h109q10 0 10 10v19a10 10 0 0 0 0 20v19q0 10-10 10H10Q0 78 0 68V49a10 10 0 0 0 0-20V10Q0 0 10 0Z"
+      />
+      <path
+        fill="var(--color-base-100)"
+        transform="translate(29 20) scale(.51)"
+        d="M0 72L43 8Q48 0 58 0H78L35 64Q30 72 20 72ZM1 0H21Q28 0 33 8L34 9L21 28.5ZM77 72H57Q50 72 45 64L44 63L57 43.5Z"
+      />
+      <path
+        stroke="var(--color-base-100)"
+        stroke-linecap="round"
+        stroke-width="2.5"
+        stroke-dasharray="5 7"
+        d="M94 1v77"
+      />
+    </g>
+  </svg>
+  <div role="status">
+    <h2>No tienes entradas activas</h2>
+    @if (online()) {
+      <p>Cuando se apruebe tu compra o aceptes una invitación, verás aquí el QR de cada entrada.</p>
+    } @else {
+      <p>Vuelve a conectarte para comprobar si recibiste entradas o invitaciones.</p>
+    }
+  </div>
+}
 @if (online()) {
   <a class="btn btn-primary" routerLink="/events">
     Explorar eventos

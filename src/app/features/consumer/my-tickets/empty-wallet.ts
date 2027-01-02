@@ -9,5 +9,6 @@ import { RouterLink } from '@angular/router';
   templateUrl: './empty-wallet.html',
 })
 export class EmptyWallet {
-  readonly online = input.required<boolean>();
+  readonly online = input(true);
+  readonly purchases = input(false);
 }

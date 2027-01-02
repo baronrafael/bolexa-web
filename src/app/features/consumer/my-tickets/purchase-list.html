@@ -1,30 +1,47 @@
 @for (purchase of purchases(); track purchase.order.id) {
   @let order = purchase.order;
+  @let late = order.status === 'expired' && order.paymentCheckPending;
+  @let checking = order.status === 'manual_review' || order.status === 'pending' || late;
   <a class="purchase" [routerLink]="['/checkout', order.eventId, 'confirmation', order.id]">
-    <div class="line">
+    <img
+      class="cover"
+      [appEventCover]="purchase.coverImageUrl"
+      coverSize="thumbnail"
+      sizes="(min-width:640px) 88px, 68px"
+      [attr.loading]="$first ? null : 'lazy'"
+      alt=""
+      decoding="async"
+    />
+    <div>
       <h2>{{ purchase.title ?? labels.myTickets.eventFallback }}</h2>
-      <strong class="numeric">{{ money(order.total, order.currency) }}</strong>
+      <p class="numeric">
+        <span class="sr-only">Fecha de compra </span>{{ date(order.createdAt) }}
+      </p>
+      <p>
+        {{ purchase.count }} {{ purchase.count === 1 ? 'entrada' : 'entradas' }}
+        @if (order.paymentMethod; as method) {
+          <span>· {{ labels.checkout.paymentMethods[method] }}</span>
+        }
+      </p>
     </div>
-    <p><span class="sr-only">Fecha de compra </span>{{ date(order.createdAt) }}</p>
-    <p>
-      {{ purchase.count }} {{ purchase.count === 1 ? 'entrada' : 'entradas' }}
-      @if (order.paymentMethod; as method) {
-        <span class="method">· {{ labels.checkout.paymentMethods[method] }}</span>
-      }
-    </p>
+    <div class="amount">
+      <strong class="numeric">{{ money(order.total, order.currency) }}</strong>
+      <app-status-badge
+        [class.plain]="!checking"
+        [status]="order.status"
+        [tone]="late ? 'warning' : undefined"
+        [label]="late ? 'Reserva vencida · Pago en revisión' : undefined"
+      />
+    </div>
     <div class="line">
-      <app-status-badge class="plain" [status]="order.status" />
-      <span class="details"
-        >Ver orden<span class="sr-only"> {{ order.id }}</span></span
+      <span
+        >Orden <b class="numeric">{{ order.id }}</b></span
       >
+      <span class="details">{{
+        order.status === 'paid' ? 'Ver recibo' : checking ? 'Ver estado' : 'Ver detalle'
+      }}</span>
     </div>
   </a>
 } @empty {
-  <app-empty-state
-    class="account"
-    title="Todavía no tienes compras"
-    description="Aquí verás tus órdenes, incluidas las que estén en revisión."
-    actionLink="/events"
-    actionLabel="Explorar eventos"
-  />
+  <app-empty-wallet [purchases]="true" />
 }

@@ -4,8 +4,19 @@ import { MockDatabase } from '../mock/mock-database';
 import { clone, mockReadDelay } from '../mock/mock-helpers';
 
 export interface PurchaseItem {
-  order: Order;
+  order: Pick<
+    Order,
+    | 'id'
+    | 'eventId'
+    | 'status'
+    | 'createdAt'
+    | 'total'
+    | 'currency'
+    | 'paymentMethod'
+    | 'paymentCheckPending'
+  >;
   title?: string;
+  coverImageUrl?: string;
   count: number;
 }
 
@@ -59,18 +70,42 @@ export class TicketsRepository {
   async listPurchases(userId: string): Promise<PurchaseItem[]> {
     await mockReadDelay();
     const state = this.database.snapshot();
-    const titles = new Map(state.events.map((event) => [event.id, event.title]));
+    const events = new Map(state.events.map((event) => [event.id, event]));
     const counts = new Map<string, number>();
     for (const item of state.orderItems)
       counts.set(item.orderId, (counts.get(item.orderId) ?? 0) + item.quantity);
     return state.orders
       .filter((order) => order.userId === userId)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
-      .map((order) => ({
-        order,
-        title: titles.get(order.eventId),
-        count: counts.get(order.id) ?? 0,
-      }));
+      .map(
+        ({
+          id,
+          eventId,
+          status,
+          createdAt,
+          total,
+          currency,
+          paymentMethod,
+          paymentCheckPending,
+        }) => {
+          const event = events.get(eventId);
+          return {
+            order: {
+              id,
+              eventId,
+              status,
+              createdAt,
+              total,
+              currency,
+              paymentMethod,
+              paymentCheckPending,
+            },
+            title: event?.title,
+            coverImageUrl: event?.coverImageUrl,
+            count: counts.get(id) ?? 0,
+          };
+        },
+      );
   }
 
   async getTicketById(ticketId: string, userId?: string): Promise<Ticket | null> {

@@ -63,6 +63,11 @@ test('review can be refreshed repeatedly and reopened after Back without a new p
   const orders = await history(page);
   await expect(orders).toHaveCount(1);
   await expect(orders).toHaveAttribute('href', new URL(receipt).pathname);
+  await expect(orders).toHaveAccessibleName(/En revisión.*Ver estado/);
+  await expect(orders).not.toContainText(/Ver recibo|DEMO-8A32CF09/);
+  await orders.click();
+  await expect(heading(page)).toHaveText('Pago en revisión');
+  await expect(page.getByRole('button', { name: 'Descargar PDF' })).toHaveCount(0);
 });
 
 test('a decline keeps the editable reference and the final amount, with just one ticket after retry', async ({
@@ -135,6 +140,9 @@ test('a recorded pending payment keeps its reference, has no QR and cannot be ca
   await expect(page.getByRole('button', { name: 'Cancelar intento sin pago' })).toHaveCount(0);
   await expect(page.locator('app-confirmation a[href^="/my-tickets/"]')).toHaveCount(0);
   await expect(page).toHaveURL(original);
+  const row = await history(page);
+  await expect(row).toHaveAccessibleName(/Pendiente.*Ver estado/);
+  await expect(row).not.toContainText(/Ver recibo|DEMO-8A32CF09/);
   await buy(page);
   await page.getByRole('button', { name: /Simular pago aprobado/ }).click();
   await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');

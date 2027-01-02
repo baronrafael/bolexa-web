@@ -26,12 +26,12 @@ test('distinguishes the QR for each pass and keeps history separate from purchas
   await expect(tabs.getByRole('link', { name: /Compras/ })).toHaveAttribute('aria-current', 'page');
   await expect(main.locator('.purchase')).toHaveCount(2);
   await expect(main.locator('.purchase').first()).toContainText('Zelle');
-  await main.getByRole('link', { name: /Ver orden order-1002/ }).click();
+  await main.getByRole('link', { name: /Orden order-1002.*Ver recibo/ }).click();
   await expect(page).toHaveURL(/confirmation\/order-1002$/);
   await expect(main.getByRole('link', { name: /Usada.*Ver detalle/ })).toBeVisible();
   await expect(main.getByRole('link', { name: /Ver entrada QR/ })).toHaveCount(0);
   await main.getByRole('link', { name: /Mis compras/ }).click();
-  await main.getByRole('link', { name: /Ver orden order-1001/ }).click();
+  await main.getByRole('link', { name: /Orden order-1001.*Ver recibo/ }).click();
   await expect(main.getByRole('link', { name: /Ver entrada QR/ })).toHaveCount(2);
 });
 
