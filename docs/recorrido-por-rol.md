@@ -1,14 +1,14 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**En comprobación · Comprador · 08 · Estados del pago y recuperación de la compra.** La casilla se cierra tras verificar el despliegue. Sigue la confirmación con entradas emitidas y recibo.
+**Siguiente vista · Comprador · 09 · Confirmación y recibo de la compra aprobada.** Partir de [Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1) con Andrea, una General de USD 21,60 y Pago móvil. Comparar la versión publicada a la izquierda y la propuesta a la derecha en móvil y escritorio antes de implementar. Comprobar una y varias entradas, la descarga y el acceso al QR.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
-| Comprador          |                      7 |       28 |     35 |
+| Comprador          |                      8 |       27 |     35 |
 | Visitante          |                      0 |        5 |      5 |
 | Organizador        |                      0 |       12 |     12 |
 | Personal de acceso |                      0 |        7 |      7 |
-| **Total**          |                  **7** |   **52** | **59** |
+| **Total**          |                  **8** |   **51** | **59** |
 
 Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
 
@@ -41,7 +41,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 05 · Comprador · [c3b7509](https://github.com/baronrafael/bolexa-web/commit/c3b750951e6b67514e74a626485a299a03c6fa04)    | Ficha y selección sencilla de Final de Temporada. [Comparación en móvil](vistas/final-temporada/movil.jpg) y [en escritorio](vistas/final-temporada/escritorio.jpg).                                                                                                                                                     | Una General por USD 21,60 con servicio incluido. A la izquierda la publicación de `6dab77c`, a la derecha el prototipo.                                                        |
 | 06 · Comprador · [c483e29](https://github.com/baronrafael/bolexa-web/commit/c483e292a1f629ac6a7db872b1d0a90fda9006eb)    | Datos de contacto y edición de entradas en Final de Temporada. Comparativas de [móvil](vistas/checkout-contacto/movil.jpg) y [escritorio](vistas/checkout-contacto/escritorio.jpg). Editor abierto en [móvil](vistas/checkout-contacto/movil-editar.jpg) y [escritorio](vistas/checkout-contacto/escritorio-editar.jpg). | Andrea con una General de USD 21,60 en ambos lados. A la izquierda está la publicación de `f4f1268` y a la derecha el prototipo.                                               |
 | 07 · Comprador · [62f2a9b](https://github.com/baronrafael/bolexa-web/commit/62f2a9b8c69c09a006a31a432e0550ae518ebb17)    | Pago móvil en [móvil](vistas/checkout-pago/movil.jpg) y [escritorio](vistas/checkout-pago/escritorio.jpg). Referencia escrita en [móvil](vistas/checkout-pago/movil-referencia.jpg) y [escritorio](vistas/checkout-pago/escritorio-referencia.jpg).                                                                      | Andrea con una General de USD 21,60. A la izquierda está la publicación de `6212cd1` y a la derecha el prototipo. Ambas usan la misma referencia ficticia cuando está escrita. |
-| 08 · Comprador · Prueba local                                                                                            | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
+| 08 · Comprador · [e8b6d99](https://github.com/baronrafael/bolexa-web/commit/e8b6d994c1ba655286cd3014b83243d38f69647b)    | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
 
 ### Comprobación de la vista 03
 
@@ -125,7 +125,14 @@ Andrea eligió una General de Final de Temporada por USD 21,60 con Pago móvil. 
 - Pasaron las 303 pruebas unitarias. Las nueve páginas públicas coincidieron en HTML estático y SSR, y las privadas conservaron el HTML neutro. Las pruebas de seguridad de la demo pasaron en móvil y escritorio.
 - En local pasaron 187 recorridos de navegador. Chrome cubrió 77 en móvil emulado y 77 en escritorio. Se repitieron 11 pruebas de pago, teclado y recuperación en cada una de las otras tres configuraciones, WebKit móvil, Firefox de escritorio y tableta. En Firefox se recargó la página desde el navegador tras volver atrás para conservar la entrada del historial.
 - El paquete inicial quedó en 348,94 kB y la precarga de la compra en 138,7 kB comprimidos en 21 solicitudes de scripts y estilos. Con fotos reales a 390 × 844, 4 Mbps, latencia de 80 ms y CPU ralentizada cuatro veces, las medianas de tres cargas de la compra fueron 1,20 s para el primer contenido y 1,97 s para el principal. El desplazamiento acumulado fue cero. En el recorrido de Caracas Music Fest se midieron 74 ms del evento a la compra y 321 ms del pago al recibo. Las cinco transiciones cumplieron los límites. Pasaron los 11 escenarios de recuperación de rutas y los controles de precarga normal, con ahorro de datos y con 2G.
-- Pendiente de verificar la publicación de la vista 08.
+- Pasaron 32 recorridos sobre la [compra en Netlify](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1) en Chrome con móvil emulado y escritorio. Se probaron los seis métodos, la corrección y la reutilización de referencias, las consultas repetidas, la vuelta atrás, la recarga y la aprobación o cancelación desde otra pestaña. Los archivos de inicio, estilos y portada de Final de Temporada coincidieron con la compilación local.
+
+| Capturas en Netlify              | 390 × 844                                              | 1440 × 900                                                       |
+| -------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------- |
+| Pago en revisión                 | [Móvil](vistas/estado-pago/movil-revision-netlify.png) | [Escritorio](vistas/estado-pago/escritorio-revision-netlify.png) |
+| Regreso a la orden               | [Móvil](vistas/estado-pago/movil-volver-netlify.png)   | [Escritorio](vistas/estado-pago/escritorio-volver-netlify.png)   |
+| Rechazo en el formulario         | [Móvil](vistas/estado-pago/movil-rechazo-netlify.png)  | [Escritorio](vistas/estado-pago/escritorio-rechazo-netlify.png)  |
+| Intento rechazado en Mis compras | [Móvil](vistas/estado-pago/movil-fallido-netlify.png)  | [Escritorio](vistas/estado-pago/escritorio-fallido-netlify.png)  |
 
 Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
 
@@ -142,7 +149,7 @@ Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta 
 - [x] **Ficha y selección sencilla** de [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/), sin plano ni fila. Verificada en Netlify en móvil y escritorio en `c3b7509`.
 - [x] **Datos de contacto y edición de la selección** en [la compra de Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1). Verificada en Netlify en móvil y escritorio en `c483e29`.
 - [x] **Método de pago, referencia y total** en [la compra de Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1). Verificado en Netlify en móvil y escritorio en `62f2a9b`.
-- [ ] Resultado pendiente, en revisión o rechazado. Recuperar la compra sin duplicar la orden.
+- [x] **Resultado pendiente, en revisión o rechazado y recuperación de la compra**. Revisión, rechazo y vuelta atrás verificados en Netlify en móvil y escritorio en `e8b6d99`. Pago pendiente y compra interrumpida reproducidos con datos de prueba locales.
 - [ ] Confirmación y recibo en `/checkout/:eventId/confirmation/:orderId`.
 
 **Prueba de selección por zonas.** Entrar en la fila y aceptar el turno. Sumar dos General y comprobar que el total es USD 75,60. Consultar VIP y verificar que sigue habiendo dos General. Añadir una VIP y comprobar que el total pasa a USD 156,60. Continuar, volver y confirmar que se conservan las cantidades, los precios con servicio y el plazo original. Repetir con teclado y pantalla táctil.
