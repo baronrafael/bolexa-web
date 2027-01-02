@@ -6,6 +6,7 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { createInitialMockDatabase } from '../../../data-access/mock/mock-data';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { Order } from '../../../data-access/models';
+import { receiptData } from './receipt-data';
 import { Confirmation } from './confirmation';
 
 describe('Order confirmation', () => {
@@ -53,6 +54,47 @@ describe('Order confirmation', () => {
     expect(page.textContent).toContain('75,60');
     expect(page.textContent).not.toContain(createInitialMockDatabase().tickets[0].qrCode);
   });
+  it('restricts the downloadable receipt to paid orders and never exports account or admission data', async () => {
+    const state = createInitialMockDatabase();
+    const order = {
+      ...state.orders[0],
+      buyerName: 'Ana',
+      buyerEmail: 'ana@example.org',
+      buyerPhone: '12345678',
+      paymentReference: 'PM-PRIVATE',
+    };
+    const line = {
+      label: 'General',
+      quantity: 2,
+      currency: order.currency,
+      unitPrice: 35,
+      privateNote: 'never',
+    };
+    const data = receiptData(order, [line], null, 'Pago móvil');
+    expect(Object.keys(data).sort()).toEqual([
+      'currency',
+      'date',
+      'fees',
+      'id',
+      'items',
+      'method',
+      'starts',
+      'subtotal',
+      'title',
+      'total',
+      'venue',
+    ]);
+    expect(data.items).toEqual([{ label: 'General', quantity: 2, unitPrice: 35 }]);
+    expect(data.total).toBe(75.6);
+    expect((await open(order)).querySelector('app-receipt-download')).not.toBeNull();
+  });
+  it.each(['refunded', 'failed', 'pending', 'manual_review', 'cancelled', 'expired'] as const)(
+    'does not generate a paid PDF for %s',
+    async (status) => {
+      const page = await open({ status });
+      expect(page.querySelector('app-receipt-download,app-receipt-share')).toBeNull();
+    },
+  );
   it('links a used ticket to its details without promising another QR', async () => {
     const page = await open({ id: 'order-1002' });
     const link = page.querySelector('a[href="/my-tickets/ticket-1003"]');

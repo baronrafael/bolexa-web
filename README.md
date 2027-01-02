@@ -4,6 +4,8 @@ Bolexa Web is the Angular MVP for a dark-mode-first ticketing platform focused o
 
 [Seguimiento del rediseño por rol y vista](docs/recorrido-por-rol.md) · Comparativas, entregas verificadas y pendientes del frontend.
 
+[MCP local de Bolexa](tools/bolexa-mcp/README.md) · [Propuesta para pagos automáticos y compra asistida](docs/pagos-y-mcp.md)
+
 ## Stack
 
 - Angular `22.3.2` and TypeScript `6.0.3`. Use Node `24.18.0` as pinned in `.nvmrc`.

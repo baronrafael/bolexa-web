@@ -1,0 +1,25 @@
+<div class="row links">
+  <a routerLink="/my-tickets">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path
+        d="M3 6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4a2 2 0 1 0 0 4v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a2 2 0 1 0 0-4zM15 5v3m0 3v2m0 3v3"
+      />
+    </svg>
+    <span><span class="sr-only">Ver </span>Mis entradas</span></a
+  >
+  @if (url()) {
+    <button type="button" (click)="share()">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 15V3m-4 4 4-4 4 4M6 10H4v10h16V10h-2" /></svg
+      >Compartir evento
+    </button>
+  }
+</div>
+<p role="status" class="text-sm text-muted">
+  @if (feedback() === 'copied') {
+    Enlace del evento copiado.
+  }
+  @if (feedback() === 'manual') {
+    Copia el enlace del evento <span class="select-all">{{ url() }}</span>
+  }
+</p>

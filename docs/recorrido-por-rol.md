@@ -1,6 +1,6 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**Siguiente vista · Comprador · 09 · Confirmación y recibo de la compra aprobada.** Partir de [Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1) con Andrea, una General de USD 21,60 y Pago móvil. Comparar la versión publicada a la izquierda y la propuesta a la derecha en móvil y escritorio antes de implementar. Comprobar una y varias entradas, la descarga y el acceso al QR.
+**En comprobación · Comprador · 09 · Confirmación y recibo de la compra aprobada.** [Ver las cuatro comparativas y los resultados locales](#comprobación-de-la-vista-09). Tras verificar la publicación en Netlify, seguir con las entradas activas y el estado vacío en «Mis entradas».
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
@@ -42,6 +42,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 06 · Comprador · [c483e29](https://github.com/baronrafael/bolexa-web/commit/c483e292a1f629ac6a7db872b1d0a90fda9006eb)    | Datos de contacto y edición de entradas en Final de Temporada. Comparativas de [móvil](vistas/checkout-contacto/movil.jpg) y [escritorio](vistas/checkout-contacto/escritorio.jpg). Editor abierto en [móvil](vistas/checkout-contacto/movil-editar.jpg) y [escritorio](vistas/checkout-contacto/escritorio-editar.jpg). | Andrea con una General de USD 21,60 en ambos lados. A la izquierda está la publicación de `f4f1268` y a la derecha el prototipo.                                               |
 | 07 · Comprador · [62f2a9b](https://github.com/baronrafael/bolexa-web/commit/62f2a9b8c69c09a006a31a432e0550ae518ebb17)    | Pago móvil en [móvil](vistas/checkout-pago/movil.jpg) y [escritorio](vistas/checkout-pago/escritorio.jpg). Referencia escrita en [móvil](vistas/checkout-pago/movil-referencia.jpg) y [escritorio](vistas/checkout-pago/escritorio-referencia.jpg).                                                                      | Andrea con una General de USD 21,60. A la izquierda está la publicación de `6212cd1` y a la derecha el prototipo. Ambas usan la misma referencia ficticia cuando está escrita. |
 | 08 · Comprador · [e8b6d99](https://github.com/baronrafael/bolexa-web/commit/e8b6d994c1ba655286cd3014b83243d38f69647b)    | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
+| 09 · Comprador · Prueba local                                                                                            | Confirmación de compra y descarga del recibo. [Cuatro comparativas](#comprobación-de-la-vista-09).                                                                                                                                                                                                                       | Una entrada o varias, acceso por titular, descarga y enlace público.                                                                                                           |
 
 ### Comprobación de la vista 03
 
@@ -135,6 +136,26 @@ Andrea eligió una General de Final de Temporada por USD 21,60 con Pago móvil. 
 | Intento rechazado en Mis compras | [Móvil](vistas/estado-pago/movil-fallido-netlify.png)  | [Escritorio](vistas/estado-pago/escritorio-fallido-netlify.png)  |
 
 Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
+
+### Comprobación de la vista 09
+
+Andrea compró General para [Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1) mediante Pago móvil. Cada comparativa conserva el evento, la orden y los importes de la misma sesión. A la izquierda está el sitio publicado en `4b9b78b` y a la derecha la propuesta presentada antes de implementarla.
+
+| Compra aprobada           | 390 × 844                            | 1440 × 900                                     |
+| ------------------------- | ------------------------------------ | ---------------------------------------------- |
+| Una General · USD 21,60   | [Móvil](vistas/recibo/movil-una.jpg) | [Escritorio](vistas/recibo/escritorio-una.jpg) |
+| Dos Generales · USD 43,20 | [Móvil](vistas/recibo/movil-dos.jpg) | [Escritorio](vistas/recibo/escritorio-dos.jpg) |
+
+[Ticketmaster](https://help.ticketmaster.com/hc/en-us/articles/9786597785617-How-do-I-use-Mobile-Entry-tickets) permite abrir las entradas desde el móvil y mantiene el [recibo en el detalle de la orden](https://help.ticketmaster.com/hc/en-us/articles/9757577622417-How-do-I-find-my-receipt-or-order-confirmation-number). [Venti](https://intercom.help/venti-latam/es/articles/8460611-donde-puedo-ver-mis-entradas) ofrece «Mis Tickets» y habilita el QR horas antes del evento. En Bolexa mantenemos la disponibilidad de la demo y damos prioridad al acceso individual a cada entrada.
+
+- El título de éxito requiere que estén emitidas todas las entradas, sigan siendo válidas y pertenezcan al comprador. La pantalla indica el estado del acceso sin conexión. Una entrada transferida deja de ofrecer el QR al antiguo titular.
+- El recibo separa el precio del servicio y conserva los importes históricos de la orden. Al pedir el PDF se carga el generador en un proceso de trabajo del navegador. El documento omite los QR, la referencia de pago y los datos de contacto. Si la descarga falla se puede reintentar desde la misma orden.
+- «Compartir evento» usa la ficha pública. Si el navegador no ofrece el menú de compartir, se puede copiar el enlace. Si también deniega el portapapeles, muestra la dirección para copiarla a mano. Las [pruebas de la vista](../e2e/receipt.spec.ts) cubren estos casos, la cancelación del menú y la descarga de una compra individual y otra de dos entradas.
+- Se revisaron 18 capturas entre 320 y 1440 px, con ampliación de texto al 200 %. El título y la primera acción de QR quedaron visibles y operativos en cinco tamaños, incluido 320 × 680. Cuatro análisis automáticos de accesibilidad sin infracciones detectadas.
+- En local pasaron 310 pruebas unitarias, 176 pruebas de navegador en móvil y escritorio, 42 adicionales en tableta, WebKit móvil y Firefox de escritorio y seis del [MCP local](../tools/bolexa-mcp/README.md). También se comprobó la navegación sin conexión, el HTML de nueve rutas públicas y las políticas de carga de recursos.
+- El paquete inicial mide 348,94 kB. El generador de PDF de 521,64 kB solo se solicita al descargar. Con fotos reales, a 4 Mbps, 80 ms de latencia y CPU ×4, las medianas de tres cargas de la compra fueron 336 ms hasta el primer contenido y 1308 ms hasta el contenido principal, sin desplazamiento visual. El navegador solicitó 139,9 kB de JS y CSS comprimidos en 22 peticiones. La transición de pago a recibo tardó 400 ms en la prueba local. Se recuperaron las rutas en 11 escenarios.
+- [Pagos automáticos y compra asistida](pagos-y-mcp.md) recoge lo publicado por Cashea y los controles pendientes del servidor. El MCP consulta datos ficticios y prepara un enlace de compra.
+- Pendiente de verificar la publicación de la vista 09.
 
 ## 1. Comprador
 

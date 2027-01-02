@@ -1,4 +1,8 @@
-import type { PaymentState } from '../payment-stamp/payment-stamp';
+import { ReceiptDownload } from './receipt-download';
+import { receiptData } from './receipt-data';
+import { ReceiptShare } from './receipt-share';
+import { TrackLanes } from '../../../shared/ui/track-lanes/track-lanes';
+import { PaymentStamp, type PaymentState } from '../payment-stamp/payment-stamp';
 import { PaymentResult, paymentTitles } from './payment-result/payment-result';
 import {
   ChangeDetectionStrategy,
@@ -33,6 +37,10 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
   selector: 'app-confirmation',
   imports: [
     PaymentResult,
+    PaymentStamp,
+    TrackLanes,
+    ReceiptDownload,
+    ReceiptShare,
     OfflineAccess,
     EmptyState,
     ErrorState,
@@ -139,10 +147,11 @@ export class Confirmation {
           };
         return issued === 1
           ? {
+              ready: true,
               title: 'Tu entrada está lista',
-              description: 'Al llegar al evento, muestra tu código QR.',
+              description: 'Abre el QR al llegar al evento.',
             }
-          : { title: labels.paidTitle, description: labels.paidDescription };
+          : { ready: true, title: labels.paidTitle, description: labels.paidDescription };
       }
       case 'cancelled':
         return { title: 'Orden cancelada', description: 'Esta orden ya no permite el ingreso.' };
@@ -164,6 +173,13 @@ export class Confirmation {
     const paymentMethod = this.order()?.paymentMethod;
 
     return paymentMethod ? this.labels.checkout.paymentMethods[paymentMethod] : 'Sin registrar';
+  });
+
+  protected readonly receipt = computed(() => {
+    const order = this.order();
+    return order?.status === 'paid'
+      ? receiptData(order, this.items(), this.eventDetail(), this.paymentMethodLabel())
+      : null;
   });
 
   constructor() {

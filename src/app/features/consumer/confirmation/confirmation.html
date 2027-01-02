@@ -1,7 +1,8 @@
 <main
   class="page pb-10 pt-1 lg:pt-6"
-  [class.max-w-6xl]="paymentResult()"
-  [class.max-w-5xl]="!paymentResult()"
+  [class.max-w-6xl]="paymentResult() || isPaid()"
+  [class.max-w-5xl]="!paymentResult() && !isPaid()"
+  [class.paid]="isPaid()"
 >
   <!-- This announcement survives the transition from a payment check to the issued tickets. -->
   <p class="sr-only" role="status" aria-atomic="true">{{ announcement() }}</p>
@@ -34,28 +35,47 @@
         (cancel)="cancel(currentOrder)"
       />
     } @else {
-      <a appBackLink routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }">Mis compras</a>
-      <header>
-        <div class="status">
+      <div class="trail">
+        <a appBackLink routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }">Mis compras</a>
+        <span>Demo sin cargos</span>
+      </div>
+      <header [class.confirmed]="heading().ready">
+        @if (heading().ready) {
+          <app-payment-stamp state="paid" />
+          <span class="sr-only">{{ confirmation.paidEyebrow }}</span>
+        } @else {
           <app-status-badge
             class="plain"
             [status]="currentOrder.status"
             [label]="isPaid() ? confirmation.paidEyebrow : undefined"
           />
-          <span>Demo sin cargos</span>
+        }
+        <div>
+          <h1 class="page-title">{{ heading().title }}</h1>
+          @if (heading().description; as message) {
+            <p class="text-muted">{{ message }}</p>
+          }
+          @if (!persisted()) {
+            <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
+          }
         </div>
-        <h1 class="page-title">{{ heading().title }}</h1>
-        @if (heading().description; as message) {
-          <p class="text-muted">{{ message }}</p>
-        }
-        @if (!persisted()) {
-          <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
-        }
       </header>
       <div class="layout">
         <section>
           <div class="panel overflow-hidden">
-            <app-event-summary class="ticket" [detail]="eventDetail()" />
+            @if (isPaid() && eventDetail(); as detail) {
+              <app-event-summary
+                [detail]="detail"
+                [poster]="detail.event.category"
+                [largeArtwork]="true"
+              >
+                @if (detail.event.slug === 'final-de-temporada') {
+                  <app-track-lanes />
+                }
+              </app-event-summary>
+            } @else {
+              <app-event-summary class="ticket" [detail]="eventDetail()" />
+            }
             @if (isPaid()) {
               @for (pass of passes(); track pass.ticket.id) {
                 @let ticket = pass.ticket;
@@ -87,7 +107,7 @@
             }
           </div>
           @if (isPaid()) {
-            <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
+            <app-receipt-share [event]="eventDetail()?.event" />
             @if (hasValidTicket()) {
               @defer (on immediate) {
                 <app-offline-access />
@@ -106,7 +126,11 @@
           }
         </section>
         <aside>
-          <h2 class="section-title">Resumen de la orden</h2>
+          @if (receipt(); as data) {
+            <app-receipt-download [receipt]="data" />
+          } @else {
+            <h2 class="section-title">Resumen de la orden</h2>
+          }
           <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
           <dl class="numeric">
             <div>
@@ -134,8 +158,20 @@
           >
         </aside>
         <a class="explore" routerLink="/events"
-          >{{ labels.navigation.actions.viewMarketplace }} <span aria-hidden="true">→</span></a
-        >
+          >{{ labels.navigation.actions.viewMarketplace }}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            fill="none"
+          >
+            <path d="M4 12h15m-6-7 7 7-7 7" /></svg
+        ></a>
       </div>
     }
   } @else if (notFound()) {

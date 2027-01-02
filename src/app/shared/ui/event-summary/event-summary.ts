@@ -21,6 +21,7 @@ export class EventSummary {
   readonly detail = input.required<SummaryDetail | null>();
   readonly poster = input<string>();
   readonly primary = input(false);
+  readonly largeArtwork = input(false);
   readonly deferCover = input(false);
   readonly priority = input('');
   readonly showVenue = input(true);

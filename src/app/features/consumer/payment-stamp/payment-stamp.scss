@@ -9,6 +9,9 @@
 :host([data-state='manual_review']) {
   color: var(--color-secondary);
 }
+:host([data-state='paid']) {
+  color: var(--color-primary);
+}
 :host([data-state='failed']) {
   color: var(--color-error);
 }

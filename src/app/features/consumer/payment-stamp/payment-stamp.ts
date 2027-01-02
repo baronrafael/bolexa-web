@@ -12,5 +12,5 @@ export type PaymentState = 'manual_review' | 'pending' | 'failed' | 'interrupted
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentStamp {
-  readonly state = input.required<PaymentState>();
+  readonly state = input.required<PaymentState | 'paid'>();
 }

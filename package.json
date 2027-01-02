@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "mcp": "tsx tools/bolexa-mcp/server.mts",
+    "test:mcp": "tsc -p tools/bolexa-mcp && node --import tsx --test tools/bolexa-mcp/server.test.mts",
     "start": "ng serve",
     "build": "ng build --stats-json",
     "build:public": "ng build --configuration production,public --stats-json --output-path dist/bolexa-public && tsx scripts/route-preloads.mjs dist/bolexa-public --public && tsx scripts/prerender.ts dist/bolexa-public",
@@ -38,6 +40,7 @@
     "@fontsource-variable/onest": "6.0.2",
     "@fontsource/anton": "6.0.0",
     "jsqr-es6": "1.4.0-1",
+    "pdf-lib": "1.17.1",
     "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
@@ -46,6 +49,7 @@
     "@angular/build": "22.3.2",
     "@angular/cli": "22.3.2",
     "@angular/compiler-cli": "22.3.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@playwright/test": "1.60.0",
     "@tailwindcss/postcss": "^4.3.1",
     "@types/node": "24.19.5",
@@ -56,7 +60,8 @@
     "tailwindcss": "^4.3.1",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
-    "vitest": "^4.0.8"
+    "vitest": "^4.0.8",
+    "zod": "4.6.7"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || ^26.0.0"

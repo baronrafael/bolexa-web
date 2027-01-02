@@ -1,0 +1,54 @@
+.row,
+a,
+button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.links {
+  padding-block: 0.25rem;
+}
+a,
+button {
+  min-height: var(--target);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-link);
+  line-height: 1.35;
+}
+a:hover,
+button:hover {
+  text-decoration: underline;
+}
+button[aria-disabled='true'] {
+  cursor: progress;
+}
+svg {
+  width: 1.1875rem;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+h2 {
+  font-size: 1.1rem;
+}
+@container viewport (width>=64rem) {
+  h2 {
+    font-size: clamp(1.35rem, 1.15rem + 0.55vw, 1.6rem);
+  }
+  a,
+  button {
+    font-size: 1rem;
+  }
+  .links {
+    padding-block: 0.5rem;
+  }
+}

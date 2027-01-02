@@ -1,10 +1,14 @@
 @if (detail()?.event?.coverImageUrl; as url) {
-  @if (primary()) {
+  @if (primary() || largeArtwork()) {
     <img
       class="cover"
       [appEventCover]="url"
       coverSize="pass"
-      sizes="(min-width:768px) 504px, (min-width:640px) 144px, (min-width:375px) 96px, 80px"
+      [sizes]="
+        largeArtwork()
+          ? '(min-width:64rem) 600px, 95vw'
+          : '(min-width:768px) 504px, (min-width:640px) 144px, (min-width:375px) 96px, 80px'
+      "
       alt=""
       decoding="async"
     />

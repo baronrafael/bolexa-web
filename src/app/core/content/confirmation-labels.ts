@@ -1,7 +1,7 @@
 export const confirmationLabels = {
   paidEyebrow: 'Compra confirmada',
   paidTitle: 'Tus entradas están listas',
-  paidDescription: 'En el acceso, muestra un código QR por persona.',
+  paidDescription: 'Muestra un QR por persona.',
   orderNumber: 'Orden',
   orderStatus: 'Estado',
   event: 'Evento',

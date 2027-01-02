@@ -1,0 +1,15 @@
+<div class="row">
+  <h2 class="section-title">Recibo de compra</h2>
+  <button type="button" (click)="download()" [attr.aria-disabled]="state() === 'pending' || null">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+    </svg>
+    {{ state() === 'pending' ? 'Preparando PDF…' : 'Descargar PDF' }}
+  </button>
+</div>
+@if (state() === 'error') {
+  <p class="text-warning text-sm" role="alert">
+    No pudimos descargar el recibo. Comprueba la conexión e inténtalo de nuevo. Tu compra sigue
+    registrada.
+  </p>
+}
