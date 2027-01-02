@@ -1,14 +1,14 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**En comprobación · Comprador · 10 · Mis entradas.** [Comparativas de Andrea y Lucía](#comprobación-de-la-vista-10). Al verificar los dos perfiles en Netlify, seguir con «Compras».
+**Siguiente vista · Comprador · 11 · [Compras](https://bolexa.netlify.app/my-tickets?vista=compras).** Empezar con Andrea y sus dos órdenes. Verificar el recibo correcto y la vuelta a la lista. Comparar también el estado sin compras de Lucía. Mostrar la versión publicada a la izquierda y la propuesta a la derecha en móvil y escritorio con los mismos datos antes de implementar.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
-| Comprador          |                      9 |       26 |     35 |
+| Comprador          |                     10 |       25 |     35 |
 | Visitante          |                      0 |        5 |      5 |
 | Organizador        |                      0 |       12 |     12 |
 | Personal de acceso |                      0 |        7 |      7 |
-| **Total**          |                  **9** |   **50** | **59** |
+| **Total**          |                 **10** |   **49** | **59** |
 
 Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
 
@@ -43,7 +43,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 07 · Comprador · [62f2a9b](https://github.com/baronrafael/bolexa-web/commit/62f2a9b8c69c09a006a31a432e0550ae518ebb17)    | Pago móvil en [móvil](vistas/checkout-pago/movil.jpg) y [escritorio](vistas/checkout-pago/escritorio.jpg). Referencia escrita en [móvil](vistas/checkout-pago/movil-referencia.jpg) y [escritorio](vistas/checkout-pago/escritorio-referencia.jpg).                                                                      | Andrea con una General de USD 21,60. A la izquierda está la publicación de `6212cd1` y a la derecha el prototipo. Ambas usan la misma referencia ficticia cuando está escrita. |
 | 08 · Comprador · [e8b6d99](https://github.com/baronrafael/bolexa-web/commit/e8b6d994c1ba655286cd3014b83243d38f69647b)    | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
 | 09 · Comprador · [f76f04e](https://github.com/baronrafael/bolexa-web/commit/f76f04e85db0cd4de25bd181ab0745cdd5f07db4)    | Confirmación de compra y descarga del recibo. [Cuatro comparativas](#comprobación-de-la-vista-09).                                                                                                                                                                                                                       | Una entrada o varias, acceso por titular, descarga y enlace público.                                                                                                           |
-| 10 · Comprador · Prueba local                                                                                            | Entradas activas y estado vacío. [Cuatro comparativas](#comprobación-de-la-vista-10).                                                                                                                                                                                                                                    | Andrea con dos pases para el mismo evento y Lucía sin entradas.                                                                                                                |
+| 10 · Comprador · [d0a4975](https://github.com/baronrafael/bolexa-web/commit/d0a4975d1a41b6d4957436f4a20cc0f5ea834e37)    | Entradas activas y estado vacío. [Cuatro comparativas](#comprobación-de-la-vista-10).                                                                                                                                                                                                                                    | Andrea con dos pases para el mismo evento y Lucía sin entradas.                                                                                                                |
 
 ### Comprobación de la vista 03
 
@@ -182,7 +182,12 @@ En una sesión nueva de la demo, Andrea tiene dos entradas General para Caracas 
 - Se comprobó la apertura sin red, la transferencia y el estado de una entrada usada, la política de recursos y el HTML inicial de las nueve rutas públicas. El paquete inicial se mantuvo en 348,94 kB. Las pruebas de rendimiento con imágenes reales y los once escenarios de recuperación de rutas pasaron.
 - En la medición local de «Mis entradas» con 4 Mbps, 80 ms de latencia, CPU ×4 y las fotos originales, la mediana de tres cargas dio 1,47 s hasta el primer botón de QR de Andrea y 1,35 s hasta «Explorar eventos» de Lucía. El contenido principal se pintó a los 1,56 s y 1,36 s respectivamente, con desplazamientos de 0,004 y 0. El cartel de Andrea transfirió 20,1 kB.
 - En la comprobación general del lector del personal de acceso se observaron dos tareas largas de 77 y 73 ms durante la ejecución concurrente de pruebas. En cinco lecturas aisladas ninguna llegó a 50 ms. Repetir esta medición al revisar el lector en dispositivos físicos.
-- Pendiente de verificar la publicación de la vista 10.
+- Netlify sirvió el mismo JavaScript principal, CSS, cartel de Caracas Music Fest y módulo de «Mis entradas» que en la compilación local [d0a4975](https://github.com/baronrafael/bolexa-web/commit/d0a4975d1a41b6d4957436f4a20cc0f5ea834e37). Pasaron 34 pruebas con perfiles de Chrome para móvil y escritorio. Las cuatro capturas son idénticas a las de la versión integrada en local. Se usaron cuentas ficticias en sesiones de prueba. Para el fallo del cartel y la pérdida de red se simuló la incidencia en el navegador.
+
+| Resultado en Netlify | 390 × 844                                         | 1440 × 900                                                  |
+| -------------------- | ------------------------------------------------- | ----------------------------------------------------------- |
+| Andrea · Dos activas | [Móvil](vistas/entradas/movil-andrea-netlify.png) | [Escritorio](vistas/entradas/escritorio-andrea-netlify.png) |
+| Lucía · Sin entradas | [Móvil](vistas/entradas/movil-lucia-netlify.png)  | [Escritorio](vistas/entradas/escritorio-lucia-netlify.png)  |
 
 ## 1. Comprador
 
@@ -204,7 +209,7 @@ Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta 
 
 ### Entradas y transferencias
 
-- [ ] Entradas activas y estado vacío en `/my-tickets`.
+- [x] **Entradas activas y estado vacío** en [Mis entradas](https://bolexa.netlify.app/my-tickets). Verificados en Netlify con Andrea y Lucía en móvil y escritorio en `d0a4975`.
 - [ ] Compras en `/my-tickets?vista=compras`.
 - [ ] Historial en `/my-tickets?vista=historial`.
 - [ ] Entrada individual, titular y estado en `/my-tickets/:ticketId`.
