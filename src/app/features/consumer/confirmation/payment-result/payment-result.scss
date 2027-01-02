@@ -1,0 +1,223 @@
+.trail,
+.folio,
+.purchase-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  flex-wrap: wrap;
+}
+.trail {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+.result {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 0.9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.outcome {
+  min-width: 0;
+}
+.result h1 {
+  margin-block: 0.875rem 0.5rem;
+}
+.lead {
+  font-size: 1rem;
+  line-height: 1.54;
+  color: var(--color-subtle);
+  max-width: 43ch;
+  text-wrap: pretty;
+}
+.lead strong {
+  font-weight: 650;
+  color: var(--color-base-content);
+}
+.operations {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  margin-top: 1.25rem;
+  flex-wrap: wrap;
+}
+.operations .btn {
+  min-height: 3rem;
+  font-size: 1rem;
+  gap: 0.625rem;
+  width: 100%;
+}
+.operations svg,
+.explore svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.payment-stub {
+  overflow: hidden;
+  min-width: 0;
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  --stub-pad: 1rem;
+}
+.payment-stub app-track-lanes {
+  position: relative;
+  grid-area: 1/1;
+  width: 20%;
+  align-self: end;
+  justify-self: end;
+  z-index: 2;
+}
+.purchase-item {
+  padding: 0.875rem var(--stub-pad);
+  border-top: 2px dashed var(--color-line-strong);
+  position: relative;
+  font-size: 0.9375rem;
+}
+.purchase-item:before,
+.purchase-item:after {
+  content: '';
+  background: var(--color-base-100);
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  top: calc(-0.625rem - 1px);
+  left: -0.625rem;
+}
+.purchase-item:after {
+  right: -0.625rem;
+  left: auto;
+}
+.purchase-item strong {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  letter-spacing: -0.02em;
+  min-width: 0;
+  line-height: 1.45;
+}
+.purchase-item app-sale-pass {
+  width: 1.375rem;
+  align-self: start;
+  flex: none;
+  margin-top: 0.15rem;
+}
+.purchase-item .method {
+  font-size: 0.875rem;
+  font-weight: 540;
+  color: var(--color-subtle);
+}
+.payment-stub app-order-summary {
+  margin-inline: var(--stub-pad);
+}
+.folio {
+  background: var(--color-base-300);
+  gap: 0 1.5rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  padding: 0.875rem var(--stub-pad);
+}
+.folio dd {
+  margin-top: 0.14rem;
+  font-weight: 560;
+  color: var(--color-base-content);
+}
+.folio time {
+  display: block;
+}
+.payment-help {
+  border-top: 1px solid var(--color-line);
+  align-self: start;
+}
+@container viewport (width>=64rem) {
+  .result {
+    grid-template-columns: minmax(0, 1fr) 40%;
+    gap: 2rem 6%;
+    grid-template-rows: auto 1fr;
+    margin-top: 1.875rem;
+    align-items: start;
+  }
+  .payment-stub {
+    grid-area: 1/2/3;
+    --stub-pad: 1.5rem;
+  }
+  .purchase-item {
+    font-size: 1.0625rem;
+    padding-block: 1.125rem;
+  }
+  .purchase-item .method {
+    font-size: 1rem;
+  }
+  .folio {
+    padding-block: 1.125rem;
+  }
+  .lead {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  .result h1 {
+    margin-block: 1.5rem 1rem;
+  }
+  .operations {
+    margin-top: 1.75rem;
+  }
+  .operations .btn {
+    width: auto;
+    padding-inline: 1.75rem;
+    min-height: 3.25rem;
+  }
+  .payment-help {
+    max-width: 29rem;
+  }
+}
+@container viewport (width<23rem) {
+  .folio {
+    gap: 0.5rem;
+  }
+  .folio > div {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .folio dd {
+    margin: 0;
+  }
+  .trail {
+    font-size: 0.8125rem;
+  }
+}
+.folio > div {
+  min-width: 0;
+}
+.result button[aria-disabled] {
+  cursor: progress;
+}
+.operations button.btn-primary[aria-disabled] {
+  background: var(--color-primary-hover);
+}
+
+.payment-help [appAccountLink] {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.payment-help .explore {
+  color: var(--color-link);
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 580;
+  width: fit-content;
+}
+.payment-help .explore:hover {
+  text-decoration: underline;
+}

@@ -173,6 +173,7 @@ test('two tabs cannot claim one payment reference', async ({ page, context }) =>
 test('a manual review reserves its reference until a decision', async ({ page, context }) => {
   await enter(page);
   await button(page, 'Enviar a revisión manual').click();
+  await page.waitForURL('**/confirmation/*');
   await expect(page.getByText('Pago en revisión', { exact: true })).toBeVisible();
   const other = await context.newPage();
   await enter(other);
@@ -194,7 +195,7 @@ for (const { action, disconnected } of [
       await enter(page);
       // Warm the simulated payment code, then interrupt only the trip to the receipt.
       await button(page, 'Simular pago rechazado').click();
-      await expect(page.getByText(/Pago rechazado\./)).toBeVisible();
+      await expect(page.getByRole('alert')).toContainText('Pago rechazado');
       // A lost request can precede the browser's offline signal.
       if (disconnected) await context.setOffline(true);
       else await page.route('**/*.js', (route) => route.abort('internetdisconnected'));

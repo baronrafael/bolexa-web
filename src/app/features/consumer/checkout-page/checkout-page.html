@@ -33,19 +33,64 @@
       </div>
     </div>
   } @else if (recorded(); as order) {
-    <section class="mx-auto mt-6 grid max-w-lg gap-4">
+    @let review = order.status === 'manual_review';
+    @let pending = order.status === 'pending';
+    <section
+      class="mx-auto mt-6 grid max-w-lg gap-4 break-words"
+      [class.return-view]="review || pending"
+    >
+      @if (review || pending) {
+        <div class="flex items-center justify-between gap-3">
+          @defer (on immediate) {
+            <app-payment-stamp [state]="review ? 'manual_review' : 'pending'" />
+          } @placeholder {
+            <div aria-hidden="true" class="h-12 lg:h-20"></div>
+          } @error {
+            <span aria-hidden="true"></span>
+          }
+          <span class="text-sm text-muted">Demo sin cargos</span>
+        </div>
+      }
       <h1 class="page-title">
         {{
           order.status === 'paid'
             ? 'Compra confirmada'
-            : order.status === 'manual_review'
+            : review
               ? 'Pago en revisión'
-              : 'Revisa tu orden'
+              : pending && order.paymentMethod
+                ? 'Pago pendiente'
+                : 'Revisa tu orden'
         }}
       </h1>
-      <p class="text-muted">
-        Ya registramos esta orden. Consulta su estado antes de iniciar otra compra.
-      </p>
+      @if (review || pending) {
+        <p class="text-subtle">
+          Ya registramos tu orden.
+          <strong class="text-base-content">No vuelvas a pagar.</strong> Abre tu compra para
+          consultar el estado.
+        </p>
+        <dl
+          class="flex flex-wrap gap-4 justify-between border-y border-line py-4 my-2 text-sm text-muted numeric"
+        >
+          <div>
+            <dt>Orden</dt>
+            <dd class="text-base-content font-bold select-all">{{ order.id }}</dd>
+          </div>
+          <div>
+            <dt>
+              {{
+                order.paymentMethod ? labels.checkout.paymentMethods[order.paymentMethod] : 'Total'
+              }}
+            </dt>
+            <dd class="text-base-content font-bold">
+              {{ formatMoney(order.total, order.currency) }}
+            </dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="text-muted">
+          Ya registramos esta orden. Consulta su estado antes de iniciar otra compra.
+        </p>
+      }
       @if (!persisted()) {
         <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
       }
@@ -65,6 +110,7 @@
       >
     </section>
   } @else if (eventDetail(); as detail) {
+    @let issue = error();
     @let totals = selection.totals();
     @let count = selection.count();
     @let amount = formatMoney(totals.total, totals.currency);
@@ -95,15 +141,27 @@
           (focusin)="paymentStarted.set(true)"
           class="border-t border-line pt-6"
           [labels]="labels.checkout"
+          [declined]="issue && issue.declined ? issue.message : null"
           [paymentMethod]="paymentMethod()"
           [requiresReference]="requiresPaymentReference()"
           [paymentReference]="paymentReference()"
           [paymentReferenceError]="submitted() ? paymentReferenceError() : null"
           (paymentMethodChange)="updatePaymentMethod($event)"
-          [referenceInUse]="!!error()?.referenceInUse"
+          [referenceInUse]="!!issue?.referenceInUse"
           (paymentReferenceChange)="updateReference($event)"
         />
-        <app-purchase-safety [showDomain]="false" />
+        @defer (on viewport({rootMargin:'160px'}); when paymentStarted()) {
+          <app-purchase-safety [showDomain]="false" />
+        } @placeholder {
+          <p class="safety-placeholder">La demo nunca pide dinero.</p>
+        } @error {
+          <p class="safety-placeholder">
+            La demo nunca pide dinero.
+            <a class="block py-3 text-link" routerLink="/security/report"
+              >Denunciar una página sospechosa</a
+            >
+          </p>
+        }
         <div class="simulations">
           <h2>Otras simulaciones</h2>
           @if (hold.remaining()) {
@@ -223,7 +281,7 @@
               >
             </div>
           }
-          @if (error(); as issue) {
+          @if (issue && !issue.declined) {
             <p id="checkout-issue" role="alert" class="mt-4 text-sm text-error" tabindex="-1">
               {{ issue.message }}
             </p>

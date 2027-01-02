@@ -1,4 +1,10 @@
-<main class="page max-w-5xl pb-10 pt-1 lg:pt-6">
+<main
+  class="page pb-10 pt-1 lg:pt-6"
+  [class.max-w-6xl]="paymentResult()"
+  [class.max-w-5xl]="!paymentResult()"
+>
+  <!-- This announcement survives the transition from a payment check to the issued tickets. -->
+  <p class="sr-only" role="status" aria-atomic="true">{{ announcement() }}</p>
   @if (loading()) {
     <app-loading-state [title]="confirmation.loadingTitle" [rows]="4" />
   } @else if (errorMessage(); as message) {
@@ -12,142 +18,126 @@
       (retry)="retryLoad()"
     />
   } @else if (order(); as currentOrder) {
-    <a appBackLink routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }">Mis compras</a>
-    <header>
-      <div class="status">
-        <app-status-badge
-          class="plain"
-          [status]="currentOrder.status"
-          [label]="
-            isPaid()
-              ? confirmation.paidEyebrow
-              : currentOrder.status === 'manual_review'
-                ? confirmation.manualReviewEyebrow
-                : undefined
-          "
-        />
-        <span>Demo sin cargos</span>
-      </div>
-      <h1 class="page-title">{{ heading().title }}</h1>
-      @if (heading().description; as message) {
-        <p class="text-muted">{{ message }}</p>
-      }
-      @if (!persisted()) {
-        <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
-      }
-    </header>
-    <div class="layout">
-      <section>
-        <div class="panel overflow-hidden">
-          <app-event-summary class="ticket" [detail]="eventDetail()" />
-          @if (isPaid()) {
-            @for (pass of passes(); track pass.ticket.id) {
-              @let ticket = pass.ticket;
-              @if (ticket.userId !== currentOrder.userId) {
-                <div
-                  appTicketRow="transferred"
-                  [class.tear]="$first"
-                  [position]="$index + 1"
-                  [count]="passes().length"
-                >
-                  {{ pass.label }}
-                </div>
-              } @else {
-                <a
-                  [appTicketRow]="pass.state"
-                  [class.tear]="$first"
-                  [position]="$index + 1"
-                  [count]="passes().length"
-                  [receipt]="true"
-                  [highlight]="passes().length === 1"
-                  [invited]="!!ticket.invitation"
-                  [routerLink]="['/my-tickets', ticket.id]"
-                  >{{ pass.label }}</a
-                >
-              }
-            } @empty {
-              <p class="tear panel-body text-muted">{{ confirmation.noTickets }}</p>
-            }
-          }
+    @if (paymentResult(); as state) {
+      <app-payment-result
+        [order]="currentOrder"
+        [detail]="eventDetail()"
+        [method]="paymentMethodLabel()"
+        [items]="items()"
+        [persisted]="persisted()"
+        [state]="state"
+        [closing]="closing()"
+        [refreshing]="refreshing()"
+        [notice]="notice()"
+        [error]="closeError()"
+        (refresh)="refresh()"
+        (cancel)="cancel(currentOrder)"
+      />
+    } @else {
+      <a appBackLink routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }">Mis compras</a>
+      <header>
+        <div class="status">
+          <app-status-badge
+            class="plain"
+            [status]="currentOrder.status"
+            [label]="isPaid() ? confirmation.paidEyebrow : undefined"
+          />
+          <span>Demo sin cargos</span>
         </div>
-        @if (isPaid()) {
-          <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
-          @if (hasValidTicket()) {
-            @defer (on immediate) {
-              <app-offline-access />
-            } @error {
-              <p class="text-muted text-sm">Abre Mis entradas con conexión para preparar tu QR.</p>
-            }
-          }
-        } @else if (eventDetail(); as detail) {
-          @if (currentOrder.status === 'pending') {
-            <div class="flex flex-wrap gap-3 mt-4">
-              @if (interrupted(currentOrder)) {
-                <button
-                  class="btn btn-primary"
-                  type="button"
-                  (click)="cancel(currentOrder)"
-                  [disabled]="closing()"
-                >
-                  Cancelar intento sin pago
-                </button>
-              }
-              <button
-                class="btn btn-outline"
-                type="button"
-                (click)="retryLoad()"
-                [disabled]="closing()"
-              >
-                Actualizar estado
-              </button>
-            </div>
-            @if (closeError()) {
-              <p class="mt-2 text-error" role="alert">{{ closeError() }}</p>
-            }
-          }
-          @if (
-            (currentOrder.status === 'expired' && !currentOrder.paymentCheckPending) ||
-            currentOrder.status === 'failed' ||
-            currentOrder.status === 'cancelled'
-          ) {
-            <a class="btn btn-outline mt-4" [routerLink]="['/events', detail.event.slug]"
-              >Volver al evento</a
-            >
-          }
+        <h1 class="page-title">{{ heading().title }}</h1>
+        @if (heading().description; as message) {
+          <p class="text-muted">{{ message }}</p>
         }
-      </section>
-      <aside>
-        <h2 class="section-title">Resumen de la orden</h2>
-        <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
-        <dl class="numeric">
-          <div>
-            <dt>{{ confirmation.paymentMethod }}</dt>
-            <dd>{{ paymentMethodLabel() }}</dd>
+        @if (!persisted()) {
+          <p class="text-warning" role="alert">{{ labels.checkout.temporary }}</p>
+        }
+      </header>
+      <div class="layout">
+        <section>
+          <div class="panel overflow-hidden">
+            <app-event-summary class="ticket" [detail]="eventDetail()" />
+            @if (isPaid()) {
+              @for (pass of passes(); track pass.ticket.id) {
+                @let ticket = pass.ticket;
+                @if (ticket.userId !== currentOrder.userId) {
+                  <div
+                    appTicketRow="transferred"
+                    [class.tear]="$first"
+                    [position]="$index + 1"
+                    [count]="passes().length"
+                  >
+                    {{ pass.label }}
+                  </div>
+                } @else {
+                  <a
+                    [appTicketRow]="pass.state"
+                    [class.tear]="$first"
+                    [position]="$index + 1"
+                    [count]="passes().length"
+                    [receipt]="true"
+                    [highlight]="passes().length === 1"
+                    [invited]="!!ticket.invitation"
+                    [routerLink]="['/my-tickets', ticket.id]"
+                    >{{ pass.label }}</a
+                  >
+                }
+              } @empty {
+                <p class="tear panel-body text-muted">{{ confirmation.noTickets }}</p>
+              }
+            }
           </div>
-          <div>
-            <dt>Fecha de compra</dt>
-            <dd>
-              <time [attr.datetime]="currentOrder.createdAt">{{
-                date(currentOrder.createdAt)
-              }}</time>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ confirmation.orderNumber }}</dt>
-            <dd class="select-all">{{ currentOrder.id }}</dd>
-          </div>
-        </dl>
-        <a
-          appAccountLink="report"
-          routerLink="/security/new"
-          [queryParams]="{ order: currentOrder.id }"
-          >Informar un problema con la compra</a
+          @if (isPaid()) {
+            <a appAccountLink="tickets" routerLink="/my-tickets">{{ confirmation.viewTickets }}</a>
+            @if (hasValidTicket()) {
+              @defer (on immediate) {
+                <app-offline-access />
+              } @error {
+                <p class="text-muted text-sm">
+                  Abre Mis entradas con conexión para preparar tu QR.
+                </p>
+              }
+            }
+          } @else if (eventDetail(); as detail) {
+            @if (currentOrder.status === 'expired' || currentOrder.status === 'cancelled') {
+              <a class="btn btn-outline mt-4" [routerLink]="['/events', detail.event.slug]"
+                >Volver al evento</a
+              >
+            }
+          }
+        </section>
+        <aside>
+          <h2 class="section-title">Resumen de la orden</h2>
+          <app-order-summary [compact]="true" [totals]="currentOrder" [items]="items()" />
+          <dl class="numeric">
+            <div>
+              <dt>{{ confirmation.paymentMethod }}</dt>
+              <dd>{{ paymentMethodLabel() }}</dd>
+            </div>
+            <div>
+              <dt>Fecha de compra</dt>
+              <dd>
+                <time [attr.datetime]="currentOrder.createdAt">{{
+                  date(currentOrder.createdAt)
+                }}</time>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ confirmation.orderNumber }}</dt>
+              <dd class="select-all">{{ currentOrder.id }}</dd>
+            </div>
+          </dl>
+          <a
+            appAccountLink="report"
+            routerLink="/security/new"
+            [queryParams]="{ order: currentOrder.id }"
+            >Informar un problema con la compra</a
+          >
+        </aside>
+        <a class="explore" routerLink="/events"
+          >{{ labels.navigation.actions.viewMarketplace }} <span aria-hidden="true">→</span></a
         >
-      </aside>
-      <a class="explore" routerLink="/events"
-        >{{ labels.navigation.actions.viewMarketplace }} <span aria-hidden="true">→</span></a
-      >
-    </div>
+      </div>
+    }
   } @else if (notFound()) {
     <app-empty-state
       [page]="true"

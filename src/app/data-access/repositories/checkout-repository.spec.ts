@@ -164,6 +164,20 @@ describe('CheckoutRepository', () => {
     }
     expect(database.state().orders.some((o) => o.checkoutAttempt)).toBe(false);
   });
+  it('keeps a recorded but unresolved payment reference bound to its original order', async () => {
+    const pending = await repository.createOrder(input);
+    database.update((state) => {
+      const row = state.orders.find((o) => o.id === pending.id)!;
+      row.paymentMethod = intent.paymentMethod;
+      row.paymentReference = intent.paymentReference;
+    });
+    const before = database.snapshot();
+    await expect(
+      repository.placeOrder({ ...intent, paymentReference: ' pm-TEST123 ' }),
+    ).rejects.toThrow('referencia');
+    expect(database.state()).toEqual(before);
+    await expect(repository.cancelInterrupted(pending.id)).rejects.toThrow('cambió');
+  });
   it('reserves references during review, allows a retry after decline and keeps distinct channels separate', async () => {
     await repository.placeOrder({ ...intent, result: 'failed' });
     const review = await repository.placeOrder({ ...intent, result: 'manual_review' });

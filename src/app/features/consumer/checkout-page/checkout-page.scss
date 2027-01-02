@@ -159,3 +159,38 @@ app-checkout-actions {
     }
   }
 }
+
+.return-view {
+  margin-block: clamp(1.5rem, 6vh, 4rem);
+  max-width: 31rem;
+  overflow-wrap: anywhere;
+}
+.return-view .btn-primary {
+  min-height: 3rem;
+  font-size: 1rem;
+}
+.return-view p {
+  font-size: clamp(1rem, 1rem + 0.25vw, 1.125rem);
+  line-height: 1.55;
+}
+
+.safety-placeholder {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  padding-top: 1rem;
+  min-height: 7.875rem;
+}
+@container viewport (width >= 64rem) {
+  .safety-placeholder {
+    min-height: 5.125rem;
+  }
+}
+
+.return-view .btn-primary::after {
+  content: '';
+  width: 0.51rem;
+  height: 0.51rem;
+  border-right: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  rotate: 45deg;
+}

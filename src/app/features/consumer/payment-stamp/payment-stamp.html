@@ -1,0 +1,24 @@
+<app-sale-pass [front]="false" />
+<svg
+  viewBox="0 0 36 36"
+  stroke="currentColor"
+  stroke-width="2.8"
+  stroke-linecap="round"
+  fill="none"
+>
+  <circle cx="18" cy="18" r="16" />
+  @switch (state()) {
+    @case ('manual_review') {
+      <path d="M21 16a5.75 5.75 0 1 1-11.5 0 5.75 5.75 0 1 1 11.5 0ZM20 20l5.5 5.5" />
+    }
+    @case ('failed') {
+      <path d="m12 12 12 12m0-12L12 24" />
+    }
+    @case ('interrupted') {
+      <path d="M18 10v9m0 5v1" />
+    }
+    @default {
+      <path d="M18 9v9l6 3" />
+    }
+  }
+</svg>

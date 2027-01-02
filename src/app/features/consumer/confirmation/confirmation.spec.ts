@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -95,9 +96,24 @@ describe('Order confirmation', () => {
   });
   it('withholds ticket links while the order is in review', async () => {
     const page = await open({ status: 'manual_review' });
-    expect(page.textContent).toContain('El pago está en revisión');
+    expect(page.querySelector('h1')?.textContent).toContain('Pago en revisión');
+    expect(page.textContent).toContain('No vuelvas a pagar');
     expect(page.querySelector('a[href="/my-tickets"], a[href^="/my-tickets/"]')).toBeNull();
     expect(page.querySelector('a[href="/my-tickets?vista=compras"]')).toBeTruthy();
+  });
+  it('refreshes the same under-review receipt without exposing the reference or offering another payment', async () => {
+    const page = await open({ status: 'manual_review', paymentReference: 'PM-TEST-PRIVATE' });
+    const repository = TestBed.inject(CheckoutRepository);
+    const refresh = vi.spyOn(repository, 'getConfirmation');
+    const control = page.querySelector<HTMLButtonElement>('.operations button')!;
+    control.focus();
+    control.click();
+    control.click();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(refresh).toHaveBeenCalledExactlyOnceWith('order-1001');
+    expect(page.textContent).not.toContain('PM-TEST-PRIVATE');
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Estado actualizado');
+    expect(page.querySelector('form')).toBeNull();
   });
   it('does not show a different buyer’s order', async () => {
     const page = await open({ userId: 'other' });

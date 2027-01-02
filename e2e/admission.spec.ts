@@ -132,8 +132,9 @@ test('invalid email blocks payment and orders under review issue no QR', async (
   await expect(page.getByText('Ingresa un correo válido.')).toBeVisible();
   await email.fill('andrea.perez@example.com');
   await page.getByRole('button', { name: /Enviar a revisión/ }).click();
-  await expect(page.getByRole('heading', { name: 'Recibimos tu orden' })).toBeVisible();
+  await page.waitForURL('**/confirmation/*');
+  await expect(page.getByRole('heading', { name: 'Pago en revisión' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Recibimos tu orden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pago en revisión' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Ver entrada QR/ })).toHaveCount(0);
 });

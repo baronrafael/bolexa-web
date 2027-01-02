@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  position: relative;
+  width: 4.5rem;
+  max-width: 100%;
+  color: var(--color-warning);
+  margin-left: -0.25rem;
+}
+:host([data-state='manual_review']) {
+  color: var(--color-secondary);
+}
+:host([data-state='failed']) {
+  color: var(--color-error);
+}
+app-sale-pass {
+  display: block;
+  width: 94%;
+  color: inherit;
+}
+svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 45%;
+  background: var(--color-base-100);
+  border-radius: 50%;
+  outline: 3px solid var(--color-base-100);
+}
+@container viewport (width>=64rem) {
+  :host {
+    width: 6.875rem;
+  }
+}

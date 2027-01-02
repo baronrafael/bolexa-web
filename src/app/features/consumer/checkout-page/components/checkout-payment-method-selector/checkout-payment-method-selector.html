@@ -1,3 +1,17 @@
+@if (declined(); as reason) {
+  <div id="checkout-declined" class="declined" role="alert" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m9 9 6 6m0-6-6 6" />
+    </svg>
+    <strong>Pago rechazado</strong>
+    <p>No se emitieron entradas. {{ reason }}</p>
+    <a routerLink="/my-tickets" [queryParams]="{ vista: 'compras' }"
+      >Ver mis compras
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-7 7 7-7 7" /></svg>
+    </a>
+  </div>
+}
 <fieldset class="min-w-0" tabindex="-1" id="checkout-payment">
   <legend class="section-title">{{ labels().payment }}</legend>
   <app-payment-choices

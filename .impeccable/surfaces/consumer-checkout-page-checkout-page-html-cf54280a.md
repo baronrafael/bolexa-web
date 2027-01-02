@@ -28,3 +28,14 @@ STORY — Elegir un método o mantener el preferido, usar un dato ficticio o bor
 FIRST VIEWPORT — En el paso de pago, dos columnas de métodos a 390 × 844 y tres a 1440 × 900. El importe acompaña la acción móvil y el billete completo permanece al lado del formulario en escritorio cuando cabe.
 FORM — seed: none (pinned). El usuario pide «vista por vista, rol por rol» y «siempre mostrarme la propuesta al lado de lo que tenemos actualmente». «Perfecto, continua» mantiene la dirección de la compra.
 FINISH — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Vista 08 · Estado del pago y recuperación
+
+### Direction contract
+
+THESIS — Andrea identifica si conviene esperar, consultar o corregir el pago antes de intentar otra compra. La consulta mantiene la misma orden.
+OWN-WORLD — Sobre tinta, un billete de Bolexa con reloj, lupa o aspa identifica el estado junto al texto. La fotografía y las líneas de pista vuelven en el resumen perforado de la vista 07.
+STORY — Leer el estado, comprobar la orden y el importe, consultar sin pagar y pedir ayuda desde esa orden. Si el rechazo ya se conoce en la compra, mantener la selección y la referencia a mano. Al actualizar, el control indica que está consultando y anuncia el resultado.
+FIRST VIEWPORT — A 390 × 844, el estado y la acción preceden al billete con total y método. A 1440 × 900, estado y ayuda a la izquierda, billete y desglose a la derecha. El aviso de rechazo queda junto al método y a la referencia.
+FORM — seed: none (pinned). «Continúa con la vista 08 y muéstrame las comparativas de móvil y escritorio». La misma compra de Final de Temporada conserva la identidad y la disposición de las vistas 06 y 07.
+FINISH — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

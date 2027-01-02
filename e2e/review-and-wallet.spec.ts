@@ -15,7 +15,8 @@ async function requestReview(page: Page, seat = false) {
   await reference(page).fill('PM-701193');
   if (seat) await expect(page.getByText(/La revisión manual no amplía/)).toBeVisible();
   await button(page, 'Enviar a revisión manual').click();
-  await expect(page.getByRole('heading', { name: 'Recibimos tu orden' })).toBeVisible();
+  await page.waitForURL('**/confirmation/*');
+  await expect(page.getByRole('heading', { name: 'Pago en revisión' })).toBeVisible();
 }
 async function openOrders(page: Page, id: string) {
   await page.goto('/');
@@ -49,6 +50,9 @@ for (const approved of [true, false]) {
       await expect(
         page.getByRole('heading', { name: approved ? 'Tu entrada está lista' : 'Orden cancelada' }),
       ).toBeVisible();
+      await expect(page.locator('app-confirmation main > [role=status]')).toContainText(
+        approved ? 'Tu entrada está lista' : 'Orden cancelada',
+      );
     },
   );
 }

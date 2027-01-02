@@ -205,7 +205,10 @@ function checkReference(state: MockDatabaseState, order: Order) {
       o.id !== order.id &&
       o.eventId === order.eventId &&
       o.paymentMethod === order.paymentMethod &&
-      (o.status === 'paid' || needsReview(o) || o.status === 'refunded') &&
+      (o.status === 'pending' ||
+        o.status === 'paid' ||
+        needsReview(o) ||
+        o.status === 'refunded') &&
       normalize(o.paymentReference) === reference,
   );
   if (claimed) throw new ReferenceConflict();

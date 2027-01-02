@@ -1,4 +1,5 @@
 import { injectFocusAfterRender } from '../../../shared/ui/focus-after-render';
+import { PaymentStamp } from '../payment-stamp/payment-stamp';
 import { PurchaseSafety } from '../purchase-safety';
 import { Location } from '@angular/common';
 import { type BuyerContact, checkoutDefaults, contactErrors } from '../buyer-details';
@@ -54,6 +55,7 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
     CheckoutProgress,
     SalePass,
     TrackLanes,
+    PaymentStamp,
     PurchaseSafety,
     HoldStatus,
     TicketOptions,
@@ -102,7 +104,11 @@ export class CheckoutPage {
   protected readonly submitted = signal(false);
   protected readonly contactChecked = signal(false);
   protected readonly paymentStarted = signal(false);
-  protected readonly error = signal<{ message: string; referenceInUse?: boolean } | null>(null);
+  protected readonly error = signal<{
+    message: string;
+    referenceInUse?: boolean;
+    declined?: boolean;
+  } | null>(null);
   protected readonly hold = inject(SeatHoldService);
   protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
   private readonly defaults = checkoutDefaults(this.auth.currentUser());
@@ -225,7 +231,7 @@ export class CheckoutPage {
 
   protected updateReference(value: string) {
     this.paymentReference.set(value);
-    if (this.error()?.referenceInUse) this.error.set(null);
+    if (this.error()?.referenceInUse || this.error()?.declined) this.error.set(null);
   }
 
   protected readonly formatMoney = formatMoneyEsVe;
@@ -300,10 +306,12 @@ export class CheckoutPage {
 
       if (order.status === 'failed') {
         this.error.set({
-          message:
-            'Pago rechazado. Revisa la referencia o cambia el método de pago y vuelve a intentarlo.',
+          declined: true,
+          message: this.requiresPaymentReference()
+            ? 'Revisa la referencia o cambia el método de pago.'
+            : 'Cambia el método de pago o vuelve a intentarlo.',
         });
-        this.focusAfterRender('[role=alert][tabindex]');
+        this.focusAfterRender('#checkout-declined', 'start');
         return;
       }
       this.recorded.set(order);

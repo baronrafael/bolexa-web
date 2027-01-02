@@ -1,3 +1,5 @@
+import type { PaymentState } from '../payment-stamp/payment-stamp';
+import { PaymentResult, paymentTitles } from './payment-result/payment-result';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -30,6 +32,7 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 @Component({
   selector: 'app-confirmation',
   imports: [
+    PaymentResult,
     OfflineAccess,
     EmptyState,
     ErrorState,
@@ -55,7 +58,30 @@ export class Confirmation {
 
   protected readonly labels = appLabels;
   protected readonly persisted = this.checkoutRepository.persisted;
-  protected readonly interrupted = interrupted;
+  protected readonly paymentResult = computed<PaymentState | null>(() => {
+    const order = this.order();
+    if (!order) return null;
+    if (interrupted(order)) return 'interrupted';
+    switch (order.status) {
+      case 'manual_review':
+      case 'pending':
+      case 'failed':
+        return order.status;
+      case 'expired':
+        return order.paymentCheckPending ? 'expired' : null;
+      default:
+        return null;
+    }
+  });
+  protected readonly refreshing = signal(false);
+  protected readonly notice = signal('');
+  protected readonly announcement = computed(() => {
+    if (this.refreshing()) return 'Consultando la orden…';
+    if (!this.notice()) return '';
+    const state = this.paymentResult();
+    const result = state ? paymentTitles[state] : this.heading().title;
+    return result + '. ' + this.notice();
+  });
   protected readonly closing = signal(false);
   protected readonly closeError = signal('');
   protected readonly confirmation = confirmationLabels;
@@ -118,39 +144,9 @@ export class Confirmation {
             }
           : { title: labels.paidTitle, description: labels.paidDescription };
       }
-      case 'manual_review':
-        return {
-          title: labels.manualReviewTitle,
-          description: this.order()?.holdExpires
-            ? 'Tu pago está en revisión. Si vence el plazo de reserva, la butaca se liberará y el organizador deberá verificar el pago.'
-            : labels.manualReviewDescription,
-        };
-      case 'pending':
-        if (interrupted(this.order()!))
-          return {
-            title: 'Compra interrumpida',
-            description:
-              'No se registró ningún pago. Puedes cancelar este intento y volver a elegir tus entradas.',
-          };
-        return {
-          title: 'Pago pendiente',
-          description: 'Consulta el estado en Mis compras antes de volver a pagar.',
-        };
-      case 'failed':
-        return {
-          title: 'El pago falló',
-          description:
-            'No se emitieron entradas. Puedes volver al evento para intentar otra compra.',
-        };
       case 'cancelled':
         return { title: 'Orden cancelada', description: 'Esta orden ya no permite el ingreso.' };
       case 'expired':
-        if (this.order()?.paymentCheckPending)
-          return {
-            title: 'La reserva venció',
-            description:
-              'La butaca se liberó sin emitir entradas. El organizador debe verificar tu pago. No vuelvas a pagar. Puedes informar el problema desde esta orden.',
-          };
         return {
           title: 'La orden venció',
           description: 'La reserva terminó. Vuelve al evento para consultar la disponibilidad.',
@@ -188,7 +184,8 @@ export class Confirmation {
   }
 
   protected async cancel(order: Order) {
-    if (this.closing()) return;
+    if (this.closing() || this.refreshing() || !interrupted(order)) return;
+    this.notice.set('');
     this.closing.set(true);
     this.closeError.set('');
     try {
@@ -203,8 +200,13 @@ export class Confirmation {
     }
   }
 
+  protected refresh() {
+    const order = this.order();
+    if (!order || this.refreshing() || this.closing() || order.status === 'failed') return;
+    void this.loadConfirmation(order.id, true);
+  }
+
   protected retryLoad(): void {
-    this.closeError.set('');
     const orderId = this.routeParams()?.get('orderId');
 
     if (orderId) {
@@ -212,8 +214,11 @@ export class Confirmation {
     }
   }
 
-  private async loadConfirmation(orderId: string): Promise<void> {
-    const requestId = this.pageState.start();
+  private async loadConfirmation(orderId: string, refresh = false): Promise<void> {
+    const requestId = this.pageState.start(!refresh);
+    this.refreshing.set(refresh);
+    this.closeError.set('');
+    this.notice.set('');
 
     try {
       const confirmation = await this.checkoutRepository.getConfirmation(orderId);
@@ -235,10 +240,16 @@ export class Confirmation {
         return;
       }
 
+      const prior = this.order();
+      const changed = prior?.id === orderId && prior.status !== confirmation.order.status;
       this.order.set(confirmation.order);
       this.orderItems.set(confirmation.orderItems);
       this.tickets.set(confirmation.tickets);
       this.eventDetail.set(confirmation.eventDetail);
+      if (refresh || changed)
+        this.notice.set(
+          'Estado actualizado a las ' + this.date(new Date(), { timeStyle: 'medium' }),
+        );
     } catch {
       if (this.pageState.isCurrent(requestId)) {
         this.order.set(null);
@@ -248,6 +259,7 @@ export class Confirmation {
         this.pageState.setError(requestId, this.confirmation.errorDescription);
       }
     } finally {
+      if (this.pageState.isCurrent(requestId)) this.refreshing.set(false);
       this.pageState.finish(requestId);
     }
   }

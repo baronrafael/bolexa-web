@@ -260,7 +260,8 @@ async function verifyIntentPreloads(browser, outputs, localUrl) {
       if (enabled) {
         await page.getByRole('button', { name: 'Simular pago rechazado' }).click();
         await page
-          .getByText(/Pago rechazado\. Revisa/)
+          .getByRole('alert')
+          .filter({ hasText: /Pago rechazado.*Revisa la referencia/ })
           .first()
           .waitFor();
         assert.equal(requests, 0, 'Precarga de un recibo al rechazar un pago');
