@@ -18,195 +18,208 @@
       (retry)="retryLoad()"
     />
   } @else if (eventDetail(); as detail) {
-    @let totals = selection.totals();
-    @let count = selection.count();
-    @let amount = formatMoney(totals.total, totals.currency);
-    <div class="layout">
-      <header class="poster" [appEventPoster]="detail" [filters]="filters()"></header>
+    @if (singleFare()) {
+      <app-simple-admission
+        [detail]="detail"
+        [filters]="filters()"
+        [options]="selection.options()"
+        [checkoutQuery]="checkoutQueryParams()"
+        [totals]="selection.totals()"
+        (selectionChange)="updateSelection($event)"
+      />
+    } @else {
+      @let totals = selection.totals();
+      @let count = selection.count();
+      @let amount = formatMoney(totals.total, totals.currency);
+      <div class="layout">
+        <header class="poster" [appEventPoster]="detail" [filters]="filters()"></header>
 
-      @if (canPurchase() && zones().length) {
-        <app-zone-map
-          [tiers]="zones()"
-          [quantities]="selection.quantities()"
-          [held]="hold.blocked()"
-          (showSeats)="showSeats($event)"
-          (quantityChange)="updateSelection($event)"
-        />
-      }
-      <section class="purchase panel" aria-labelledby="tickets-heading">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 #ticketsHeading tabindex="-1" id="tickets-heading" class="section-title">
-            {{ canPurchase() ? labels.tickets : labels.ticketsReadOnly }}
-          </h2>
-          @if (count) {
-            <span class="text-sm font-semibold text-link"
-              >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}</span
-            >
+        @if (canPurchase() && zones().length) {
+          @defer (on immediate) {
+            <app-zone-map
+              [tiers]="zones()"
+              [quantities]="selection.quantities()"
+              [held]="hold.blocked()"
+              (showSeats)="showSeats($event)"
+              (quantityChange)="updateSelection($event)"
+            />
           }
-        </div>
-        @if (firstAvailable()) {
-          <p class="mt-1 mb-4 text-sm text-muted">
-            Cada precio incluye el {{ feePercent }} % de servicio.
-          </p>
         }
-        <app-ticket-options
-          [options]="selection.options()"
-          [held]="hold.blocked()"
-          [readOnly]="!canPurchase()"
-          (selectionChange)="updateSelection($event)"
-        />
-        @if (!canPurchase()) {
-          <div class="mt-5 text-sm leading-6 text-muted">
-            <h3 class="font-bold text-base-content">
-              {{ labels.purchaseRestrictedTitle }}
-            </h3>
-            {{ auth.demo ? labels.purchaseRestrictedDescription : labels.publicDescription }}
-          </div>
-        } @else if (firstAvailable(); as first) {
-          <div
-            class="summary bottom-bar"
-            [class.expanded]="showingBreakdown()"
-            (keydown.escape)="closeBreakdown($event)"
-          >
-            <app-hold-status [seats]="selection.seats()" />
+        <section class="purchase panel" aria-labelledby="tickets-heading">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 #ticketsHeading tabindex="-1" id="tickets-heading" class="section-title">
+              {{ canPurchase() ? labels.tickets : labels.ticketsReadOnly }}
+            </h2>
             @if (count) {
-              <div class="breakdown" id="selection-summary">
-                <div class="flex items-center justify-between gap-2 mt-2">
-                  <h3 class="font-bold">Tu selección</h3>
+              <span class="text-sm font-semibold text-link"
+                >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}</span
+              >
+            }
+          </div>
+          @if (firstAvailable()) {
+            <p class="mt-1 mb-4 text-sm text-muted">
+              Cada precio incluye el {{ feePercent }} % de servicio.
+            </p>
+          }
+          <app-ticket-options
+            [options]="selection.options()"
+            [held]="hold.blocked()"
+            [readOnly]="!canPurchase()"
+            (selectionChange)="updateSelection($event)"
+          />
+          @if (!canPurchase()) {
+            <div class="mt-5 text-sm leading-6 text-muted">
+              <h3 class="font-bold text-base-content">
+                {{ labels.purchaseRestrictedTitle }}
+              </h3>
+              {{ auth.demo ? labels.purchaseRestrictedDescription : labels.publicDescription }}
+            </div>
+          } @else if (firstAvailable(); as first) {
+            <div
+              class="summary bottom-bar"
+              [class.expanded]="showingBreakdown()"
+              (keydown.escape)="closeBreakdown($event)"
+            >
+              <app-hold-status [seats]="selection.seats()" />
+              @if (count) {
+                <div class="breakdown" id="selection-summary">
+                  <div class="flex items-center justify-between gap-2 mt-2">
+                    <h3 class="font-bold">Tu selección</h3>
+                    <button
+                      type="button"
+                      class="text-link text-sm min-h-11 font-semibold"
+                      (click)="clearSelection(ticketsHeading)"
+                    >
+                      Vaciar selección
+                    </button>
+                  </div>
+                  @defer (on immediate) {
+                    <app-order-summary
+                      class="with-mobile-total"
+                      [compact]="true"
+                      [items]="selection.items()"
+                      [totals]="totals"
+                    />
+                  } @error {
+                    <p>Total {{ amount }} con servicio incluido.</p>
+                  }
+                </div>
+              }
+              <div class="actions">
+                @if (count) {
                   <button
                     type="button"
-                    class="text-link text-sm min-h-11 font-semibold"
-                    (click)="clearSelection(ticketsHeading)"
+                    class="mobile-total"
+                    (click)="toggleBreakdown()"
+                    [attr.aria-expanded]="showingBreakdown()"
+                    aria-controls="selection-summary"
                   >
-                    Vaciar selección
+                    <span class="numeric">{{ amount }}</span>
+                    <span class="detail">
+                      <span class="sr-only">Total · </span>{{ count }}
+                      {{ count === 1 ? 'entrada' : 'entradas' }}
+                      <span class="sr-only">{{
+                        showingBreakdown() ? 'Ocultar desglose' : 'Ver desglose'
+                      }}</span>
+                      <svg
+                        aria-hidden="true"
+                        [class.rotate-180]="showingBreakdown()"
+                        viewBox="0 0 24 24"
+                      >
+                        <path d="m6 15 6-6 6 6" />
+                      </svg>
+                    </span>
                   </button>
-                </div>
-                <app-order-summary
-                  class="with-mobile-total"
-                  [compact]="true"
-                  [items]="selection.items()"
-                  [totals]="totals"
-                />
-              </div>
-            }
-            <div class="actions">
-              @if (count) {
-                <button
-                  type="button"
-                  class="mobile-total"
-                  (click)="toggleBreakdown()"
-                  [attr.aria-expanded]="showingBreakdown()"
-                  aria-controls="selection-summary"
-                >
-                  <span class="numeric">{{ amount }}</span>
-                  <span class="detail">
-                    <span class="sr-only">Total · </span>{{ count }}
-                    {{ count === 1 ? 'entrada' : 'entradas' }}
-                    <span class="sr-only">{{
-                      showingBreakdown() ? 'Ocultar desglose' : 'Ver desglose'
-                    }}</span>
-                    <svg
-                      aria-hidden="true"
-                      [class.rotate-180]="showingBreakdown()"
-                      viewBox="0 0 24 24"
-                    >
-                      <path d="m6 15 6-6 6 6" />
+                  <a
+                    class="btn btn-primary"
+                    [routerLink]="hold.expired() ? null : checkoutLink()"
+                    [attr.aria-disabled]="hold.expired()"
+                    [attr.role]="hold.expired() ? 'link' : null"
+                    [class.btn-disabled]="hold.expired()"
+                    [queryParams]="checkoutQueryParams()"
+                  >
+                    {{ labels.continueToCheckout
+                    }}<svg aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M4 12h16m-7-7 7 7-7 7" />
                     </svg>
-                  </span>
-                </button>
-                <a
-                  class="btn btn-primary"
-                  [routerLink]="hold.expired() ? null : checkoutLink()"
-                  [attr.aria-disabled]="hold.expired()"
-                  [attr.role]="hold.expired() ? 'link' : null"
-                  [class.btn-disabled]="hold.expired()"
-                  [queryParams]="checkoutQueryParams()"
-                >
-                  {{ labels.continueToCheckout
-                  }}<svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M4 12h16m-7-7 7 7-7 7" />
-                  </svg>
-                </a>
-              } @else {
-                <p class="empty-price">
-                  <span class="text-sm text-muted">Desde</span>
-                  <strong class="numeric">{{ ticketPrice(first) }}</strong>
-                </p>
-                <button
-                  type="button"
-                  class="btn btn-primary lg:hidden"
-                  aria-controls="tickets-heading"
-                  (click)="goToTickets(ticketsHeading)"
-                >
-                  Elegir entradas
-                </button>
-              }
+                  </a>
+                } @else {
+                  <p class="empty-price">
+                    <span class="text-sm text-muted">Desde</span>
+                    <strong class="numeric">{{ ticketPrice(first) }}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-primary lg:hidden"
+                    aria-controls="tickets-heading"
+                    (click)="goToTickets(ticketsHeading)"
+                  >
+                    Elegir entradas
+                  </button>
+                }
+              </div>
+              <p class="sr-only" role="status">
+                {{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total
+                {{ amount }}
+              </p>
             </div>
-            <p class="sr-only" role="status">
-              {{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total
-              {{ amount }}
-            </p>
-          </div>
-          @if (!count) {
-            <p class="mt-3 text-sm text-muted hidden lg:block">
-              {{ labels.noTicketsSelected }}
-            </p>
+            @if (!count) {
+              <p class="mt-3 text-sm text-muted hidden lg:block">
+                {{ labels.noTicketsSelected }}
+              </p>
+            }
+          } @else {
+            <p class="mt-4 text-sm text-muted">{{ labels.unavailable }}</p>
           }
-        } @else {
-          <p class="mt-4 text-sm text-muted">{{ labels.unavailable }}</p>
-        }
-        @if (canPurchase()) {
-          <a
-            class="inline-flex items-center gap-2 min-h-11 mt-2 text-sm text-link font-semibold"
-            routerLink="/resale"
-            [queryParams]="{ event: detail.event.id }"
-            >Ver reventa de este evento
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
-          ></a>
-        }
-      </section>
+          @if (canPurchase()) {
+            <a
+              class="inline-flex items-center gap-2 min-h-11 mt-2 text-sm text-link font-semibold"
+              routerLink="/resale"
+              [queryParams]="{ event: detail.event.id }"
+              >Ver reventa de este evento
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
+            ></a>
+          }
+        </section>
 
-      <div class="information">
-        <section>
-          <h2>{{ labels.description }}</h2>
-          <p class="mt-3 whitespace-pre-line leading-7 text-subtle">
-            {{ detail.event.description }}
-          </p>
-          <p class="mt-4 text-sm text-muted">
-            Organiza
-            <strong class="font-semibold text-base-content">{{ detail.organizer.name }}</strong>
-          </p>
-        </section>
-        <section class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2>{{ detail.venue.name }}</h2>
-            <p class="mt-2 text-subtle">{{ detail.venue.address }} · {{ detail.venue.city }}</p>
-          </div>
-          <a
-            #venueMap
-            class="btn btn-outline"
-            [href]="mapLink()"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Ver mapa<span class="sr-only"> en una pestaña nueva</span
-            ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></svg
-          ></a>
-        </section>
-        <section class="flex items-start gap-3 text-sm leading-6 text-muted">
-          <svg class="mt-0.5 text-link" aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 3v2m0 3v3" />
-          </svg>
-          <p>
-            <strong class="block text-base text-white">Entrada digital</strong>Al aprobarse el pago
-            de prueba, encontrarás un código QR por entrada en Mis entradas. Los horarios se
-            muestran en hora de Venezuela.
-          </p>
-        </section>
+        <div class="information">
+          <section>
+            <h2>{{ labels.description }}</h2>
+            <p class="mt-3 whitespace-pre-line leading-7 text-subtle">
+              {{ detail.event.description }}
+            </p>
+            <p class="mt-4 text-sm text-muted">
+              Organiza
+              <strong class="font-semibold text-base-content">{{ detail.organizer.name }}</strong>
+            </p>
+          </section>
+          <section class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2>{{ detail.venue.name }}</h2>
+              <p class="mt-2 text-subtle">{{ detail.venue.address }} · {{ detail.venue.city }}</p>
+            </div>
+            <a class="btn btn-outline" [href]="mapLink()" target="_blank" rel="noopener noreferrer">
+              Ver mapa<span class="sr-only"> en una pestaña nueva</span
+              ><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11" /></svg
+            ></a>
+          </section>
+          <section class="flex items-start gap-3 text-sm leading-6 text-muted">
+            <svg class="mt-0.5 text-link" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v3m0 3v2m0 3v3" />
+            </svg>
+            <p>
+              <strong class="block text-base text-white">Entrada digital</strong>Al aprobarse el
+              pago de prueba, encontrarás un código QR por entrada en Mis entradas. Los horarios se
+              muestran en hora de Venezuela.
+            </p>
+          </section>
+        </div>
       </div>
-    </div>
-    @defer (on viewport(venueMap)) {
+    }
+    @defer (on viewport) {
       <app-related-events [current]="detail" />
+    } @placeholder {
+      <div aria-hidden="true"></div>
     } @error {
       <a routerLink="/events" class="btn btn-outline mt-6">Explorar más eventos</a>
     }

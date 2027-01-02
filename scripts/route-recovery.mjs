@@ -21,6 +21,13 @@ export async function verifyStartupPreviews(browser, localUrl, publicHome = fals
           width,
           'Anton',
         ]),
+        ...[320, 390, 768, 1024, 1280, 1440].map((width) => [
+          '/events/final-de-temporada',
+          '.detail-start .poster-title',
+          'app-simple-admission h1',
+          width,
+          'Anton',
+        ]),
         ...[320, 360, 390, 1024, 1440].map((width) => [
           '/events/noches-de-stand-up',
           '.detail-start .poster-title',

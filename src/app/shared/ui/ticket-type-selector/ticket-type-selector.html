@@ -1,15 +1,42 @@
-<article class="tier" [class.chosen]="quantity() > 0" [class.unavailable]="unavailable()">
+<article
+  class="tier"
+  [class.single]="single()"
+  [class.chosen]="quantity() > 0"
+  [class.unavailable]="unavailable()"
+>
   <div class="row">
-    <h3>{{ ticketType().name }}</h3>
-    <span class="numeric">{{ ticketPrice(ticketType()) }}</span>
+    @if (single()) {
+      <div class="admission">
+        <app-sale-pass [front]="false" />
+        <div>
+          <h3>{{ ticketType().name }}</h3>
+          <p>Sin numerar</p>
+        </div>
+      </div>
+      <div class="price">
+        <span class="numeric">{{ ticketPrice(ticketType()) }}</span>
+        <span class="unit"
+          ><span aria-hidden="true">c/u</span><span class="sr-only"> por entrada</span></span
+        >
+        <p>Incluye servicio</p>
+      </div>
+    } @else {
+      <h3>{{ ticketType().name }}</h3>
+      <span class="numeric">{{ ticketPrice(ticketType()) }}</span>
+    }
   </div>
   @if (ticketType().description; as description) {
     <p class="description">{{ description }}</p>
   }
   <div class="row controls">
-    <p class="stock" [class.low]="!unavailable() && availableTickets() <= 10">
-      {{ availability() }}
-    </p>
+    <div>
+      @if (single() && !unavailable()) {
+        <span class="quantity">{{ labels.quantity }}</span>
+      }
+      <p class="stock" [class.low]="!unavailable() && availableTickets() <= 10">
+        {{ availability() }}
+      </p>
+    </div>
     @if (!readOnly() && !unavailable()) {
       <div
         class="counter"

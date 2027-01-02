@@ -1,0 +1,139 @@
+.bar,
+.sum,
+.total,
+.selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.bar > .btn {
+  font-size: 1rem;
+  min-height: 3rem;
+  min-width: 46%;
+  padding-inline: 0.9rem;
+}
+.selection button,
+.mobile-total {
+  font-size: 0.875rem;
+  color: var(--color-link);
+  font-weight: 580;
+  min-height: var(--target);
+}
+.mobile-total {
+  line-height: 1.4;
+  text-align: left;
+}
+.mobile-total b {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--color-base-content);
+  letter-spacing: -0.03em;
+}
+.mobile-total svg {
+  display: inline;
+  width: 1rem;
+  height: 1rem;
+}
+.expanded .mobile-total svg {
+  rotate: 180deg;
+}
+.sum {
+  margin-bottom: 0.5rem;
+  font-weight: 570;
+  font-size: 1rem;
+}
+.sum span {
+  color: var(--color-subtle);
+  font-weight: 440;
+}
+@container viewport (width < 64rem) {
+  .bar,
+  .breakdown {
+    max-width: 44rem;
+    margin: auto;
+  }
+  .breakdown,
+  .total > strong,
+  .total > b {
+    display: none;
+  }
+  .selection {
+    width: 100%;
+  }
+  .expanded .breakdown {
+    display: block;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-line);
+    margin-bottom: 0.75rem;
+  }
+}
+@media (height <= 43rem) {
+  @container viewport (width < 64rem) {
+    .expanded .breakdown {
+      padding-bottom: 0;
+      margin-bottom: 0.25rem;
+    }
+    .sum {
+      margin-bottom: 0.125rem;
+      font-size: 0.875rem;
+    }
+    .expanded {
+      padding-top: 0.5rem;
+    }
+  }
+}
+@container viewport (width >= 64rem) {
+  .summary {
+    background: var(--color-base-300);
+    padding: 1.5rem 2rem 1.75rem;
+  }
+  .selection strong,
+  .selection:not(.multiple),
+  .mobile-total {
+    display: none;
+  }
+  .selection {
+    margin-block: -0.25rem;
+    margin-inline: 0.5rem auto;
+    &::before {
+      content: '';
+      height: 1rem;
+      border-inline-start: 1px solid var(--color-control);
+      margin-inline-end: 0.5rem;
+    }
+  }
+  .total {
+    margin-top: 1rem;
+    border-top: 1px solid var(--color-line-strong);
+    padding: 0.875rem 0 1rem;
+    font-size: 1.125rem;
+  }
+  .total b {
+    font-size: 1.75rem;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+  }
+  .bar > .btn {
+    width: 100%;
+    min-height: 3.25rem;
+  }
+}
+@container viewport (width < 24rem) {
+  .bar > .btn {
+    font-size: 0.875rem;
+    padding-inline: 0.6rem;
+  }
+  .mobile-total b {
+    font-size: 1.125rem;
+  }
+}
+@container viewport (width < 20rem) {
+  .summary {
+    margin: 0 0.75rem 0.75rem;
+  }
+  .bar > .btn {
+    width: 100%;
+  }
+}

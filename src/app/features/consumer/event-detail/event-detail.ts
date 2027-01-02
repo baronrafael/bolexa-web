@@ -1,6 +1,8 @@
+import { SimpleAdmission } from './simple-admission/simple-admission';
 import { EventPoster } from '../event-poster/event-poster';
 import { RelatedEvents } from './related-events';
-import { mappedTiers, ZoneMap } from '../../../shared/ui/zone-map/zone-map';
+import { mappedTiers } from '../../../shared/ui/zone-map/mapped-tiers';
+import { ZoneMap } from '../../../shared/ui/zone-map/zone-map';
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
@@ -36,6 +38,7 @@ import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
   providers: [SeatHoldService],
   imports: [
     EventPoster,
+    SimpleAdmission,
     RelatedEvents,
     HoldStatus,
     TicketOptions,
@@ -77,6 +80,16 @@ export class EventDetail {
   protected readonly labels = eventDetailLabels;
   protected readonly canPurchase = computed(() => this.auth.hasRole('consumer'));
   protected readonly eventDetail = signal<EventDetailModel | null>(null);
+  protected readonly singleFare = computed(() => {
+    const detail = this.eventDetail();
+    return (
+      this.canPurchase() &&
+      detail?.event.slug === 'final-de-temporada' &&
+      !detail.event.requiresQueue &&
+      detail.ticketTypes.length === 1 &&
+      !detail.ticketTypes[0].seatsPerRow
+    );
+  });
   protected readonly zones = computed(() => mappedTiers(this.eventDetail()));
   protected readonly feePercent = PLATFORM_FEE_RATE * 100;
   protected readonly loading = this.pageState.loading;

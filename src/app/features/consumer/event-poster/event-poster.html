@@ -21,9 +21,20 @@
     fetchpriority="high"
   />
   <h1 class="poster-title" [attr.data-poster]="detail.event.category">{{ detail.event.title }}</h1>
+  @if (track()) {
+    <svg class="lanes" viewBox="0 0 240 168" fill="none" aria-hidden="true">
+      <g stroke="currentColor" stroke-width="3.6" opacity=".84">
+        <path d="M -12 179 Q 25 123 125 94 T 260 -10" />
+        <path d="M 16 179 Q 41 133 125 106 T 260 5" />
+        <path d="M 44 179 Q 57 143 125 118 T 260 20" />
+        <path d="M 72 179 Q 73 153 125 130 T 260 35" />
+        <path d="M 100 179 Q 89 163 125 142 T 260 50" />
+      </g>
+    </svg>
+  }
   <p class="sr-only">{{ categoryLabel() }}</p>
 </div>
-<div class="schedule tear">
+<div class="schedule" [class.tear]="!track()">
   <app-ticket-date [start]="detail.event.startsAt" aria-hidden="true" />
   <div>
     <time [attr.datetime]="detail.event.startsAt"

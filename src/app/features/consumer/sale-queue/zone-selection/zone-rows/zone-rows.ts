@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { availableQuantity } from '../../../../../data-access/event-availability';
 import { formatTicketPrice } from '../../../../../shared/formatting/formatters';
 import type { TicketChange, TicketOption } from '../../../ticket-selection';
-import { SalePass } from '../../sale-pass/sale-pass';
+import { SalePass } from '../../../../../shared/ui/sale-pass/sale-pass';
 
 @Component({
   selector: 'app-zone-rows',

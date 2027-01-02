@@ -56,7 +56,10 @@ function preloadCover(posters, sizes) {
   if (!cover) return;
   try {
     if (localStorage.getItem('bolexa.mock-db.v1')) return;
-    if (cover.seated && sessionStorage.getItem('bolexa.current-user-id.v1')) cover.seated = false;
+    if (sessionStorage.getItem('bolexa.current-user-id.v1')) {
+      cover.seated = false;
+      cover.track = false;
+    }
   } catch {
     return;
   }
@@ -69,6 +72,7 @@ function preloadCover(posters, sizes) {
     if (cover.category) link.dataset.category = cover.category;
     if (cover.queue) link.dataset.queue = '';
     if (cover.seated) link.dataset.seated = '';
+    if (cover.track) link.dataset.track = '';
     link.imageSizes = width;
     link.imageSrcset = srcset;
     link.fetchPriority = 'high';
@@ -205,6 +209,8 @@ function preview(checkout) {
     if (hero.hasAttribute('data-queue')) {
       section.dataset.queue = '';
       section.querySelector('.detail-cover').classList.replace('detail-cover', 'sale-cover');
+    } else if (hero.hasAttribute('data-track')) {
+      section.dataset.track = '';
     } else if (hero.hasAttribute('data-seated')) {
       start.dataset.seated = '';
       section.querySelector('.detail-cover').classList.remove('detail-cover');
@@ -296,6 +302,7 @@ if (!html.includes('data-route-preloads')) {
         category: event.category,
         queue: demo && event.requiresQueue,
         seated: (demo && event.slug === 'noches-de-stand-up') || undefined,
+        track: (demo && event.slug === 'final-de-temporada') || undefined,
         srcset: coverImage(event.coverImageUrl, 'poster').srcset,
       },
     ]),

@@ -194,6 +194,55 @@ describe('Event ticket selection', () => {
     await vi.waitFor(() => expect(page().querySelector('output')).toBeTruthy());
     expect(page().querySelector('output')?.textContent.trim()).toBe('0');
   });
+  function singleFare() {
+    detail.event.slug = 'final-de-temporada';
+    detail.event.requiresQueue = false;
+    detail.ticketTypes.length = 1;
+    return detail.ticketTypes[0];
+  }
+  it('quotes one admission without selecting or creating a hold', async () => {
+    const general = singleFare();
+    general.price = 20;
+    await open();
+    expect(page().querySelector('app-simple-admission')).toBeTruthy();
+    expect(page().querySelector('output')?.textContent.trim()).toBe('0');
+    expect(content()).toContain('21,60');
+    expect(page().querySelector('a[href^="/checkout"], [role=timer]')).toBeNull();
+    await click('.bar .btn');
+    expect(page().querySelector('output')?.textContent.trim()).toBe('1');
+    expect(page().querySelector('a[href^="/checkout"]')?.getAttribute('href')).toContain(
+      general.id + '=1',
+    );
+  });
+  it.each(['paused', 'sold out'])(
+    'prevents checkout for a single fare that is %s',
+    async (state) => {
+      const general = singleFare();
+      if (state === 'paused') general.status = 'paused';
+      else general.quantitySold = general.quantityTotal;
+      await open('?' + general.id + '=1');
+      expect(content()).toContain(state === 'paused' ? 'Venta pausada' : 'Agotadas');
+      expect(page().querySelector('output, .bar, a[href^="/checkout"]')).toBeNull();
+      expect(page().querySelector('a[href^="/resale"]')).toBeTruthy();
+    },
+  );
+  it('keeps a single fare read only for organizers', async () => {
+    const general = singleFare();
+    TestBed.inject(MockAuth).switchRole('organizer');
+    await open('?' + general.id + '=1');
+    expect(page().querySelector('app-simple-admission, output, a[href^="/checkout"]')).toBeNull();
+    expect(content()).toContain('Vista de consulta');
+  });
+  it('can retry a failed load and recover the quantity of a single fare', async () => {
+    const general = singleFare();
+    vi.spyOn(TestBed.inject(EventsRepository), 'getEventBySlug').mockRejectedValueOnce(
+      new Error('offline'),
+    );
+    await open('?' + general.id + '=2');
+    expect(page().querySelector('app-simple-admission')).toBeNull();
+    await click('app-error-state button');
+    expect(page().querySelector('app-simple-admission output')?.textContent.trim()).toBe('2');
+  });
   it('hides purchase controls for organizers', async () => {
     TestBed.inject(MockAuth).switchRole('organizer');
     await open('?' + detail.ticketTypes[0].id + '=1');

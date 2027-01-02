@@ -15,5 +15,6 @@ export class TicketOptions {
   readonly options = input.required<TicketOption[]>();
   readonly held = input.required<Seats>();
   readonly readOnly = input(false);
+  readonly single = input(false);
   readonly selectionChange = output<TicketChange>();
 }

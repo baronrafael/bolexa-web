@@ -11,6 +11,7 @@ import { formatDateEsVe } from '../../../shared/formatting/formatters';
 
 @Component({
   selector: 'header[appEventPoster]',
+  host: { '[class.track]': 'track()' },
   imports: [RouterLink, EventCover, TicketDate, FavoriteButton],
   templateUrl: './event-poster.html',
   styleUrl: './event-poster.scss',
@@ -18,6 +19,7 @@ import { formatDateEsVe } from '../../../shared/formatting/formatters';
 })
 export class EventPoster {
   readonly eventDetail = input.required<EventDetail>({ alias: 'appEventPoster' });
+  readonly track = input(false);
   readonly filters = input<Params>({});
   protected readonly fromFavorites = computed(() => this.filters()['from'] === 'favorites');
   protected readonly labels = eventDetailLabels;

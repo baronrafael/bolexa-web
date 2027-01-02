@@ -36,6 +36,18 @@ function setup() {
 }
 
 describe('Ticket selection', () => {
+  it('applies consecutive taps to the latest quantity without crossing the inventory limits', async () => {
+    const { selection } = setup();
+    const tap = (delta: number) => selection.update({ id: 'general', delta });
+    expect(await Promise.all([tap(1), tap(1), tap(1)])).toEqual([true, true, false]);
+    expect(selection.params()).toEqual({ general: 2 });
+    expect(selection.totals().total).toBe(27.54);
+    expect(await selection.update({ id: 'paused', delta: 1 })).toBe(false);
+    expect(await selection.update({ id: 'numbered', delta: 1 })).toBe(false);
+    expect(await Promise.all([tap(-1), tap(-1), tap(-1)])).toEqual([true, true, false]);
+    expect(selection.params()).toEqual({});
+    expect(selection.count()).toBe(0);
+  });
   it('uses the same tickets for the summary, URL, seat hold and order', async () => {
     const { selection, hold } = setup();
     await selection.restore(

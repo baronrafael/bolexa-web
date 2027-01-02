@@ -20,15 +20,17 @@ test('blocked covers keep a poster, ticket selection and keyboard access', async
   await enterSale(page);
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   if (hasTouch) {
-    await page.getByRole('button', { name: 'Elegir entradas' }).tap();
-    await expect(page.getByRole('heading', { name: 'Elige tus entradas' })).toBeFocused();
+    await expect(page.locator('app-zone-selection main')).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Elige tus entradas' })).toBeInViewport();
     await expect(add).toBeInViewport();
   }
   await add.press('Enter');
   if (hasTouch) {
-    await page.getByRole('button', { name: /Ver desglose/ }).tap();
+    const summary = page.locator('app-zone-total button');
+    await expect(summary).toHaveAccessibleDescription('Ver desglose de la selección');
+    await summary.tap();
     await page.getByRole('button', { name: 'Vaciar selección' }).press('Escape');
-    await expect(page.getByRole('button', { name: /Ver desglose/ })).toBeFocused();
+    await expect(summary).toBeFocused();
   }
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: 'Completa tu compra' })).toBeVisible();
@@ -43,8 +45,8 @@ test('ticket selection remains available when recommendations load on scroll', a
   isMobile,
 }) => {
   await page.route('https://images.unsplash.com/**', (route) => route.abort());
-  await page.goto('/events/caracas-music-fest');
-  await enterSale(page);
+  // The recommendations belong to the event page, not to the timed zone picker.
+  await page.goto('/events/final-de-temporada');
   const add = page.getByRole('button', { name: 'Agregar entrada General' });
   await expect(add).toBeEnabled();
   if (isMobile) await expect(page.locator('app-related-events')).toHaveCount(0);
@@ -52,8 +54,13 @@ test('ticket selection remains available when recommendations load on scroll', a
   const information = page.getByRole('link', { name: /Ver mapa/ });
   await add.click();
   await information.scrollIntoViewIfNeeded();
+  await expect(information).toBeVisible();
+  await information.press('End');
   await expect(recommendations.getByRole('link').first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Continuar' })).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'Continuar' })).toHaveAttribute(
+    'href',
+    /tt-final-general=1/,
+  );
 });
 
 test('organizer can edit inventory from the sales panel and keep the section when changing events', async ({

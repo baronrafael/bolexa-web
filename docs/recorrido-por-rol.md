@@ -1,6 +1,6 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**Siguiente vista · Comprador · Ficha y selección sencilla en [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/).** Antes de modificarla, comparar la versión publicada con la propuesta en móvil y escritorio. Usar en ambos lados una entrada General por USD 21,60 con el servicio incluido.
+**En comprobación · Comprador · 05 · [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/).** Se integró el billete con una tarifa General. Falta confirmar el despliegue en móvil y escritorio antes de cerrar la vista. Después sigue la edición de selección y los datos de contacto en la compra.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
@@ -38,6 +38,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 01–02 · Comprador · [ec7133f](https://github.com/baronrafael/bolexa-web/commit/ec7133f7db55970f3caa976789bdfafb2bdaf1b7) | Ficha y espera de Caracas Music Fest. Precios finales y detalles de las zonas antes de entrar a la fila.                                                                                                              | Netlify en móvil y escritorio. Se probaron favoritos, compartir, recarga, varias pestañas y reconexión.                               |
 | 03 · Comprador · [f992dca](https://github.com/baronrafael/bolexa-web/commit/f992dcaeccc52383b49a238c83977ef22b8c4bd5)    | Selección por zonas después de aceptar el turno. [Actual y propuesta en móvil](vistas/seleccion-zonas/movil.jpg) y [en escritorio](vistas/seleccion-zonas/escritorio.jpg).                                            | Misma venta sin entradas elegidas, a 390 × 844 y 1440 × 900. La izquierda corresponde a `ec7133f` y la derecha al prototipo aprobado. |
 | 04 · Comprador · [1680202](https://github.com/baronrafael/bolexa-web/commit/16802022d63a47480867678167599a48f90735ed)    | Plano completo, sugerencias para hasta seis personas, cambio confirmado y entradas de General. [Comparación en móvil](vistas/butacas-numeradas/movil.jpg) y [en escritorio](vistas/butacas-numeradas/escritorio.jpg). | B3 y B4 por USD 56,16 con el servicio incluido. A la izquierda está la versión publicada de `e62fb93` y a la derecha el prototipo.    |
+| 05 · Comprador · Prueba local                                                                                            | Ficha y selección sencilla de Final de Temporada. [Comparación en móvil](vistas/final-temporada/movil.jpg) y [en escritorio](vistas/final-temporada/escritorio.jpg).                                                  | Una General por USD 21,60 con servicio incluido. A la izquierda la publicación de `6dab77c`, a la derecha el prototipo.               |
 
 ### Comprobación de la vista 03
 
@@ -59,6 +60,17 @@ Antes de implementar se compararon la versión publicada y la propuesta a 390 ×
 - Las [pruebas de regresión](../e2e/seat-selection.spec.ts) incluyen toques rápidos, cancelación y reapertura inmediata, recarga, pérdida de conexión, vencimiento y texto al 200 %. A 320 × 680 se ve la fila F y se puede desplazar la página para acceder a General. A 360 × 740 y 390 × 844 también se ve el contador sin desplazar la pantalla.
 - Se comparó la primera imagen con la vista interactiva en cinco anchos de 320 a 1440 px. La posición y las dimensiones del título variaron menos de 1 px. En tres cargas locales en Chrome a 390 × 844, con la foto real, 4 Mbps, 80 ms de latencia y CPU ralentizada cuatro veces, las medianas fueron 1,31 s hasta el primer contenido, 2,13 s hasta dibujar el plano, 171 ms al elegir dos butacas y 133 ms de «Continuar» al formulario.
 - El paquete inicial pesa 348,95 kB. La ruta de butacas transfiere 152,8 kB comprimidos de scripts y estilos, con la carga inicial incluida.
+
+### Comprobación de la vista 05
+
+Las comparaciones a 390 × 844 y 1440 × 900 se mostraron antes de implementar. También se guardó el estado inicial sin entradas en [móvil](vistas/final-temporada/movil-inicio.jpg) y [escritorio](vistas/final-temporada/escritorio-inicio.jpg).
+
+- La selección empieza en cero. El precio de referencia incluye el 8 % de servicio. «Agregar 1 entrada» añade una General y deja «Continuar» a la vista. El comprador puede consultar el desglose antes de avanzar, vaciar la selección, descargar la cita o abrir las indicaciones al recinto.
+- Se mantiene la vista de consulta para quienes no pueden comprar. Solo se activa el nuevo diseño para compradores de Final de Temporada con una tarifa sin numeración y sin fila. Se conservan los recorridos de las demás vistas.
+- Las [pruebas de regresión](../e2e/simple-admission.spec.ts) cubren la recarga, el regreso desde la compra, el teclado, la vuelta a favoritos, el cartel alternativo y los toques rápidos. El contador aplica cada cambio a la cantidad vigente y respeta las existencias. También se comprueban la venta pausada, las entradas agotadas y la recuperación tras un error.
+- A 320 × 640 el desglose abierto deja visible el contador. Con el texto al 200 % la acción queda bajo la selección y el nombre del evento conserva las palabras completas. Se comprobaron Chrome y WebKit con móvil emulado, Chrome y Firefox de escritorio.
+- El paquete inicial pesa 348,95 kB. La ficha transfiere 145,6 kB comprimidos de scripts y estilos con la carga inicial incluida. Los planos y el resumen de varias tarifas se cargan cuando hacen falta.
+- La compra y la emisión se simulan en el navegador. Queda pendiente comprobar el despliegue con las mismas cantidades y dos códigos QR de prueba.
 
 Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
 

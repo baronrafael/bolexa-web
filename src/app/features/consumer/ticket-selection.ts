@@ -12,10 +12,7 @@ export interface TicketOption {
   seats?: string[];
 }
 
-export interface TicketChange {
-  id: string;
-  value: number | string[];
-}
+export type TicketChange = { id: string; value: number | string[] } | { id: string; delta: number };
 
 export function ticketCurrencyError(types: TicketType[]): string | null {
   return types.some((type) => type.currency !== types[0].currency)
@@ -75,7 +72,10 @@ export function createTicketSelection(
     seats.set({});
   }
 
-  async function update({ id, value }: TicketChange) {
+  async function update(change: TicketChange) {
+    const { id } = change;
+    // Multiple taps can arrive before Angular paints a fresh counter value.
+    const value = 'delta' in change ? (general()[id] ?? 0) + change.delta : change.value;
     const type = detail()?.ticketTypes.find((type) => type.id === id);
     if (!type || type.status !== 'active') return false;
     if (Array.isArray(value)) {

@@ -1,3 +1,4 @@
+import { SalePass } from '../sale-pass/sale-pass';
 import { ticketAvailability } from './availability';
 import {
   ChangeDetectionStrategy,
@@ -13,15 +14,16 @@ import { formatTicketPrice } from '../../formatting/formatters';
 
 @Component({
   selector: 'app-ticket-type-selector',
-
+  imports: [SalePass],
   templateUrl: './ticket-type-selector.html',
-  styleUrl: './ticket-type-selector.scss',
+  styleUrls: ['./ticket-type-selector.scss', './single.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TicketTypeSelector {
   readonly ticketType = input.required<TicketType>();
   readonly quantity = input(0, { transform: sanitizeQuantity });
   readonly readOnly = input(false);
+  readonly single = input(false);
   readonly quantityChange = output<number>();
 
   protected readonly labels = appLabels.shared.ticketTypeSelector;
