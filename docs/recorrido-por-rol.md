@@ -1,6 +1,6 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**Siguiente vista · Comprador · 10 · Entradas activas y estado vacío en [Mis entradas](https://bolexa.netlify.app/my-tickets).** Empezar con Andrea y sus dos entradas de Caracas Music Fest. Cambiar a Lucía sin compras en una demo nueva. En cada caso mostrar la versión publicada a la izquierda y la propuesta a la derecha con los mismos datos en móvil y escritorio antes de implementar. Comprobar la apertura del QR correcto, la vuelta a la lista y la salida del estado vacío.
+**En comprobación · Comprador · 10 · Mis entradas.** [Comparativas de Andrea y Lucía](#comprobación-de-la-vista-10). Al verificar los dos perfiles en Netlify, seguir con «Compras».
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
@@ -43,6 +43,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 07 · Comprador · [62f2a9b](https://github.com/baronrafael/bolexa-web/commit/62f2a9b8c69c09a006a31a432e0550ae518ebb17)    | Pago móvil en [móvil](vistas/checkout-pago/movil.jpg) y [escritorio](vistas/checkout-pago/escritorio.jpg). Referencia escrita en [móvil](vistas/checkout-pago/movil-referencia.jpg) y [escritorio](vistas/checkout-pago/escritorio-referencia.jpg).                                                                      | Andrea con una General de USD 21,60. A la izquierda está la publicación de `6212cd1` y a la derecha el prototipo. Ambas usan la misma referencia ficticia cuando está escrita. |
 | 08 · Comprador · [e8b6d99](https://github.com/baronrafael/bolexa-web/commit/e8b6d994c1ba655286cd3014b83243d38f69647b)    | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
 | 09 · Comprador · [f76f04e](https://github.com/baronrafael/bolexa-web/commit/f76f04e85db0cd4de25bd181ab0745cdd5f07db4)    | Confirmación de compra y descarga del recibo. [Cuatro comparativas](#comprobación-de-la-vista-09).                                                                                                                                                                                                                       | Una entrada o varias, acceso por titular, descarga y enlace público.                                                                                                           |
+| 10 · Comprador · Prueba local                                                                                            | Entradas activas y estado vacío. [Cuatro comparativas](#comprobación-de-la-vista-10).                                                                                                                                                                                                                                    | Andrea con dos pases para el mismo evento y Lucía sin entradas.                                                                                                                |
 
 ### Comprobación de la vista 03
 
@@ -162,6 +163,26 @@ Andrea compró General para [Final de Temporada](https://bolexa.netlify.app/chec
 | -------------------- | -------------------------------------------- | ------------------------------------------------------ |
 | Una General          | [Móvil](vistas/recibo/movil-una-netlify.png) | [Escritorio](vistas/recibo/escritorio-una-netlify.png) |
 | Dos Generales        | [Móvil](vistas/recibo/movil-dos-netlify.png) | [Escritorio](vistas/recibo/escritorio-dos-netlify.png) |
+
+### Comprobación de la vista 10
+
+En una sesión nueva de la demo, Andrea tiene dos entradas General para Caracas Music Fest y Lucía todavía no tiene ninguna. Cada par muestra la vista publicada en `8eb8049` a la izquierda y la propuesta presentada antes de implementarla a la derecha. Se conservaron las cuentas, la fecha, la hora, los estados y el tamaño de la pantalla.
+
+| Cuenta               | 390 × 844                                 | 1440 × 900                                          |
+| -------------------- | ----------------------------------------- | --------------------------------------------------- |
+| Andrea · Dos activas | [Móvil](vistas/entradas/movil-andrea.jpg) | [Escritorio](vistas/entradas/escritorio-andrea.jpg) |
+| Lucía · Sin entradas | [Móvil](vistas/entradas/movil-lucia.jpg)  | [Escritorio](vistas/entradas/escritorio-lucia.jpg)  |
+
+[Ticketmaster](https://help.ticketmaster.com/hc/en-us/articles/9787464969873-Where-can-I-view-my-ticket-purchases) abre los pases desde el evento. [Venti](https://intercom.help/venti-latam/es/articles/9821071-como-transfiero-una-entrada) permite elegir el evento y luego el pase que se quiere transferir. Bolexa conserva una agrupación por evento. Con dos entradas visibles, Andrea puede elegir el QR correcto en un toque sin pasar por otro selector.
+
+- Una sola portada agrupa la fecha, lugar y dirección. Cada pase conserva su titular, ordinal, estado y butaca si corresponde. «Ver QR» solo aparece para entradas válidas. El mapa y el calendario permanecen al pie de cada evento con conexión. El acceso sin conexión, el historial de titularidad y la reventa aparecen al lado en escritorio y debajo en móvil.
+- Lucía puede explorar eventos y sabe dónde aceptar una invitación. Se ocultan los contadores vacíos. Con una invitación pendiente se prioriza la decisión. Sin red se indica que debe reconectarse para comprobar si recibió entradas.
+- Las [pruebas de navegador](../e2e/my-tickets.spec.ts) comprueban los dos códigos en orden inverso, la vuelta a la lista, el cambio de cuenta, la pérdida de señal, la salida al catálogo y un cartel que tarda en cargar y falla. El [componente](../src/app/features/consumer/my-tickets/my-tickets.spec.ts) incluye pruebas de carga, error, recuperación y ausencia de portada.
+- En local se aprobaron 313 pruebas unitarias y 224 de navegador. Las de la cartera y el visor cubrieron Chrome en móvil, tableta y escritorio, WebKit móvil y Firefox de escritorio. Se revisaron 18 capturas de ambas cuentas, entre 320 y 1440 px y con el texto al 200 %. Los títulos y las acciones principales pasaron las diez comprobaciones de visibilidad e interacción. Los cuatro análisis automáticos de accesibilidad no detectaron infracciones.
+- Se comprobó la apertura sin red, la transferencia y el estado de una entrada usada, la política de recursos y el HTML inicial de las nueve rutas públicas. El paquete inicial se mantuvo en 348,94 kB. Las pruebas de rendimiento con imágenes reales y los once escenarios de recuperación de rutas pasaron.
+- En la medición local de «Mis entradas» con 4 Mbps, 80 ms de latencia, CPU ×4 y las fotos originales, la mediana de tres cargas dio 1,47 s hasta el primer botón de QR de Andrea y 1,35 s hasta «Explorar eventos» de Lucía. El contenido principal se pintó a los 1,56 s y 1,36 s respectivamente, con desplazamientos de 0,004 y 0. El cartel de Andrea transfirió 20,1 kB.
+- En la comprobación general del lector del personal de acceso se observaron dos tareas largas de 77 y 73 ms durante la ejecución concurrente de pruebas. En cinco lecturas aisladas ninguna llegó a 50 ms. Repetir esta medición al revisar el lector en dispositivos físicos.
+- Pendiente de verificar la publicación de la vista 10.
 
 ## 1. Comprador
 

@@ -1,8 +1,13 @@
-<div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-3 sm:px-6">
-  <div class="min-w-0 text-sm [overflow-wrap:anywhere]">
-    <p class="font-semibold">{{ detail().venue.name }}</p>
-    <p class="text-muted">{{ detail().venue.address }} · {{ detail().venue.city }}</p>
-  </div>
+<div
+  class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 px-4 py-3 sm:px-6"
+  [class.actions]="actionsOnly()"
+>
+  @if (!actionsOnly()) {
+    <div class="min-w-0 text-sm [overflow-wrap:anywhere]">
+      <p class="font-semibold">{{ detail().venue.name }}</p>
+      <p class="text-muted">{{ detail().venue.address }} · {{ detail().venue.city }}</p>
+    </div>
+  }
   <div class="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-link">
     <a
       [href]="directions()"

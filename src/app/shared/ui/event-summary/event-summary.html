@@ -4,6 +4,7 @@
       class="cover"
       [appEventCover]="url"
       coverSize="pass"
+      [attr.loading]="deferCover() ? 'lazy' : null"
       [sizes]="
         largeArtwork()
           ? '(min-width:64rem) 600px, 95vw'
@@ -61,7 +62,12 @@
           />
         </svg>
       }
-      <span>{{ venue.name }} · {{ venue.city }}</span>
+      <span
+        >{{ venue.name }} · {{ venue.city }}
+        @if (address(); as street) {
+          <small>{{ street }}</small>
+        }
+      </span>
     </p>
   }
   <ng-content />

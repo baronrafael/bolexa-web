@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'nav[appAccountTabs]',
   imports: [RouterLink],
+  host: { '[class.badges]': 'badges()' },
   templateUrl: './account-tabs.html',
   styleUrl: './account-tabs.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -13,4 +14,5 @@ export class AccountTabs {
     alias: 'appAccountTabs',
   });
   readonly current = input.required<string>();
+  readonly badges = input(false);
 }

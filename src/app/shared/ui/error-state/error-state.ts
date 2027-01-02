@@ -13,7 +13,7 @@ export class ErrorState {
   readonly page = input(false);
   readonly title = input.required<string>();
   readonly description = input.required<string>();
-  readonly actionLink = input.required<string>();
+  readonly actionLink = input<string>();
   readonly actionLabel = input.required<string>();
   readonly retry = output<void>();
 }

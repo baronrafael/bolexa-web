@@ -102,3 +102,20 @@
     max-width: none;
   }
 }
+
+@container viewport (width < 40rem) {
+  :host(.compact) {
+    .pass {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.625rem;
+    }
+    .type {
+      width: 100%;
+    }
+    .holder {
+      margin-block: 0.2rem;
+    }
+  }
+}

@@ -70,10 +70,12 @@ export function eventCalendar({ event, venue }: EventDetail, now = new Date()) {
 @Component({
   selector: 'app-event-plan',
   templateUrl: './event-plan.html',
+  styleUrl: './event-plan.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventPlan {
   readonly detail = input.required<EventDetail>();
+  readonly actionsOnly = input(false);
   protected readonly directions = computed(() => directionsUrl(this.detail().venue));
   protected readonly calendar = computed(() => calendarUrl(this.detail()));
 }

@@ -10,6 +10,22 @@ Esas fuentes describen lo que ve el usuario. Dejan sin especificar el proveedor,
 
 [Banesco ofrece a comercios la API Confirmación de Transacción](https://www.banesco.com/empresas/soluciones-digitales/apis-banesco/). Permite consultar transferencias y pagos móviles con referencia, teléfono, banco y fecha, o por cuenta e intervalo de fechas. Es una opción a evaluar para Bolexa. No hay evidencia aquí de que sea el proveedor de Cashea. Antes de elegir, confirmar con el banco el convenio, la identificación única del movimiento, los horarios, los límites de consulta, las devoluciones y el entorno de pruebas.
 
+## Cómo iniciar la integración con Banesco
+
+El servicio a solicitar para transferencias y PagoMóvil ya enviados es **Confirmación de Transacción**. La [página de Banesco](https://www.banesco.com/empresas/soluciones-digitales/apis-banesco/) anuncia consultas sin costo ni comisiones, entre las 2:00 a. m. y las 11:55 p. m., con hasta 30 días de histórico. Esas condiciones corresponden a la consulta. Para aceptar tarjetas existe [Comercio Electrónico](https://www.banesco.com/empresas/soluciones-digitales/banesco-comercio-electronico/) con su propia afiliación.
+
+Al revisar la información para la vista 10, el [portal enlazado por Banesco](https://d2gjkgcbo22iq7.cloudfront.net/) mostraba mantenimiento. La ficha pública no confirma qué cuenta exige el banco para este caso, si admite recaudar para varios promotores ni qué pasos técnicos requiere el alta. Falta validarlo con el banco.
+
+1. **Definir quién recibe los pagos.** Si cobra Bolexa, confirmar que el banco acepta esa operación con varios organizadores y cómo se liquidan y devuelven los fondos. Si cobra cada organizador, identificar las cuentas autorizadas y los permisos que se requieren para consultar cada una. No mezclar movimientos de dos organizadores.
+2. **Pedir el alta al ejecutivo de empresas o vía [contacto oficial](https://www.banesco.com/atencion-al-cliente/contactanos/).** Solicitar los requisitos, contrato y costos completos, documentación, acceso de pruebas, autenticación y pasos de certificación para producción. El formulario de contacto inicia una consulta y no acredita el alta.
+3. **Confirmar qué identifica un pago.** Pedir ejemplos de respuestas para PagoMóvil y transferencias, estados definitivos, identificador único por movimiento, datos del emisor disponibles, demora de acreditación, notificaciones y límites por minuto. Preguntar si se puede asociar el ID de la orden antes de pagar. Si solo se dispone de consultas, agruparlas por cuenta y ventana de tiempo según los límites del banco.
+4. **Probar en el servidor.** Usar el entorno del banco cuando esté habilitado. En una venta con dos órdenes del mismo importe, una sola acreditación debe cubrir solamente una orden. Si faltan datos para identificarla, ofrecer ayuda y pedir los datos mínimos de la operación. En la franja de cierre conviene avisar antes de transferir y ofrecer otro método. Si el cliente ya pagó, conservar la orden pendiente y volver a consultar en la siguiente ventana.
+5. **Habilitar un piloto controlado.** Pasar la revisión del banco y probar con un evento de aforo pequeño, conciliación diaria y soporte para pagos tardíos antes de activar una venta masiva.
+
+### Consulta sugerida para el banco
+
+> Somos Bolexa, una plataforma de entradas para eventos en Venezuela. Queremos verificar en el servidor los pagos móviles y las transferencias que recibe el comercio desde otros bancos. ¿Podrían indicarnos los requisitos de afiliación a Confirmación de Transacción, el tipo de cuenta admitido y las condiciones para trabajar con varios organizadores? Nos interesa conocer el entorno de pruebas, los datos disponibles para vincular un abono a una orden, la capacidad de consulta en preventas y el proceso de certificación.
+
 ## Propuesta para Bolexa
 
 1. **Preparar la orden.** El servidor autentica al comprador y comprueba turno, límites, zona y reserva. Para butacas numeradas valida titular y vencimiento de cada asiento. Guarda la cotización con importe, moneda, tasa y vigencia cuando sea necesario convertir a bolívares. La aplicación muestra el total exacto antes de pagar.

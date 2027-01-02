@@ -51,3 +51,28 @@
     justify-content: space-between;
   }
 }
+
+:host(.badges) {
+  span {
+    font-size: 0.8125rem;
+    min-width: 1.4rem;
+    line-height: 1.4rem;
+    text-align: center;
+    padding-inline: 0.3rem;
+    border-radius: 0.45rem;
+    background: var(--color-base-300);
+  }
+  a[aria-current] span {
+    background: var(--surface-selected);
+  }
+  @container viewport (20rem <= width < 23rem) {
+    span {
+      min-width: 1.05rem;
+      padding-inline: 0.15rem;
+      font-size: 0.75rem;
+    }
+    a {
+      gap: 0.15rem;
+    }
+  }
+}

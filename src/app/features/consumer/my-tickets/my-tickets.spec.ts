@@ -5,6 +5,8 @@ import { MockAuth } from '../../../core/auth/mock-auth';
 import { MockDatabase } from '../../../data-access/mock/mock-database';
 import { createInitialMockDatabase } from '../../../data-access/mock/mock-data';
 import { ticketState } from '../../../shared/ui/qr-ticket-card/ticket-state';
+import { TicketsRepository } from '../../../data-access/repositories/tickets-repository';
+import { WalletAccess } from '../wallet-access';
 import { TicketDetail } from '../ticket-detail/ticket-detail';
 import { MyTickets } from './my-tickets';
 
@@ -57,6 +59,67 @@ describe('My tickets', () => {
     expect(page.querySelectorAll('article')).toHaveLength(1);
     expect(page.querySelectorAll('a[href^="/my-tickets/"]')).toHaveLength(2);
     expect(page.textContent).not.toContain('BLX-');
+  });
+  it('does not suggest an empty wallet while loading or after a failed read, and recovers on retry', async () => {
+    const repo = TestBed.inject(TicketsRepository);
+    let fail!: () => void;
+    vi.spyOn(repo, 'listMyTicketItems').mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error('Unavailable'));
+        }),
+    );
+    const harness = await RouterTestingHarness.create('/my-tickets');
+    const page = harness.routeNativeElement!;
+    harness.detectChanges();
+    expect(page.querySelector('app-loading-state')).not.toBeNull();
+    expect(page.querySelector('app-empty-wallet')).toBeNull();
+    fail();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelector('app-error-state')).not.toBeNull();
+    });
+    expect(page.querySelector('app-empty-wallet,app-offline-access')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-error-state button')!.click();
+    await vi.waitFor(() => {
+      harness.detectChanges();
+      expect(page.querySelectorAll('article a[href^="/my-tickets/"]')).toHaveLength(2);
+    });
+    expect(page.querySelector('app-error-state')).toBeNull();
+  });
+  it('distinguishes an offline empty wallet from an account awaiting an invitation', async () => {
+    TestBed.inject(MockDatabase).update((db) => {
+      db.tickets = [];
+      db.orders = [];
+    });
+    const access = TestBed.inject(WalletAccess);
+    access.online.set(false);
+    const harness = await open('/my-tickets');
+    const page = harness.routeNativeElement!;
+    expect(page.textContent).toContain('Vuelve a conectarte');
+    expect(page.querySelector('app-empty-wallet a, aside, nav a[href*="compras"]')).toBeNull();
+    access.online.set(true);
+    harness.detectChanges();
+    expect(page.querySelector('app-empty-wallet a')?.getAttribute('href')).toBe('/events');
+    expect(page.textContent).toContain('¿Esperas una transferencia?');
+    expect(page.querySelector('nav .numeric')).toBeNull();
+    expect(page.querySelectorAll('nav a')).toHaveLength(3);
+  });
+  it('includes one venue and keeps directions attached to each group, even if the poster is unavailable', async () => {
+    TestBed.inject(MockDatabase).update((db) => {
+      db.events[0].coverImageUrl = undefined;
+    });
+    const harness = await open('/my-tickets');
+    const article = harness.routeNativeElement!.querySelector('article')!;
+    expect(article.textContent?.match(/Terraza CCCT/g)).toHaveLength(1);
+    expect(article.textContent).toContain('Av. La Estancia');
+    expect(article.querySelectorAll('.open-qr')).toHaveLength(2);
+    expect(article.querySelector('a[download]')?.getAttribute('download')).toBe(
+      'caracas-music-fest.ics',
+    );
+    expect(article.querySelector('app-event-plan a')?.getAttribute('href')).toContain(
+      'Terraza%20CCCT',
+    );
   });
   it('prioritizes valid admission on the Caracas event day and keeps listed passes out of QR actions', async () => {
     const db = TestBed.inject(MockDatabase);

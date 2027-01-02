@@ -25,6 +25,7 @@ export class EventSummary {
   readonly deferCover = input(false);
   readonly priority = input('');
   readonly showVenue = input(true);
+  readonly address = input<string>();
 
   protected readonly fallback = appLabels.myTickets.eventFallback;
   protected readonly schedule = computed(() => {

@@ -1,13 +1,95 @@
-.priority {
-  border-color: var(--color-primary);
+main.page {
+  max-width: 71rem;
+  padding-top: 1rem;
+}
+.sections {
+  margin-top: 1.25rem;
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+.wallet {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.wallet .panel {
+  --stub-pad: 1rem;
+  --art-height: 7.5rem;
+  border: 0;
+  background: var(--color-base-200);
+}
+.wallet .priority {
+  outline: 1px solid var(--color-primary);
 }
 app-event-plan {
   display: block;
   border-top: 1px solid var(--color-line);
 }
-.tools {
-  margin-top: 1rem;
+app-offline-access {
+  display: block;
 }
-.tools a + a {
+.waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.waiting svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--color-link);
+}
+.waiting strong {
+  font-size: 1.06rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.waiting p {
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+.tools a + a,
+aside > * + .tools {
   border-top: 1px solid var(--color-line);
+}
+aside > * + .tools,
+.sections:not(.wallet) aside {
+  margin-top: 1.25rem;
+}
+@container viewport (width < 64rem) {
+  .wallet aside {
+    border-top: 1px solid var(--color-line);
+    padding-top: 1.15rem;
+  }
+}
+@container viewport (width >= 64rem) {
+  main.page {
+    padding-top: 2.5rem;
+  }
+  nav {
+    margin-top: 1.5rem;
+  }
+  .wallet {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
+    margin-top: 2rem;
+  }
+  .wallet .panel {
+    --stub-pad: 1.5rem;
+    --art-height: 11.25rem;
+  }
+  .wallet aside {
+    padding-top: 0.25rem;
+  }
+  .wallet .tools a {
+    min-height: 3.75rem;
+  }
+}
+@container viewport (width < 23rem) {
+  .wallet .panel {
+    --art-height: 5rem;
+  }
 }

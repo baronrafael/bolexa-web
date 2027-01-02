@@ -3,6 +3,7 @@ import { WalletAccess } from '../wallet-access';
 import { AccountTabs } from '../account-tabs';
 import { AccountLink } from '../account-link';
 import { EventSummary } from '../../../shared/ui/event-summary/event-summary';
+import { EmptyWallet } from './empty-wallet';
 import { PurchaseList } from './purchase-list';
 import { EventPlan } from '../event-plan';
 import { Transfers } from '../../../data-access/repositories/transfers';
@@ -41,6 +42,7 @@ import { TicketRow } from '../ticket-row';
     AccountTabs,
     EventSummary,
     PurchaseList,
+    EmptyWallet,
     EventPlan,
     TicketInvitations,
     EmptyState,

@@ -1,4 +1,4 @@
-<main class="page max-w-3xl pb-8 pt-5 lg:pt-12">
+<main class="page pb-8">
   <h1 class="page-title min-h-11 flex items-center">{{ labels.myTickets.title }}</h1>
   @if (access.online()) {
     <app-ticket-invitations />
@@ -7,71 +7,110 @@
     <app-loading-state [title]="labels.myTickets.loadingTitle" [rows]="3" />
   } @else if (errorMessage()) {
     <app-error-state
-      actionLink="/events"
+      [actionLink]="access.online() ? '/events' : undefined"
       actionLabel="Explorar eventos"
       [title]="labels.myTickets.errorTitle"
       [description]="labels.myTickets.errorDescription"
       (retry)="retryLoad()"
     />
   } @else {
-    <nav aria-label="Secciones de mis entradas" [appAccountTabs]="tabs()" [current]="tab()"></nav>
-    @if (tab() === 'compras') {
-      <app-purchase-list [purchases]="purchases()" />
-    } @else {
-      <div class="grid gap-6 mt-4">
-        @for (group of groups(); track group.id) {
-          <article class="panel overflow-hidden" [class.priority]="group.priority">
-            <app-event-summary
-              class="ticket"
-              [detail]="group.detail"
-              [priority]="group.priority"
-              [showVenue]="!access.online() || tab() === 'historial'"
-            />
-            @for (row of group.rows; track row.ticket.id) {
-              <a
-                [appTicketRow]="row.state"
-                [position]="$index + 1"
-                [count]="group.rows.length"
-                [holder]="row.ticket.holderName"
-                [invited]="!!row.ticket.invitation"
-                [highlight]="!!group.priority"
-                [class.tear]="$first"
-                [routerLink]="['/my-tickets', row.ticket.id]"
-                [queryParams]="{ vista: tab() === 'historial' ? 'historial' : null }"
-                >{{ row.ticketTypeName ?? 'Entrada' }}</a
-              >
+    @let active = tab() === 'activas';
+    @let online = access.online();
+    @let empty = active && !activeCount() && (!online || !transfers.incoming().length);
+    <nav
+      aria-label="Secciones de mis entradas"
+      [appAccountTabs]="tabs()"
+      [current]="tab()"
+      [badges]="true"
+    ></nav>
+    <div class="sections" [class.wallet]="active">
+      <div>
+        @if (tab() === 'compras') {
+          <app-purchase-list [purchases]="purchases()" />
+        } @else {
+          <div class="grid gap-6">
+            @for (group of groups(); track group.id) {
+              <article class="panel overflow-hidden" [class.priority]="group.priority">
+                <app-event-summary
+                  [class.ticket]="!active"
+                  [poster]="active ? group.detail?.event?.category : undefined"
+                  [largeArtwork]="active"
+                  [deferCover]="active && !$first"
+                  [address]="active ? group.detail?.venue?.address : undefined"
+                  [detail]="group.detail"
+                  [priority]="group.priority"
+                />
+                @for (row of group.rows; track row.ticket.id) {
+                  <a
+                    [appTicketRow]="row.state"
+                    [position]="$index + 1"
+                    [count]="group.rows.length"
+                    [holder]="row.ticket.holderName"
+                    [invited]="!!row.ticket.invitation"
+                    [highlight]="active"
+                    [class.compact]="active"
+                    [class.tear]="$first"
+                    [routerLink]="['/my-tickets', row.ticket.id]"
+                    [queryParams]="{ vista: tab() === 'historial' ? 'historial' : null }"
+                    >{{ row.ticketTypeName ?? 'Entrada' }}</a
+                  >
+                }
+                @if (access.online() && active && group.detail; as detail) {
+                  <app-event-plan [detail]="detail" [actionsOnly]="true" />
+                }
+              </article>
+            } @empty {
+              @if (empty) {
+                <app-empty-wallet [online]="online" />
+              } @else if (!active) {
+                <app-empty-state
+                  class="account"
+                  title="Sin historial por ahora"
+                  description="Aquí verás entradas usadas, canceladas, reembolsadas y de eventos finalizados."
+                />
+              }
             }
-            @if (access.online() && tab() === 'activas' && group.detail; as detail) {
-              <app-event-plan [detail]="detail" />
-            }
-          </article>
-        } @empty {
-          @if (tab() === 'activas' && (!access.online() || !transfers.incoming().length)) {
-            <app-empty-state
-              class="account"
-              title="No tienes entradas activas"
-              description="Las entradas aparecerán aquí cuando se apruebe tu pago."
-              [actionLink]="access.online() ? '/events' : undefined"
-              actionLabel="Explorar eventos"
-            />
-          } @else if (tab() === 'historial') {
-            <app-empty-state
-              class="account"
-              title="Sin historial por ahora"
-              description="Aquí verás entradas usadas, canceladas, reembolsadas y de eventos finalizados."
-            />
-          }
+          </div>
         }
       </div>
-    }
-  }
-  @if (tab() === 'activas' && hasValidTicket()) {
-    <app-offline-access />
-  }
-  @if (access.online()) {
-    <div class="tools">
-      <a appAccountLink="security" routerLink="/security/history">Historial de titularidad</a>
-      <a appAccountLink="resale" routerLink="/resale">Ver reventa</a>
+      @if (online || (active && hasValidTicket())) {
+        <aside aria-label="Gestión de entradas">
+          @if (active && hasValidTicket()) {
+            <app-offline-access class="wallet-note" />
+          } @else if (empty && online) {
+            <div class="waiting">
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              <div>
+                <strong>¿Esperas una transferencia?</strong>
+                <p>
+                  Comprueba que estás en la cuenta que recibió la invitación. Podrás aceptarla aquí.
+                </p>
+              </div>
+            </div>
+          }
+          @if (online) {
+            <div class="tools">
+              <a appAccountLink="security" routerLink="/security/history"
+                >Historial de titularidad</a
+              >
+              <a appAccountLink="resale" routerLink="/resale">Ver reventa</a>
+            </div>
+          }
+        </aside>
+      }
     </div>
   }
 </main>

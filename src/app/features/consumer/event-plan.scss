@@ -1,0 +1,15 @@
+.actions {
+  padding-block: 0.325rem;
+  > div {
+    flex: 1;
+    justify-content: space-between;
+  }
+  @container viewport (width >= 64rem) {
+    padding-block: 0.625rem;
+  }
+  @container viewport (width < 23rem) {
+    > div {
+      column-gap: 0.5rem;
+    }
+  }
+}

@@ -4,6 +4,9 @@
     queryParamsHandling="merge"
     [queryParams]="{ vista: $first ? null : link.id }"
     [attr.aria-current]="current() === link.id ? 'page' : null"
-    >{{ link.name }} <span class="numeric">{{ link.count }}</span></a
-  >
+    >{{ link.name }}
+    @if (!badges() || link.count) {
+      <span class="numeric">{{ link.count }}</span>
+    }
+  </a>
 }
