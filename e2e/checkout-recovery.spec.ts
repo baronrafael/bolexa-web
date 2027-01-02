@@ -89,10 +89,18 @@ test('back, reload and a fresh checkout with the same reference cannot issue twi
   await expect(approve(page)).toHaveCount(0);
   await page.getByRole('link', { name: 'Ver mi compra', exact: true }).click();
   await expect(page).toHaveURL(first);
+  await expect(receipt(page)).toBeVisible();
   await enter(page, ' pm-123889 ');
   await approve(page).click();
   await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');
-  expect(await orders(page)).toHaveLength(1);
+  const history = await page.context().newPage();
+  await history.goto('/my-tickets?vista=compras');
+  const purchases = history
+    .locator('app-purchase-list a')
+    .filter({ hasText: 'Final de Temporada' });
+  await expect(purchases).toHaveCount(1);
+  await expect(purchases).toHaveAttribute('href', new URL(first).pathname);
+  await page.bringToFront();
   await expect(reference(page)).toHaveValue(' pm-123889 ');
   await expect(reference(page)).toHaveAccessibleDescription(/referencia ya está registrada/);
   await expect(reference(page)).toHaveAttribute('aria-invalid', 'true');
@@ -102,7 +110,15 @@ test('back, reload and a fresh checkout with the same reference cannot issue twi
   await expect(reference(page)).not.toHaveAttribute('aria-invalid', 'true');
   await approve(page).click();
   await expect(receipt(page)).toBeVisible();
-  expect(await orders(page)).toHaveLength(2);
+  const second = page.url();
+  expect(second).not.toBe(first);
+  await history.reload();
+  await expect(purchases).toHaveCount(2);
+  for (const url of [first, second]) {
+    await expect(
+      history.locator(`app-purchase-list a[href="${new URL(url).pathname}"]`),
+    ).toHaveCount(1);
+  }
 });
 
 test('a second queue turn allows a new purchase but never reuses the first reference', async ({
