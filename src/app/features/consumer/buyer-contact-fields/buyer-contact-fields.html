@@ -1,6 +1,9 @@
-<section class="min-w-0">
+<section class="min-w-0" [class.checkout]="checkout()">
   @if (showHeading()) {
     <h2 class="section-title">{{ labels.buyerInfo }}</h2>
+  }
+  @if (checkout()) {
+    <p class="hint">Los cambios solo se aplican a esta compra.</p>
   }
   <div class="grid gap-4 sm:grid-cols-2" [class.mt-5]="showHeading()">
     @for (field of fields; track field.key) {
@@ -8,6 +11,7 @@
       @let errorId = 'checkout-' + field.key + '-error';
       <app-text-field
         [class]="field.key === 'name' ? 'sm:col-span-2' : ''"
+        [class.with-icon]="checkout()"
         [label]="labels.fields[field.key]"
         [type]="field.type"
         [name]="'buyer-' + field.key"
@@ -19,6 +23,23 @@
         [describedBy]="errorId"
         (valueChange)="update(field.key, $event)"
       >
+        @if (checkout()) {
+          <svg fieldIcon aria-hidden="true" viewBox="0 0 24 24">
+            @switch (field.key) {
+              @case ('name') {
+                <path
+                  d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"
+                />
+              }
+              @case ('email') {
+                <path d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM3 7l9 7 9-7" />
+              }
+              @case ('phone') {
+                <path d="M5 3h4l2 5-3 2q2 4 6 6l2-3 5 2v4q0 2-2 2C10 21 3 14 3 5q0-2 2-2Z" />
+              }
+            }
+          </svg>
+        }
         @if (!field.required) {
           <span labelHint class="font-normal text-muted">(opcional)</span>
         }

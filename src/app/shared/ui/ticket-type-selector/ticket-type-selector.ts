@@ -23,6 +23,7 @@ export class TicketTypeSelector {
   readonly ticketType = input.required<TicketType>();
   readonly quantity = input(0, { transform: sanitizeQuantity });
   readonly readOnly = input(false);
+  readonly editor = input(false);
   readonly single = input(false);
   readonly quantityChange = output<number>();
 

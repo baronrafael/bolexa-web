@@ -13,11 +13,7 @@
       >
       <span>Demo</span>
     </div>
-    <ol class="steps" aria-label="Progreso de compra">
-      <li aria-current="step"><span>1</span>Entradas</li>
-      <li><span>2</span>Datos y pago</li>
-      <li><span>3</span>Confirmación</li>
-    </ol>
+    <app-checkout-progress [step]="1" />
     @if (!online()) {
       <p role="alert">
         Sin conexión.

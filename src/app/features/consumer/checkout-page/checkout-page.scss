@@ -24,32 +24,36 @@
     animation: page-in var(--duration-ui) var(--ease-interface);
   }
 }
-.payment-bar {
-  margin-top: 1rem;
+
+.intro {
+  margin-bottom: 1rem;
 }
-.booking {
+.checkout-layout {
+  --stub-pad: 1rem;
+  gap: 1.125rem;
+}
+.order {
+  background: var(--color-base-200);
   overflow: hidden;
+  border-radius: var(--radius-box);
   min-width: 0;
 }
-details {
-  padding-inline: var(--panel-space);
+app-order-summary {
+  margin-inline: var(--stub-pad);
 }
-.booking:has(details[open]) {
-  padding-bottom: var(--panel-space);
+aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-summary::-webkit-details-marker {
-  display: none;
+aside > [role='alert'] {
+  margin: 1rem 0;
 }
-summary svg {
-  flex-shrink: 0;
+.payment-bar {
+  padding-block: 0.625rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
-details[open] summary svg {
-  rotate: 180deg;
-}
-@media (prefers-reduced-motion: no-preference) {
-  summary svg {
-    transition: rotate var(--duration-ui) var(--ease-interface);
-  }
+app-checkout-actions {
+  max-width: 40rem;
+  margin: auto;
 }
 .simulations {
   display: flex;
@@ -76,64 +80,81 @@ details[open] summary svg {
 .simulations button:disabled {
   opacity: 0.55;
 }
+
 @container viewport (width >= 64rem) {
+  .intro {
+    margin-bottom: 1.75rem;
+  }
   .checkout-layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    gap: 2.5rem;
+    --stub-pad: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 40%;
+    gap: 0 6%;
+    grid-template-rows: auto 1fr;
+  }
+  .order {
+    grid-column: 2;
+    grid-row: 1;
+    border-radius: var(--radius-box) var(--radius-box) 0 0;
+  }
+  .buyer {
+    grid-row: 1/3;
+    grid-column: 1;
   }
   aside {
     grid-column: 2;
-    grid-row: 1 / 3;
+    grid-row: 2;
     position: sticky;
     top: 1.25rem;
-  }
-}
-@media (width >= 64rem) {
-  aside.tear {
-    border-top: 1px solid var(--color-line);
-  }
-  aside.tear::before,
-  aside.tear::after {
-    display: none;
-  }
-}
-@media (width < 64rem) {
-  @container viewport (width >= 20rem) {
-    form {
-      gap: 0;
-    }
-    .booking {
-      border-radius: var(--radius-box) var(--radius-box) 0 0;
-      border-bottom: 0;
-    }
-    aside {
-      border-radius: 0 0 var(--radius-box) var(--radius-box);
-      padding-top: 0;
-      border-top-style: dashed;
-      border-top-color: var(--color-control);
-    }
-    aside h2 {
-      display: none;
-    }
-    .buyer {
-      order: 1;
-      margin-top: 1.25rem;
-    }
+    background: var(--color-base-300);
+    padding: 0 var(--stub-pad);
+    border-radius: 0 0 var(--radius-box) var(--radius-box);
   }
   .payment-bar {
-    margin-top: 0;
-    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    padding: 1rem 0 1.5rem;
   }
-  app-checkout-actions {
-    max-width: 40rem;
-    margin: auto;
+  .editing {
+    --art-height: 6rem;
+    --price-pad: 0.75rem;
+  }
+  @media (height <= 52rem) {
+    .intro {
+      margin-bottom: 1rem;
+    }
+    .order {
+      --art-height: 6.5rem;
+      --price-pad: 0.75rem;
+    }
+    .editing {
+      --art-height: 4.5rem;
+    }
+    .payment-bar {
+      padding-block: 0.625rem 0.875rem;
+    }
+  }
+}
+@container viewport (width < 22rem) {
+  .checkout-layout {
+    --stub-pad: 0.75rem;
+    gap: 0.75rem;
+  }
+  .intro {
+    margin-bottom: 0.625rem;
   }
 }
 @container viewport (width < 20rem) {
   main {
     padding-bottom: 2rem;
   }
-  aside {
-    padding: 0.75rem;
+  .payment-bar {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+@media (width >= 64rem) {
+  @container viewport (width < 64rem) {
+    .payment-bar {
+      position: static;
+    }
   }
 }

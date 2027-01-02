@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { appLabels } from '../../../core/content/app-labels';
 import {
   type CheckoutTotals,
@@ -19,12 +19,14 @@ export interface OrderSummaryItem {
   selector: 'app-order-summary',
   imports: [],
   templateUrl: './order-summary.html',
-  styleUrl: './order-summary.scss',
+  styleUrls: ['./order-summary.scss', './checkout.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderSummary {
   readonly items = input.required<OrderSummaryItem[]>();
   readonly totals = input.required<CheckoutTotals>();
+  readonly checkout = input(false);
+  protected readonly expanded = signal(false);
   readonly compact = input(false);
   protected readonly rate = computed(() => platformFeePercent(this.totals()));
   // Receipts keep their original fee. Rounding once on the order can also

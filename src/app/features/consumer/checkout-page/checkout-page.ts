@@ -32,6 +32,9 @@ import { EventsRepository } from '../../../data-access/repositories/events-repos
 import { formatMoneyEsVe } from '../../../shared/formatting/formatters';
 import { createAsyncPageState } from '../../../shared/state/async-page-state';
 import { EmptyState, ErrorState } from '../../../shared/ui/page-states';
+import { CheckoutProgress } from '../checkout-progress/checkout-progress';
+import { SalePass } from '../../../shared/ui/sale-pass/sale-pass';
+import { TrackLanes } from '../../../shared/ui/track-lanes/track-lanes';
 import { OrderSummary } from '../../../shared/ui/order-summary/order-summary';
 import { CheckoutActions } from './components/checkout-actions/checkout-actions';
 import { BuyerContactFields } from '../buyer-contact-fields/buyer-contact-fields';
@@ -43,6 +46,9 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
   host: { '(window:beforeunload)': 'beforeUnload($event)' },
   providers: [SeatHoldService],
   imports: [
+    CheckoutProgress,
+    SalePass,
+    TrackLanes,
     PurchaseSafety,
     HoldStatus,
     TicketOptions,
@@ -56,7 +62,7 @@ import { CheckoutPaymentMethodSelector } from './components/checkout-payment-met
     RouterLink,
   ],
   templateUrl: './checkout-page.html',
-  styleUrl: './checkout-page.scss',
+  styleUrls: ['./checkout-page.scss', './booking.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CheckoutPage {
@@ -203,7 +209,7 @@ export class CheckoutPage {
   protected finishEditing(toggle: HTMLElement) {
     this.editing.set(false);
     toggle.focus({ preventScroll: true });
-    toggle.scrollIntoView?.({ block: 'start' });
+    toggle.scrollIntoView?.({ block: 'nearest' });
   }
 
   protected updatePaymentMethod(method: PaymentMethod): void {

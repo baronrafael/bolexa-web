@@ -1,0 +1,59 @@
+.steps,
+.steps li {
+  display: flex;
+  align-items: center;
+}
+.steps {
+  list-style: none;
+  font-size: 0.875rem;
+  font-weight: 580;
+  color: var(--color-muted);
+  line-height: 1.2;
+}
+.steps li {
+  gap: 0.55rem;
+}
+.steps li + li:before {
+  content: '';
+  width: 2.6rem;
+  height: 1px;
+  background: var(--color-line-strong);
+  margin: 0 0.4rem 0 0.95rem;
+}
+.steps li > span {
+  font-weight: 680;
+  font-size: 0.8125rem;
+  border: 1px solid var(--color-line-strong);
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+}
+.steps [aria-current] {
+  color: var(--color-base-content);
+  font-weight: 700;
+}
+.steps [aria-current] > span {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-base-100);
+}
+
+.steps .done {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+svg {
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@container viewport (width < 65rem) {
+  :host {
+    display: none;
+  }
+}

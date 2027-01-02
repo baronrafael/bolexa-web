@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   template: `
     <label class="form-control">
       <span class="label-text">{{ label() }} <ng-content select="[labelHint]" /></span>
+      <ng-content select="[fieldIcon]" />
       <input
         class="input"
         [attr.name]="name()"
@@ -21,6 +22,14 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       <ng-content />
     </label>
   `,
+  styles: [
+    `
+      :host(.with-icon) .input {
+        grid-area: 2/1;
+        padding-inline-start: var(--input-icon-offset, 3rem);
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TextField {

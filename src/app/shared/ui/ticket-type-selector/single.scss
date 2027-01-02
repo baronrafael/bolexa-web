@@ -46,20 +46,11 @@
     font-weight: 660;
     font-size: 1rem;
   }
-  .counter {
-    box-shadow: inset 0 0 0 1px var(--color-control);
-    background: var(--color-base-300);
-  }
+
   output {
     font-size: 1.15rem;
   }
-  button:last-child:enabled {
-    background: var(--color-primary);
-    color: var(--color-primary-content);
-  }
-  button:last-child:enabled:hover {
-    background: var(--color-link);
-  }
+
   @container (width < 18rem) {
     app-sale-pass {
       display: none;
@@ -102,5 +93,33 @@
     app-sale-pass {
       width: 2.375rem;
     }
+  }
+}
+
+.editor {
+  .row {
+    font-size: 1rem;
+  }
+  .numeric {
+    color: inherit;
+  }
+  small {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 480;
+  }
+}
+.single,
+.editor {
+  .counter {
+    background: var(--color-base-300);
+    box-shadow: inset 0 0 0 1px var(--color-control);
+  }
+  button:last-child:enabled {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  button:last-child:enabled:hover {
+    background: var(--color-link);
   }
 }

@@ -1,0 +1,12 @@
+:host {
+  display: block;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  color: var(--color-primary);
+}
+svg {
+  width: 100%;
+  display: block;
+}

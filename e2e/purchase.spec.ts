@@ -63,7 +63,8 @@ test('removing the last ticket survives a reload and the buyer can recover', asy
   await page.getByRole('button', { name: 'Agregar entrada VIP' }).click();
   await page.getByRole('button', { name: /Listo.*81,00/ }).click();
   await expect(edit).toBeFocused();
-  await expect(edit).toContainText('1 entrada · Editar selección');
+  await expect(edit).toContainText('1 × VIP');
+  await expect(edit.getByText('Editar selección')).toBeVisible();
   await expect(pay).toBeEnabled();
   await expect(pay).toContainText('Continuar al pago');
   await expect(page).not.toHaveURL(/selection=empty/);

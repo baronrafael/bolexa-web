@@ -26,6 +26,7 @@ import { calendarUrl, directionsUrl, venueLocation } from '../../event-plan';
 import { SeatHoldService } from '../../seat-hold';
 import { createTicketSelection, type TicketChange } from '../../ticket-selection';
 import { SaleGuide } from '../sale-guide/sale-guide';
+import { CheckoutProgress } from '../../checkout-progress/checkout-progress';
 import { ZoneBanner } from './zone-banner/zone-banner';
 import { ZonePlan } from './zone-plan/zone-plan';
 import { ZoneRows } from './zone-rows/zone-rows';
@@ -44,7 +45,16 @@ const panels = {
 
 @Component({
   selector: 'app-zone-selection',
-  imports: [RouterLink, OrderSummary, SaleGuide, ZoneBanner, ZonePlan, ZoneRows, ZoneTotal],
+  imports: [
+    CheckoutProgress,
+    RouterLink,
+    OrderSummary,
+    SaleGuide,
+    ZoneBanner,
+    ZonePlan,
+    ZoneRows,
+    ZoneTotal,
+  ],
   providers: [SeatHoldService],
   templateUrl: './zone-selection.html',
   styleUrls: [

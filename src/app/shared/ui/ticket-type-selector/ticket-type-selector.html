@@ -1,6 +1,7 @@
 <article
   class="tier"
   [class.single]="single()"
+  [class.editor]="editor()"
   [class.chosen]="quantity() > 0"
   [class.unavailable]="unavailable()"
 >
@@ -22,7 +23,12 @@
       </div>
     } @else {
       <h3>{{ ticketType().name }}</h3>
-      <span class="numeric">{{ ticketPrice(ticketType()) }}</span>
+      <span class="numeric"
+        >{{ ticketPrice(ticketType()) }}
+        @if (editor()) {
+          <small> c/u</small>
+        }
+      </span>
     }
   </div>
   @if (ticketType().description; as description) {

@@ -14,7 +14,7 @@
         class="cover"
         [appEventCover]="url"
         coverSize="thumbnail"
-        sizes="(min-width:640px) 144px, (min-width:375px) 96px, 80px"
+        [sizes]="poster() ? '320px' : '(min-width:640px) 144px, (min-width:375px) 96px, 80px'"
         alt=""
         loading="lazy"
         decoding="async"
@@ -26,6 +26,11 @@
 }
 <div class="info">
   <p class="date">
+    @if (poster()) {
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M7 3v4m10-4v4M3 10h18M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2" />
+      </svg>
+    }
     @if (priority()) {
       <strong>{{ priority() }} · </strong>
     }
@@ -41,11 +46,18 @@
   @if (primary()) {
     <h1>{{ title }}</h1>
   } @else {
-    <h2>{{ title }}</h2>
+    <h2 [attr.data-poster]="poster()">{{ title }}</h2>
   }
   @if (showVenue() && detail()?.venue; as venue) {
     <p class="venue">
-      {{ venue.name }}<span> · {{ venue.city }}</span>
+      @if (poster()) {
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M19 10c0 6-7 12-7 12S5 16 5 10a7 7 0 1 1 14 0M9.5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"
+          />
+        </svg>
+      }
+      <span>{{ venue.name }} · {{ venue.city }}</span>
     </p>
   }
   <ng-content />

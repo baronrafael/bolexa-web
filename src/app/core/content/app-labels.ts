@@ -27,7 +27,7 @@ export const appLabels = {
   checkout: {
     backToEvent: 'Volver al evento',
     title: 'Completa tu compra',
-    description: 'Compra de prueba sin cargos reales. Usa datos ficticios.',
+    description: 'Demo sin cargos reales. Usa datos ficticios.',
     temporary:
       'Este navegador no permite guardar la compra. Si recargas o cierras la página, perderás la orden y las entradas de la demo.',
     buyerInfo: 'Tus datos',

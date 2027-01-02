@@ -13,11 +13,13 @@ interface SummaryDetail {
   selector: 'app-event-summary',
   imports: [EventCover],
   templateUrl: './event-summary.html',
-  styleUrl: './event-summary.scss',
+  styleUrls: ['./event-summary.scss', './checkout.scss'],
+  host: { '[class.checkout]': '!!poster()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventSummary {
   readonly detail = input.required<SummaryDetail | null>();
+  readonly poster = input<string>();
   readonly primary = input(false);
   readonly deferCover = input(false);
   readonly priority = input('');

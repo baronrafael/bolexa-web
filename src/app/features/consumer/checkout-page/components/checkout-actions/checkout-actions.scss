@@ -18,3 +18,28 @@ button {
     padding-inline: 0.625rem;
   }
 }
+
+#checkout-domain svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  display: inline;
+  vertical-align: -0.25rem;
+  fill: none;
+  stroke: var(--color-link);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@container viewport (width<22rem) {
+  #checkout-domain svg {
+    display: none;
+  }
+}
+@container viewport (width>=64rem) {
+  #checkout-domain {
+    margin-bottom: 0.75rem;
+  }
+  button {
+    min-height: 3.25rem;
+  }
+}

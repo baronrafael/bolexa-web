@@ -80,15 +80,8 @@ time span {
     filter: saturate(1.15) brightness(1.15);
   }
   .lanes {
-    position: absolute;
-    right: 0;
-    bottom: 0;
     width: 32%;
-    height: auto;
     z-index: 1;
-    color: var(--color-primary);
-    stroke: none;
-    pointer-events: none;
   }
   .schedule {
     padding-block: 1rem;

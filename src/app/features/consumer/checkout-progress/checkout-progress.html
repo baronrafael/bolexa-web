@@ -1,0 +1,15 @@
+<ol class="steps" aria-label="Progreso de compra">
+  @for (label of labels; track label; let i = $index) {
+    <li [attr.aria-current]="step() === i + 1 ? 'step' : null">
+      @if (step() > i + 1) {
+        <span class="done"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg
+          ><span class="sr-only">Completado</span></span
+        >
+      } @else {
+        <span>{{ i + 1 }}</span>
+      }
+      {{ label }}
+    </li>
+  }
+</ol>

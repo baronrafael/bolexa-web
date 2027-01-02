@@ -19,6 +19,7 @@
       [quantity]="option.quantity"
       [readOnly]="readOnly()"
       [single]="single()"
+      [editor]="editor()"
       (quantityChange)="selectionChange.emit({ id: type.id, delta: $event - option.quantity })"
     />
   }

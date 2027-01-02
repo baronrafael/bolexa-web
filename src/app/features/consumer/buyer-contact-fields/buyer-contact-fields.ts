@@ -7,9 +7,11 @@ import type { BuyerContact, BuyerContactErrors } from '../buyer-details';
   selector: 'app-buyer-contact-fields',
   imports: [TextField],
   templateUrl: './buyer-contact-fields.html',
+  styleUrl: './buyer-contact-fields.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuyerContactFields {
+  readonly checkout = input(false);
   readonly showHeading = input(true);
   readonly contact = input.required<BuyerContact>();
   readonly errors = input<BuyerContactErrors | null>(null);
