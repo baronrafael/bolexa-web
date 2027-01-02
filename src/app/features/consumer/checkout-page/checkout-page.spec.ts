@@ -49,7 +49,7 @@ describe('CheckoutPage validation', () => {
     expect(preview()).toContain('10,80');
     expect(preview()).toContain('0,80');
     expect(page.querySelector('app-ticket-options')).toBeNull();
-    page.querySelector('summary')!.click();
+    page.querySelector<HTMLElement>('.booking summary')!.click();
     await vi.waitFor(
       () => {
         fixture.detectChanges();
@@ -131,6 +131,25 @@ describe('CheckoutPage validation', () => {
       }),
     );
   });
+  it.each(['manual', 'card'])('does not submit an earlier reference for %s', async (method) => {
+    const { fixture, checkoutRepository } = await setupCheckout();
+    clickButton(fixture, 'Usar referencia');
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('input[value=' + method + ']').click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('input[name=reference]')).toBeNull();
+    clickButton(fixture, 'Simular pago aprobado');
+    await fixture.whenStable();
+    expect(checkoutRepository.placeOrder).toHaveBeenCalledTimes(1);
+    expect(checkoutRepository.placeOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        paymentMethod: method,
+        paymentReference: undefined,
+        quote: expect.objectContaining({ total: 10.8, currency: 'USD' }),
+      }),
+    );
+  });
+
   it('keeps the receipt available when the router cannot load it, without exposing the exception', async () => {
     const { fixture, checkoutRepository, router } = await setupCheckout();
     vi.mocked(router.navigate).mockRejectedValueOnce(

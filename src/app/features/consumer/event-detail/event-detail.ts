@@ -23,7 +23,8 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MockAuth } from '../../../core/auth/mock-auth';
-import { catalogFilters, preparePage } from '../../../core/navigation/purchase-pages';
+import { catalogFilters } from '../../../core/navigation/catalog-filters';
+import { preparePage } from '../../../core/navigation/purchase-pages';
 import { eventDetailLabels } from '../../../core/content/event-detail-labels';
 import { PLATFORM_FEE_RATE } from '../../../data-access/pricing/checkout-pricing';
 import { EventDetail as EventDetailModel } from '../../../data-access/models';

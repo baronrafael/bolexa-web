@@ -16,6 +16,7 @@ export class CheckoutPaymentMethodSelector {
   readonly labels = input.required<CheckoutLabels>();
   readonly paymentMethod = input.required<PaymentMethod>();
   readonly paymentReference = input.required<string>();
+  readonly referenceInUse = input(false);
   readonly paymentReferenceError = input<string | null>(null);
 
   readonly paymentMethodChange = output<PaymentMethod>();
@@ -25,7 +26,16 @@ export class CheckoutPaymentMethodSelector {
   protected readonly selectedPaymentDescription = computed(
     () => this.labels().methodDescriptions[this.paymentMethod()],
   );
-  protected useDemoReference() {
+  protected readonly canClear = computed(
+    () => !this.referenceInUse() && !!this.paymentReference().trim(),
+  );
+
+  protected toggleReference(input: HTMLInputElement) {
+    if (this.canClear()) {
+      this.paymentReferenceChange.emit('');
+      input.focus();
+      return;
+    }
     this.paymentReferenceChange.emit('DEMO-' + crypto.randomUUID().slice(0, 8).toUpperCase());
   }
 

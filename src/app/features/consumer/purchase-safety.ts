@@ -6,14 +6,22 @@ import { appLabels } from '../../core/content/app-labels';
   selector: 'app-purchase-safety',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.checkout]': '!showDomain()' },
+  styleUrl: './purchase-safety.scss',
   template: `
     <aside class="text-sm leading-6 text-muted" aria-label="Cómo evitar estafas">
-      <strong class="text-base-content">Evita las páginas falsas.</strong>
       @if (showDomain()) {
+        <strong class="text-base-content">Evita las páginas falsas.</strong>
         Comprueba que estás en <strong class="text-base-content">{{ domain }}</strong
-        >.
+        >. La demo nunca pide dinero.
+      } @else {
+        <strong>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM8 12l3 3 5-6" />
+          </svg>
+          La demo nunca pide dinero.
+        </strong>
       }
-      La demo nunca pide dinero.
       <details>
         <summary class="cursor-pointer py-2.5 text-link font-semibold">Cómo evitar estafas</summary>
         <ul class="list-disc pl-5 space-y-2">

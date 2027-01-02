@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catalogFilters, seatedSlug } from '../../../core/navigation/purchase-pages';
+import { catalogFilters } from '../../../core/navigation/catalog-filters';
+import { seatedSlug } from '../../../core/navigation/purchase-pages';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
 import { EventDetail } from '../event-detail/event-detail';
 import { ZoneSelection } from '../sale-queue/zone-selection/zone-selection';

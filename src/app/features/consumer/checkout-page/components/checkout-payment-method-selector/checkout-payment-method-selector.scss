@@ -1,6 +1,102 @@
 :host {
   display: block;
+  container: methods / inline-size;
+}
+#checkout-payment {
+  scroll-margin-top: 2.375rem;
+}
+legend {
+  font-size: 1.375rem;
+  letter-spacing: -0.035em;
+}
+.reference,
+button,
+.code {
+  display: flex;
+  align-items: center;
+}
+.reference {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  font-weight: 640;
+  column-gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+button {
+  gap: 0.375rem;
+  min-height: var(--target);
+  color: var(--color-link);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+button:hover:enabled {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.55;
+}
+svg {
+  width: 1.125rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.code {
+  position: relative;
+  svg {
+    position: absolute;
+    left: 1rem;
+    width: 1.25rem;
+    color: var(--color-muted);
+    pointer-events: none;
+    z-index: 1;
+  }
+  input {
+    font-weight: 560;
+    letter-spacing: 0.025em;
+    padding-left: 3rem;
+    font-variant-numeric: tabular-nums;
+  }
+  &:focus-within svg {
+    color: var(--color-focus);
+  }
 }
 #payment-help {
   max-width: 58ch;
+}
+@container methods (width < 21rem) {
+  .reference {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 1rem;
+  }
+  button {
+    font-size: 0.875rem;
+  }
+  .code svg {
+    display: none;
+  }
+  .code input {
+    padding-left: 0.875rem;
+  }
+}
+@container methods (width >= 30rem) {
+  legend {
+    font-size: 1.75rem;
+  }
+  .reference {
+    margin-top: 1.25rem;
+    font-size: 1rem;
+  }
+  button {
+    font-size: 0.875rem;
+  }
+  .code input {
+    height: 3.25rem;
+  }
 }

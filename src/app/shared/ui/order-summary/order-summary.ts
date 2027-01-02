@@ -26,6 +26,7 @@ export class OrderSummary {
   readonly items = input.required<OrderSummaryItem[]>();
   readonly totals = input.required<CheckoutTotals>();
   readonly checkout = input(false);
+  readonly payment = input<string | null>(null);
   protected readonly expanded = signal(false);
   readonly compact = input(false);
   protected readonly rate = computed(() => platformFeePercent(this.totals()));

@@ -84,7 +84,7 @@ describe('Event ticket selection', () => {
     expect(content()).toContain('VIP · A1, C1');
     await click('a[href^="/checkout"]');
     expect(content()).toContain('VIP · A1, C1');
-    await click('summary');
+    await click('.booking summary');
     await vi.waitFor(() => expect(page().querySelector('app-seat-grid')).toBeTruthy());
     await click('[aria-label="Quitar butaca A1"]');
     await click('a[href^="/events/"]');

@@ -1,0 +1,55 @@
+:host(.checkout) {
+  display: block;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line);
+  aside {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    padding-left: 2rem;
+    line-height: 1.4;
+  }
+  strong {
+    width: 100%;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--color-base-content);
+  }
+  svg {
+    width: 1.375rem;
+    float: left;
+    margin-left: -2rem;
+    stroke: var(--color-primary);
+    stroke-width: 1.8;
+    fill: none;
+  }
+  summary {
+    display: flex;
+    min-height: var(--target);
+    align-items: center;
+    gap: 0.625rem;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '';
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  details[open] summary::after {
+    transform: rotate(225deg);
+  }
+  @container viewport (width < 21rem) {
+    aside {
+      padding-left: 0;
+    }
+    svg {
+      display: none;
+    }
+  }
+}

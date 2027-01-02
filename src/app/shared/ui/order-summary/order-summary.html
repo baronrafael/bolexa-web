@@ -76,6 +76,12 @@
         </span>
         <span>{{ formatMoney(totals().fees) }}</span>
       </div>
+      @if (payment(); as method) {
+        <div class="flex flex-wrap gap-x-3 justify-between text-subtle">
+          <span>Método de pago</span>
+          <span>{{ method }}</span>
+        </div>
+      }
       <div
         class="grand-total flex flex-wrap gap-x-3 items-baseline justify-between text-xl font-bold"
       >

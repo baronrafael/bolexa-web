@@ -5,7 +5,8 @@ import { type BuyerContact, checkoutDefaults, contactErrors } from '../buyer-det
 import { SeatHoldService } from '../seat-hold';
 import { HoldStatus } from '../hold-status';
 import { TicketOptions } from '../ticket-options/ticket-options';
-import { canPreload, catalogFilters } from '../../../core/navigation/purchase-pages';
+import { catalogFilters } from '../../../core/navigation/catalog-filters';
+import { canPreload } from '../../../core/navigation/purchase-pages';
 import { createTicketSelection, ticketCurrencyError, type TicketChange } from '../ticket-selection';
 import {
   ChangeDetectionStrategy,
@@ -25,7 +26,11 @@ import { ActivatedRoute, convertToParamMap, ParamMap, Router, RouterLink } from 
 import { MockAuth } from '../../../core/auth/mock-auth';
 import { appLabels } from '../../../core/content/app-labels';
 import { availableQuantity, isOnSale } from '../../../data-access/event-availability';
-import { InventoryChanged, QuoteChanged } from '../../../data-access/repositories/checkout-intent';
+import {
+  InventoryChanged,
+  QuoteChanged,
+  ReferenceConflict,
+} from '../../../data-access/repositories/checkout-intent';
 import type { EventDetail, Order, PaymentMethod } from '../../../data-access/models';
 import { CheckoutRepository } from '../../../data-access/repositories/checkout-repository';
 import { EventsRepository } from '../../../data-access/repositories/events-repository';
@@ -97,7 +102,7 @@ export class CheckoutPage {
   protected readonly submitted = signal(false);
   protected readonly contactChecked = signal(false);
   protected readonly paymentStarted = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<{ message: string; referenceInUse?: boolean } | null>(null);
   protected readonly hold = inject(SeatHoldService);
   protected readonly selection = createTicketSelection(this.eventDetail, this.hold);
   private readonly defaults = checkoutDefaults(this.auth.currentUser());
@@ -167,7 +172,7 @@ export class CheckoutPage {
         return;
       case 'payment':
         this.paymentStarted.set(true);
-        this.focusAfterRender('#checkout-payment');
+        this.focusAfterRender('#checkout-payment', 'start');
         return;
       case 'reference':
         this.focusAfterRender('input[name=reference]');
@@ -214,8 +219,13 @@ export class CheckoutPage {
 
   protected updatePaymentMethod(method: PaymentMethod): void {
     this.paymentStarted.set(true);
-    if (method !== this.paymentMethod()) this.paymentReference.set('');
+    if (method !== this.paymentMethod()) this.updateReference('');
     this.paymentMethod.set(method);
+  }
+
+  protected updateReference(value: string) {
+    this.paymentReference.set(value);
+    if (this.error()?.referenceInUse) this.error.set(null);
   }
 
   protected readonly formatMoney = formatMoneyEsVe;
@@ -289,9 +299,10 @@ export class CheckoutPage {
       });
 
       if (order.status === 'failed') {
-        this.error.set(
-          'Pago rechazado. Revisa la referencia o cambia el método de pago y vuelve a intentarlo.',
-        );
+        this.error.set({
+          message:
+            'Pago rechazado. Revisa la referencia o cambia el método de pago y vuelve a intentarlo.',
+        });
         this.focusAfterRender('[role=alert][tabindex]');
         return;
       }
@@ -319,7 +330,10 @@ export class CheckoutPage {
         this.previousAmount.set(this.formatMoney(before.total, before.currency));
         this.eventDetail.set({ ...eventDetail, ticketTypes: error.ticketTypes });
       } else {
-        this.error.set(error instanceof Error ? error.message : this.labels.checkout.errorTitle);
+        this.error.set({
+          message: error instanceof Error ? error.message : this.labels.checkout.errorTitle,
+          referenceInUse: error instanceof ReferenceConflict,
+        });
       }
       this.focusAfterRender('[role=alert][tabindex]');
     } finally {

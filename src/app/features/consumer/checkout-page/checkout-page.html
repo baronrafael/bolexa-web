@@ -81,79 +81,6 @@
       [attr.aria-busy]="processing()"
       class="checkout-layout grid items-start gap-6"
     >
-      <div class="order" [class.editing]="editing()">
-        <fieldset class="booking" [disabled]="processing() || !!previousAmount()">
-          <app-event-summary [detail]="detail" [poster]="detail.event.category">
-            @if (detail.event.slug === 'final-de-temporada') {
-              <app-track-lanes />
-            }
-          </app-event-summary>
-          <details
-            #selector
-            [open]="editing()"
-            (toggle)="editing.set(selector.open)"
-            (keydown.escape)="finishEditing(toggle)"
-          >
-            <summary #toggle>
-              <span class="choice">
-                <app-sale-pass [front]="false" />
-                <strong>
-                  @for (item of selection.items(); track $index) {
-                    <span>{{ item.quantity }} × {{ item.label }}</span>
-                  } @empty {
-                    0 entradas
-                  }
-                </strong>
-              </span>
-              <span class="edit">
-                @if (!editing()) {
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M15 5 19 9M4 20l4.5-1L21 6.5l-4-4L4.5 15Z" />
-                  </svg>
-                }
-                <span>{{ editing() ? 'Ocultar opciones' : 'Editar selección' }}</span>
-                @if (editing()) {
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
-                }
-              </span>
-            </summary>
-            @if (inventoryNotice()) {
-              <p role="alert" tabindex="-1" class="mt-3 text-sm text-warning">
-                {{ inventoryNotice() }}
-              </p>
-            }
-            @defer (when editing()) {
-              @if (detail.ticketTypes.length > 1 || detail.ticketTypes[0]?.seatsPerRow) {
-                <p class="mt-2 text-sm text-muted">Precios por entrada con servicio incluido.</p>
-              }
-              <app-ticket-options
-                [editor]="true"
-                [options]="selection.options()"
-                [held]="hold.blocked()"
-                (selectionChange)="updateSelection($event)"
-              >
-                <p>{{ labels.checkout.unavailable }}</p>
-              </app-ticket-options>
-            } @loading {
-              <p role="status" class="py-4 text-sm text-muted">Cargando las zonas…</p>
-            } @error {
-              <p role="alert" class="text-error">
-                No se pudieron cargar las opciones. Vuelve al evento para editar tus entradas.
-              </p>
-            }
-          </details>
-        </fieldset>
-        <app-order-summary
-          [class.editing]="editing()"
-          [checkout]="true"
-          [compact]="true"
-          [items]="selection.items()"
-          [totals]="totals"
-        />
-        <span class="sr-only" role="status"
-          >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total {{ amount }}</span
-        >
-      </div>
       <fieldset
         class="buyer min-w-0 grid gap-5 sm:gap-7"
         [disabled]="processing() || !!previousAmount()"
@@ -173,7 +100,8 @@
           [paymentReference]="paymentReference()"
           [paymentReferenceError]="submitted() ? paymentReferenceError() : null"
           (paymentMethodChange)="updatePaymentMethod($event)"
-          (paymentReferenceChange)="paymentReference.set($event)"
+          [referenceInUse]="!!error()?.referenceInUse"
+          (paymentReferenceChange)="updateReference($event)"
         />
         <app-purchase-safety [showDomain]="false" />
         <div class="simulations">
@@ -200,57 +128,147 @@
           </button>
         </div>
       </fieldset>
-      <aside>
-        <h2 class="sr-only">{{ labels.shared.orderSummary.title }}</h2>
-        @if (previousAmount(); as previous) {
-          <div role="alert" tabindex="-1" class="mt-4 grid gap-2">
-            <strong class="text-warning">Cambiaron las tarifas</strong>
-            <p>Antes {{ previous }}. Ahora {{ amount }}. Revisa el desglose antes de continuar.</p>
-            <a
-              class="text-link py-2"
-              [routerLink]="['/events', detail.event.slug]"
-              [queryParams]="returnParams()"
-              >Volver al evento</a
+      <div class="rail">
+        <div class="order" [class.editing]="editing()">
+          <fieldset class="booking" [disabled]="processing() || !!previousAmount()">
+            <app-event-summary [detail]="detail" [poster]="detail.event.category">
+              @if (detail.event.slug === 'final-de-temporada') {
+                <app-track-lanes />
+              }
+            </app-event-summary>
+            <details
+              #selector
+              [open]="editing()"
+              (toggle)="editing.set(selector.open)"
+              (keydown.escape)="finishEditing(toggle)"
             >
-          </div>
-        }
-        @if (error(); as message) {
-          <p role="alert" class="mt-4 text-sm text-error" tabindex="-1">{{ message }}</p>
-          <a
-            class="inline-block py-3 text-link"
-            routerLink="/my-tickets"
-            [queryParams]="{ vista: 'compras' }"
-            >Ver mis compras</a
+              <summary #toggle>
+                <span class="choice">
+                  <app-sale-pass [front]="false" />
+                  <strong>
+                    @for (item of selection.items(); track $index) {
+                      <span>{{ item.quantity }} × {{ item.label }}</span>
+                    } @empty {
+                      0 entradas
+                    }
+                  </strong>
+                </span>
+                <span class="edit">
+                  @if (!editing()) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M15 5 19 9M4 20l4.5-1L21 6.5l-4-4L4.5 15Z" />
+                    </svg>
+                  }
+                  <span>{{ editing() ? 'Ocultar opciones' : 'Editar selección' }}</span>
+                  @if (editing()) {
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                  }
+                </span>
+              </summary>
+              @if (inventoryNotice()) {
+                <p role="alert" tabindex="-1" class="mt-3 text-sm text-warning">
+                  {{ inventoryNotice() }}
+                </p>
+              }
+              @defer (when editing()) {
+                @if (detail.ticketTypes.length > 1 || detail.ticketTypes[0]?.seatsPerRow) {
+                  <p class="mt-2 text-sm text-muted">Precios por entrada con servicio incluido.</p>
+                }
+                <app-ticket-options
+                  [editor]="true"
+                  [options]="selection.options()"
+                  [held]="hold.blocked()"
+                  (selectionChange)="updateSelection($event)"
+                >
+                  <p>{{ labels.checkout.unavailable }}</p>
+                </app-ticket-options>
+              } @loading {
+                <p role="status" class="py-4 text-sm text-muted">Cargando las zonas…</p>
+              } @error {
+                <p role="alert" class="text-error">
+                  No se pudieron cargar las opciones. Vuelve al evento para editar tus entradas.
+                </p>
+              }
+            </details>
+          </fieldset>
+          <app-order-summary
+            [class.editing]="editing()"
+            [payment]="
+              paymentStarted() && !editing()
+                ? labels.checkout.paymentMethods[paymentMethod()]
+                : null
+            "
+            [checkout]="true"
+            [compact]="true"
+            [items]="selection.items()"
+            [totals]="totals"
+          />
+          <span class="sr-only" role="status"
+            >{{ count }} {{ count === 1 ? 'entrada' : 'entradas' }}. Total {{ amount }}</span
           >
-        }
-        @if (submitted() && !isFormValid()) {
-          <p role="alert" class="mt-4 text-sm text-error">
-            {{ labels.checkout.validation.fixFields }}
-          </p>
-        }
-        <div class="payment-bar bottom-bar">
-          <app-hold-status [seats]="selection.seats()" />
-          @if (previousAmount()) {
-            <button
-              type="button"
-              class="btn btn-primary w-full min-h-12 h-auto py-2"
-              (click)="previousAmount.set('')"
-              [disabled]="hold.expired()"
-            >
-              Aceptar nuevo total · {{ amount }}
-            </button>
-          } @else {
-            <app-checkout-actions
-              [step]="step()"
-              [expired]="hold.expired()"
-              [labels]="labels.checkout"
-              [selectedCount]="count"
-              [processing]="processing()"
-              [amount]="amount"
-            />
-          }
         </div>
-      </aside>
+        <aside>
+          <h2 class="sr-only">{{ labels.shared.orderSummary.title }}</h2>
+          @if (previousAmount(); as previous) {
+            <div role="alert" tabindex="-1" class="mt-4 grid gap-2">
+              <strong class="text-warning">Cambiaron las tarifas</strong>
+              <p>
+                Antes {{ previous }}. Ahora {{ amount }}. Revisa el desglose antes de continuar.
+              </p>
+              <a
+                class="text-link py-2"
+                [routerLink]="['/events', detail.event.slug]"
+                [queryParams]="returnParams()"
+                >Volver al evento</a
+              >
+            </div>
+          }
+          @if (error(); as issue) {
+            <p id="checkout-issue" role="alert" class="mt-4 text-sm text-error" tabindex="-1">
+              {{ issue.message }}
+            </p>
+            <a
+              class="inline-block py-3 text-link"
+              routerLink="/my-tickets"
+              [queryParams]="{ vista: 'compras' }"
+              >Ver mis compras</a
+            >
+          }
+          @if (submitted() && !isFormValid()) {
+            <p role="alert" class="mt-4 text-sm text-error">
+              {{ labels.checkout.validation.fixFields }}
+            </p>
+          }
+          <div class="payment-bar bottom-bar">
+            @defer (when hold.remaining() || hold.expired() || hold.notice()) {
+              <app-hold-status [seats]="selection.seats()" />
+            } @error {
+              <p role="alert" class="text-warning text-sm mb-2">
+                No pudimos mostrar la reserva. Vuelve al evento para revisar tus butacas.
+              </p>
+            }
+            @if (previousAmount()) {
+              <button
+                type="button"
+                class="btn btn-primary w-full min-h-12 h-auto py-2"
+                (click)="previousAmount.set('')"
+                [disabled]="hold.expired()"
+              >
+                Aceptar nuevo total · {{ amount }}
+              </button>
+            } @else {
+              <app-checkout-actions
+                [step]="step()"
+                [expired]="hold.expired()"
+                [labels]="labels.checkout"
+                [selectedCount]="count"
+                [processing]="processing()"
+                [amount]="amount"
+              />
+            }
+          </div>
+        </aside>
+      </div>
     </form>
   } @else {
     @defer (on immediate) {

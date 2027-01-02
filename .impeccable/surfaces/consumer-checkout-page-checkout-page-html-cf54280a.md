@@ -17,3 +17,14 @@ STORY — Leer fecha, lugar y selección, desplegar el servicio, editar la canti
 FIRST VIEWPORT — En móvil de 390 × 844 tienen que verse el teléfono incluido, el importe y el botón. En escritorio de 1440 × 900, formulario a la izquierda y billete con desglose a la derecha. Comparar los mismos datos de Andrea con el editor abierto y cerrado.
 FORM — seed: none (pinned). El usuario pidió «vista por vista, rol por rol» y que Bolexa sea «la referencia más confiable para conseguir una entrada». «Perfecto, continua» confirmó la extensión del billete y el recorrido sin sustituir la identidad.
 FINISH — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+## Vista 07 · Método, referencia y total
+
+### Direction contract
+
+THESIS — Antes de confirmar la simulación, el comprador reconoce el método, sabe si debe aportar una referencia y comprueba cuánto suma su pedido.
+OWN-WORLD — Sobre tinta, controles de trazo fino con iconos propios y selección menta con marca de verificación. La perforación, los carriles y la tipografía conservan el billete de la vista 06.
+STORY — Elegir un método o mantener el preferido, usar un dato ficticio o borrarlo y revisar el total junto al dominio. La tarjeta y el pago manual prescinden de la referencia. Los resultados alternativos de la demo son secundarios.
+FIRST VIEWPORT — En el paso de pago, dos columnas de métodos a 390 × 844 y tres a 1440 × 900. El importe acompaña la acción móvil y el billete completo permanece al lado del formulario en escritorio cuando cabe.
+FORM — seed: none (pinned). El usuario pide «vista por vista, rol por rol» y «siempre mostrarme la propuesta al lado de lo que tenemos actualmente». «Perfecto, continua» mantiene la dirección de la compra.
+FINISH — unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

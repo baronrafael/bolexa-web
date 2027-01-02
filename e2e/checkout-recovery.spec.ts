@@ -93,7 +93,13 @@ test('back, reload and a fresh checkout with the same reference cannot issue twi
   await approve(page).click();
   await expect(page.getByRole('alert')).toContainText('referencia ya está registrada');
   expect(await orders(page)).toHaveLength(1);
+  await expect(reference(page)).toHaveValue(' pm-123889 ');
+  await expect(reference(page)).toHaveAccessibleDescription(/referencia ya está registrada/);
+  await expect(reference(page)).toHaveAttribute('aria-invalid', 'true');
   await button(page, /Usar referencia/).click();
+  await expect(reference(page)).toHaveValue(/^DEMO-[A-F0-9]{8}$/);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(reference(page)).not.toHaveAttribute('aria-invalid', 'true');
   await approve(page).click();
   await expect(receipt(page)).toBeVisible();
   expect(await orders(page)).toHaveLength(2);
