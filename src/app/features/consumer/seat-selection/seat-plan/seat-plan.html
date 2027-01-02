@@ -1,0 +1,71 @@
+<div class="stage">
+  <svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 420 44">
+    <path d="M4 38Q210 -24 416 38" stroke="#69898e" stroke-width="2" fill="none" />
+    <path d="M20 39Q210 -14 400 39" stroke="#39555b" stroke-width="1.5" fill="none" />
+  </svg>
+  <span>Escenario</span>
+</div>
+<div class="seats" role="group" [attr.aria-label]="'Butacas de ' + zone().type.name">
+  @for (row of rows(); track row.label) {
+    <div class="row">
+      <span aria-hidden="true">{{ row.label }}</span>
+      @for (seat of row.seats; track seat.code; let first = $first) {
+        @let unavailable = seat.taken || seat.held;
+        <button
+          class="seat"
+          type="button"
+          [style.grid-column-start]="first ? row.start : null"
+          [attr.aria-label]="
+            'Fila ' +
+            row.label +
+            ', butaca ' +
+            seat.number +
+            (seat.taken ? ', ocupada' : seat.held ? ', reservada' : '')
+          "
+          [attr.aria-pressed]="picked().has(seat.code)"
+          [disabled]="unavailable"
+          (click)="toggle.emit(seat.code)"
+        >
+          <svg class="chair" viewBox="0 0 50 44" aria-hidden="true">
+            <path class="seat-pad" d="M6 31V9Q6 3 12 3H38Q44 3 44 9V31Q44 37 36 37H14Q6 37 6 31Z" />
+            <path
+              class="arms"
+              d="M2.3 18Q2.3 15.5 4.8 15.5H6Q8.5 15.5 8.5 18V29Q8.5 32.5 12 32.5H38Q41.5 32.5 41.5 29V18Q41.5 15.5 44 15.5H45.2Q47.7 15.5 47.7 18V31Q47.7 35.4 43.3 35.4H6.7Q2.3 35.4 2.3 31Z"
+            />
+            <path
+              class="arms"
+              d="M11 31H39Q43 31 43 35V36Q43 41 38 41H12Q7 41 7 36V35Q7 31 11 31Z"
+            />
+          </svg>
+          @if (unavailable) {
+            <svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m5 5 14 14M5 19 19 5" />
+            </svg>
+          } @else {
+            <span class="number">{{ seat.number }}</span>
+            @if (picked().has(seat.code)) {
+              <span class="check"
+                ><svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="m4 12 5 5 11-11" /></svg
+              ></span>
+            }
+          }
+        </button>
+      }
+      <span aria-hidden="true">{{ row.label }}</span>
+    </div>
+  }
+</div>
+<div class="legend">
+  <span><i aria-hidden="true"></i>Libre</span>
+  <span
+    ><i aria-hidden="true"
+      ><svg class="ico" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" /></svg></i
+    >Elegida</span
+  >
+  <span
+    ><i aria-hidden="true"
+      ><svg class="ico" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg></i
+    >Ocupada</span
+  >
+</div>

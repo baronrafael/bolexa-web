@@ -54,3 +54,37 @@ export function bestBlock(
   }
   return best;
 }
+
+/** One source of seat codes and availability for the full plan and the paged editor. */
+export function seatRows(
+  type: Pick<TicketType, 'quantityTotal' | 'seatsPerRow' | 'soldSeats'>,
+  blocked: readonly string[],
+  start = 0,
+  limit = Infinity,
+) {
+  const width = type.seatsPerRow ?? 1,
+    taken = new Set(type.soldSeats),
+    held = new Set(blocked);
+  return Array.from(
+    { length: Math.min(limit, Math.ceil(type.quantityTotal / width) - start) },
+    (_, offset) => {
+      const index = start + offset,
+        label = rowName(index);
+      return {
+        label,
+        seats: Array.from(
+          { length: Math.min(width, type.quantityTotal - index * width) },
+          (_, i) => {
+            const code = label + (i + 1);
+            return {
+              code,
+              number: i + 1,
+              taken: taken.has(code),
+              held: held.has(code),
+            };
+          },
+        ),
+      };
+    },
+  );
+}

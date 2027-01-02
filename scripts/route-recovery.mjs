@@ -21,7 +21,13 @@ export async function verifyStartupPreviews(browser, localUrl, publicHome = fals
           width,
           'Anton',
         ]),
-        ['/events/noches-de-stand-up', '.detail-start .poster-title', '.poster h1', 360, 'Onest'],
+        ...[320, 360, 390, 1024, 1440].map((width) => [
+          '/events/noches-de-stand-up',
+          '.detail-start .poster-title',
+          'app-zone-banner h1',
+          width,
+          'Onest',
+        ]),
         [
           '/events/tech-summit-venezuela',
           '.detail-start .poster-title',
@@ -95,9 +101,15 @@ export async function verifyStartupPreviews(browser, localUrl, publicHome = fals
         await page.evaluate(() => window.firstPageReady),
         'Se interrumpió la vista inicial de ' + path,
       );
-      assert.equal(await heading.textContent(), title);
+      // A decorative date stamp sits inside the numbered event's h1.
+      const liveTitle = await heading.evaluate((el) => {
+        const copy = el.cloneNode(true);
+        copy.querySelectorAll('[aria-hidden=true]').forEach((n) => n.remove());
+        return copy.textContent.trim().replace(/\s+/g, ' ');
+      });
+      assert.equal(liveTitle, title);
       if (hasPoster) {
-        const image = page.locator('app-root .poster-art > img').first();
+        const image = page.locator('app-root :is(.poster-art,app-zone-banner) > img').first();
         assert.equal(await image.evaluate((img) => img.currentSrc), src);
       }
       const after = await heading.boundingBox();

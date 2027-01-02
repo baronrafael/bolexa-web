@@ -155,3 +155,13 @@ p {
     display: none;
   }
 }
+
+@media (width<60rem) and (height<=760px) {
+  :host(.numbered) {
+    padding-top: 0.48rem;
+    padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
+  }
+  :host(.numbered) p {
+    margin-top: 0.3rem;
+  }
+}

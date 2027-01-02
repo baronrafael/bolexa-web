@@ -1,0 +1,107 @@
+:host(.theatre) {
+  min-height: 12.5rem;
+  padding-block: 1.8rem 0.45rem;
+  img {
+    object-position: 70% 10%;
+  }
+  .event-name {
+    font: 760 clamp(2rem, 3.7vw, 3rem)/1.02 var(--font-sans);
+    text-transform: none;
+    letter-spacing: -0.04em;
+  }
+  .facts {
+    margin-top: 0.85rem;
+  }
+  .city {
+    display: none;
+  }
+}
+@container viewport (width<60rem) {
+  :host(.theatre) {
+    min-height: 7.65rem;
+    padding-block: 0.65rem 0.2rem;
+    .facts {
+      margin-top: 0.27rem;
+      font-size: 0.78rem;
+      column-gap: 0.5rem;
+    }
+    .facts svg:not(.next) {
+      display: none;
+    }
+    .facts > span + span:before {
+      content: '';
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--color-muted);
+      margin-right: 0.45rem;
+    }
+    .event-name > span {
+      height: 1.1em;
+    }
+    .event-name {
+      font-size: clamp(1.55rem, 7.75vw, 2.45rem);
+    }
+    app-favorite-button {
+      right: 0.42rem;
+      top: 0.45rem;
+    }
+    img {
+      object-position: 72% 15%;
+    }
+  }
+}
+@media (width<60rem) and (height<796px) {
+  :host(.theatre) {
+    min-height: 6.25rem;
+    .event-name {
+      font-size: 1.58rem;
+    }
+    padding-block: 0.34rem 0.05rem;
+    min-height: 5.9rem;
+    .facts {
+      margin-top: 0.05rem;
+    }
+  }
+}
+@container viewport (width<24rem) {
+  :host(.theatre) .facts {
+    font-size: 0.75rem;
+    column-gap: 0.36rem;
+  }
+}
+@container viewport (width<22rem) {
+  :host(.theatre) .facts {
+    flex-wrap: wrap;
+    row-gap: 0;
+    font-size: 0.74rem;
+  }
+  :host(.theatre) .facts > span + span:before {
+    display: none;
+  }
+}
+@container viewport (width<20rem) {
+  :host(.theatre) .event-name {
+    font-size: min(1.3rem, 10.5vw);
+    max-width: calc(100% - 2.3rem);
+  }
+  :host(.theatre) .facts {
+    gap: 0.15rem;
+  }
+  :host(.theatre) .facts svg {
+    display: none;
+  }
+}
+
+@media (width>=60rem) and (height<=810px) {
+  :host(.theatre) {
+    min-height: 10.5rem;
+    padding-top: 0.9rem;
+  }
+}
+@container viewport (width<20rem) {
+  :host(.theatre) .event-name > span {
+    height: auto;
+    min-height: 0;
+  }
+}

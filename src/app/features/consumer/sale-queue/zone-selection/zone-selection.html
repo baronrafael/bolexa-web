@@ -2,7 +2,7 @@
 @let event = festival.event;
 @let favorites = filters()['from'] === 'favorites';
 <header class="mast">
-  <div class="bounds turn" [class.urgent]="urgent()">
+  <div class="bounds turn" [class.urgent]="ending()">
     <div class="identity">
       <a
         class="brand-link"
@@ -19,49 +19,84 @@
       <li><span>3</span>Confirmación</li>
     </ol>
     @if (!online()) {
-      <p role="alert">Sin conexión. El tiempo de compra sigue corriendo.</p>
+      <p role="alert">
+        Sin conexión.
+        {{
+          seated() && !reservation()
+            ? 'Reconéctate para elegir entradas.'
+            : 'El tiempo de compra sigue corriendo.'
+        }}
+      </p>
     } @else if (processing()) {
       <p role="status">Estamos procesando tu orden. Evita repetir el pago.</p>
     } @else {
-      <button type="button" class="timer" aria-haspopup="dialog" (click)="panel.set('time')">
+      <button
+        type="button"
+        class="timer"
+        aria-haspopup="dialog"
+        (click)="panel.set(seated() ? 'reserve' : 'time')"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
         </svg>
-        <span>Tiempo<span class="remaining"> restante</span></span
-        ><strong class="numeric" role="timer" aria-label="Tiempo para comprar">{{ time() }}</strong>
+        @if (seated() && !reservation()) {
+          <span>Cómo reservar</span>
+        } @else {
+          @if (seated()) {
+            <span>Reserva<span class="remaining"> local</span></span>
+          } @else {
+            <span>Tiempo<span class="remaining"> restante</span></span>
+          }
+          <strong class="numeric" role="timer" aria-label="Tiempo para comprar">{{
+            seated() ? hold.time() : time()
+          }}</strong>
+        }
       </button>
-      @if (urgent()) {
+      @if (ending()) {
         <span class="sr-only" role="status">Queda un minuto o menos para completar la compra.</span>
       }
     }
   </div>
 </header>
-<main class="bounds admitted" [attr.inert]="blocked() ? '' : null">
-  <div class="admission">
+<main
+  aria-busy="false"
+  class="bounds admitted"
+  [class.theatre]="seated()"
+  [attr.inert]="blocked() ? '' : null"
+>
+  <div class="admission" [class.seated]="seated()">
     <div class="visual">
-      <app-zone-banner [detail]="festival" (info)="panel.set('event')" />
-      <section class="venue" aria-label="Elige tu zona">
-        <div class="map-head">
-          <h2>Plano de zonas</h2>
-          <button
-            type="button"
-            class="expand"
-            aria-haspopup="dialog"
-            aria-label="Ampliar plano"
-            (click)="openMap()"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
-            >Ampliar
-          </button>
-        </div>
-        <app-zone-plan [zones]="zones()" [active]="active()" (inspect)="inspect($event)" />
-        <p class="guide">Plano orientativo · Selecciona una zona para ver sus detalles.</p>
-      </section>
+      <app-zone-banner [detail]="festival" [theatre]="seated()" (info)="panel.set('event')" />
+      @if (seated()) {
+        <ng-content select="app-seat-plan" />
+      } @else {
+        <section class="venue" aria-label="Elige tu zona">
+          <div class="map-head">
+            <h2>Plano de zonas</h2>
+            <button
+              type="button"
+              class="expand"
+              aria-haspopup="dialog"
+              aria-label="Ampliar plano"
+              (click)="openMap()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
+              >Ampliar
+            </button>
+          </div>
+          <app-zone-plan [zones]="zones()" [active]="active()" (inspect)="inspect($event)" />
+          <p class="guide">Plano orientativo · Selecciona una zona para ver sus detalles.</p>
+        </section>
+      }
     </div>
     <div class="intro">
-      <h1>Elige tus entradas</h1>
+      @if (seated()) {
+        <h2>Elige tus entradas</h2>
+      } @else {
+        <h1>Elige tus entradas</h1>
+      }
       <button type="button" class="cost" (click)="panel.set('fees')" aria-haspopup="dialog">
         Precios con el {{ fee }} % de servicio incluido
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -71,7 +106,9 @@
       </button>
     </div>
 
+    <ng-content select="app-seat-choices" />
     <app-zone-rows
+      [single]="seated()"
       role="region"
       aria-label="Cantidades por zona"
       [zones]="zones()"
@@ -80,6 +117,7 @@
       (adjust)="adjust($event)"
     />
     <app-zone-total
+      [class.numbered]="seated()"
       role="region"
       aria-label="Resumen de la selección"
       [eventId]="event.id"
@@ -87,6 +125,9 @@
       [count]="selection.count()"
       [amount]="amount()"
       [changed]="changed()"
+      [pending]="blocked() || busy() || hold.expired()"
+      [caption]="caption()"
+      [notice]="hold.notice()"
       (summary)="panel.set('summary')"
     />
     <div class="perforation" aria-hidden="true"></div>
@@ -107,7 +148,7 @@
 <dialog
   #dialog
   aria-labelledby="panel-title"
-  (close)="panel.set(null)"
+  (cancel)="panel.set(null)"
   [class.wide]="panel() === 'map'"
 >
   <div class="sheet-head">
@@ -147,12 +188,20 @@
           [items]="selection.items()"
           [totals]="selection.totals()"
         />
-        <p>Tus entradas aún no están reservadas.</p>
+        @if (reservation()) {
+          <p>Solo las butacas están reservadas en este navegador. Quedan {{ hold.time() }}.</p>
+        } @else {
+          <p>Tus entradas aún no están reservadas.</p>
+        }
         <button type="button" class="btn btn-ghost" (click)="clearSelection()">
           Vaciar selección
         </button>
       } @else {
-        <p>Usa los botones + y − para elegir cuántas entradas quieres por zona.</p>
+        @if (seated()) {
+          <p>Elige una butaca en el plano o agrega entradas de General.</p>
+        } @else {
+          <p>Usa los botones + y − para elegir cuántas entradas quieres por zona.</p>
+        }
       }
       <button type="button" class="btn btn-primary" (click)="panel.set(null)">
         Volver a las entradas
@@ -168,6 +217,50 @@
       @if (calendar(); as url) {
         <a [attr.href]="url" [attr.download]="event.slug + '.ics'">Añadir al calendario</a>
       }
+    }
+    @case ('reserve') {
+      @if (reservation()) {
+        <strong class="numeric">{{ hold.time() }}</strong>
+      }
+      <p>
+        Al elegir la primera butaca tienes 10 minutos para completar la compra. Cambiar de butacas
+        no reinicia el tiempo.
+      </p>
+      <p>
+        La reserva de la demo solo funciona en este navegador. Las entradas de General se confirman
+        al pagar.
+      </p>
+      <button class="btn btn-primary" type="button" (click)="panel.set(null)">Entendido</button>
+    }
+    @case ('expired') {
+      <p>Las butacas se liberaron. Vuelve a elegir las que estén disponibles.</p>
+      @if (zones()[0].quantity) {
+        <p>Conservamos tu selección de General.</p>
+      }
+      <button class="btn btn-primary" type="button" (click)="panel.set(null)">
+        Volver al plano
+      </button>
+    }
+    @case ('replace') {
+      <p>
+        Vas a cambiar {{ numbered().seats?.join(', ') }} por
+        <strong>{{ replacement().join(', ') }}</strong
+        >.
+      </p>
+      <p>
+        El tiempo de reserva seguirá corriendo.
+        @if (zones()[0].quantity) {
+          Conservaremos tus entradas de General.
+        }
+      </p>
+      <button class="btn btn-ghost" type="button" (click)="panel.set(null)">Cancelar</button>
+      <button
+        class="btn btn-primary"
+        type="button"
+        (click)="panel.set(null); setSeats(replacement())"
+      >
+        Cambiar butacas
+      </button>
     }
     @case ('time') {
       <strong class="numeric">{{ time() }}</strong>

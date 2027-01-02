@@ -173,6 +173,6 @@
   }
 }
 
-.shell-header:has(~ app-sale-queue app-zone-selection .turn) {
+.shell-header:has(~ * app-zone-selection .turn) {
   display: none;
 }

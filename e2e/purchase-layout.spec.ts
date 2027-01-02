@@ -76,10 +76,9 @@ test('shows adjacent seats before committing and preserves them in the editor', 
   page,
 }) => {
   await page.goto('/events/noches-de-stand-up');
-  await page.getByRole('button', { name: /Platea.*Ver butacas/ }).click();
-  const choose = page.getByRole('button', { name: 'Elegir B3, B4' });
+  const choose = page.getByRole('button', { name: 'Elegir B3 y B4' });
   await choose.press('Enter');
-  await expect(page.getByRole('button', { name: 'En tu selección B3, B4' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Butacas juntas' })).toBeDisabled();
   await expect(page.getByRole('timer')).toBeVisible();
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.locator('app-order-summary')).toContainText('Platea · B3, B4');

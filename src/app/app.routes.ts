@@ -5,7 +5,7 @@ import { MockDatabase } from './data-access/mock/mock-database';
 import { demoEnabled } from './core/demo/mode';
 import { CanMatchFn, Router, Routes } from '@angular/router';
 import { demoRoleGuard, navigationRole } from './core/auth/demo-role-guard';
-import { purchasePages } from './core/navigation/purchase-pages';
+import { purchasePages, seatedSlug } from './core/navigation/purchase-pages';
 
 // A queued sale keeps the public URL, filters and basket. Confirmations never queue.
 const queuedSale: CanMatchFn = (_, [section, key]) =>
@@ -69,6 +69,12 @@ export const routes: Routes = [
           import('./features/consumer/events-list/events-list').then((m) => m.EventsList),
       },
       { path: 'events/:eventSlug', ...queue },
+      {
+        path: 'events/:eventSlug',
+        canMatch: [(_, [, key]) => key.path === seatedSlug && navigationRole() === 'consumer'],
+        loadComponent: purchasePages.seats,
+        data: { purchaseBar: true },
+      },
       {
         path: 'events/:eventSlug',
         loadComponent: purchasePages.event,

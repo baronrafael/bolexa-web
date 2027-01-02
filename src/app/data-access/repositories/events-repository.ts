@@ -66,7 +66,10 @@ export class EventsRepository {
 
   async getEventBySlug(slug: string): Promise<EventDetail | null> {
     await mockReadDelay();
+    return this.snapshotBySlug(slug);
+  }
 
+  snapshotBySlug(slug: string): EventDetail | null {
     const event = this.database
       .state()
       .events.find((candidate) => candidate.slug === slug && isOnSale(candidate));

@@ -56,6 +56,7 @@ function preloadCover(posters, sizes) {
   if (!cover) return;
   try {
     if (localStorage.getItem('bolexa.mock-db.v1')) return;
+    if (cover.seated && sessionStorage.getItem('bolexa.current-user-id.v1')) cover.seated = false;
   } catch {
     return;
   }
@@ -67,6 +68,7 @@ function preloadCover(posters, sizes) {
     link.dataset.firstCover = title ?? '';
     if (cover.category) link.dataset.category = cover.category;
     if (cover.queue) link.dataset.queue = '';
+    if (cover.seated) link.dataset.seated = '';
     link.imageSizes = width;
     link.imageSrcset = srcset;
     link.fetchPriority = 'high';
@@ -81,7 +83,19 @@ function preloadCover(posters, sizes) {
   }
   add(cover.srcset, cover.queue ? sizes.queue : path ? sizes.poster : sizes.hero, cover.title);
 }
-function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff, receipt, picker) {
+function preload(
+  core,
+  home,
+  catalog,
+  event,
+  checkout,
+  queue,
+  seats,
+  gatedPaths,
+  staff,
+  receipt,
+  picker,
+) {
   function add(href, priority) {
     const link = document.createElement('link');
     link.rel = 'modulepreload';
@@ -111,6 +125,7 @@ function preload(core, home, catalog, event, checkout, queue, gatedPaths, staff,
   let files;
   if (picker.length && (!paths.length || paths.join('/') === 'demo')) files = picker;
   else if (gatedPaths.includes(paths.join('/'))) files = queue;
+  else if (seats.length && paths.join('/') === 'events/noches-de-stand-up') files = seats;
   else if (!paths.length) files = home;
   else if (paths.length === 1 && paths[0] === 'events') files = catalog;
   else if (paths.length === 2 && paths[0] === 'events') files = event;
@@ -190,6 +205,15 @@ function preview(checkout) {
     if (hero.hasAttribute('data-queue')) {
       section.dataset.queue = '';
       section.querySelector('.detail-cover').classList.replace('detail-cover', 'sale-cover');
+    } else if (hero.hasAttribute('data-seated')) {
+      start.dataset.seated = '';
+      section.querySelector('.detail-cover').classList.remove('detail-cover');
+      // The title wraps before the last word, alongside the space for the date stamp.
+      const title = caption.textContent;
+      const split = title.lastIndexOf(' ');
+      const line = document.createElement('span');
+      line.textContent = title.slice(0, split);
+      caption.replaceChildren(line, title.slice(split));
     }
     start.querySelector('.work-start').hidden = true;
     section.hidden = false;
@@ -203,6 +227,7 @@ const budgets = {
   'event-detail': { kb: 147, requests: 35 },
   'checkout-page': { kb: 139, requests: 33 },
   'sale-queue': { kb: 139, requests: 33 },
+  'seat-selection': { kb: 155, requests: 38 },
 };
 const sizes = new Map();
 function gzipSize(file) {
@@ -259,7 +284,7 @@ const receipt = [
 ].filter((file) => !checkoutFiles.has(file));
 const routeHints = demo
   ? [...routes, gated, staff, receipt, picker]
-  : [...routes.slice(0, 3), [], [], [], {}, [], []];
+  : [...routes.slice(0, 3), [], [], [], [], {}, [], []];
 const args = JSON.stringify([core, ...routeHints]).replaceAll('<', '\\u003c');
 const script = `<script data-route-preloads>(${preload})(...${args})</script>`;
 if (!html.includes('data-route-preloads')) {
@@ -270,6 +295,7 @@ if (!html.includes('data-route-preloads')) {
         title: event.title,
         category: event.category,
         queue: demo && event.requiresQueue,
+        seated: (demo && event.slug === 'noches-de-stand-up') || undefined,
         srcset: coverImage(event.coverImageUrl, 'poster').srcset,
       },
     ]),

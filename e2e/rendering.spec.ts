@@ -199,7 +199,7 @@ test('the initial header persists while the application loads and gives way to t
     await expect(startup.locator('.brand-link')).toHaveCSS('color', 'rgb(248, 250, 252)');
     await expect(startup).toHaveCSS('background-color', 'rgb(7, 22, 25)');
   });
-  const poster = page.locator('app-event-detail header.poster img');
+  const poster = page.locator('app-seat-selection app-zone-banner img');
   await expect(poster).toBeVisible();
   await expect(startup).toBeHidden();
   const preload = page.locator('link[rel="preload"][as="image"][fetchpriority="high"]');
@@ -259,10 +259,12 @@ test('theatre and conference posters retain the original title case as the app t
       await expect(preview).toHaveCSS('text-transform', 'none');
       return preview.innerText();
     });
-    const live = page.locator('.poster h1');
+    const theatre = slug === 'noches-de-stand-up';
+    const live = page.locator(theatre ? 'app-seat-selection .event-name' : '.poster h1');
     await expect(live).toHaveCSS('font-family', /^Onest/);
     await expect(live).toHaveCSS('text-transform', 'none');
-    await expect(live).toHaveText(title);
+    if (theatre) await expect(live).toHaveAccessibleName(title);
+    else await expect(live).toHaveText(title);
   }
 });
 

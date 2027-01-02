@@ -14,5 +14,8 @@ export class ZoneTotal {
   readonly amount = input.required<string>();
   readonly changed = input.required<boolean>();
   readonly params = input.required<Params>();
+  readonly pending = input(false);
+  readonly caption = input('');
+  readonly notice = input('');
   readonly summary = output<void>();
 }

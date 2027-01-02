@@ -1,0 +1,25 @@
+@if (show(); as show) {
+  <app-zone-selection
+    #sale
+    [detail]="show"
+    [filters]="filters()"
+    [seated]="true"
+    [online]="online()"
+  >
+    <app-seat-plan
+      [zone]="sale.numbered()"
+      [held]="sale.held()"
+      (toggle)="sale.toggleSeat($event)"
+    />
+    <app-seat-choices
+      [zone]="sale.numbered()"
+      [held]="sale.held()"
+      (suggest)="sale.suggest($event)"
+      (remove)="sale.toggleSeat($event)"
+    />
+  </app-zone-selection>
+} @else {
+  @defer (on immediate) {
+    <app-event-detail />
+  }
+}

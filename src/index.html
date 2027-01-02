@@ -511,6 +511,137 @@
           content: none;
         }
       }
+      /* Match the small seated room before Angular and the full stylesheet arrive. */
+      .startup[data-seated] {
+        max-width: 78rem;
+        --inset: clamp(1.2rem, 2.3vw, 2rem);
+      }
+      .startup[data-seated] header {
+        height: 4.75rem;
+      }
+      .startup[data-seated] .detail-start {
+        margin: 0;
+        width: 59.5%;
+        padding-top: clamp(1.5rem, 4.9vh, 3.5rem);
+      }
+      .startup[data-seated] .pass {
+        position: relative;
+        border-radius: 1.125rem 0 0 0;
+      }
+      .startup[data-seated] .poster-art {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-start;
+        min-height: 12.5rem;
+        padding: 1.8rem var(--inset) 4.05rem;
+      }
+      .startup[data-seated] .poster-title {
+        font: 760 clamp(2rem, 3.7vw, 3rem)/1.02 var(--font-sans);
+        letter-spacing: -0.04em;
+        max-width: 85%;
+        text-transform: none;
+      }
+      .startup[data-seated] .poster-title span {
+        display: flex;
+        gap: 0.24em;
+      }
+      .startup[data-seated] .poster-title span::after {
+        content: '';
+        width: 3.15rem;
+        height: calc(3.43rem + 1px);
+      }
+      .startup[data-seated] img {
+        object-position: 70% 10%;
+      }
+      .startup[data-seated] .poster-art::after {
+        background:
+          linear-gradient(0deg, #0a1c20, #091b1fee 12%, #08181a9e 28%, transparent 57%),
+          linear-gradient(90deg, #030d1cd1, #030d1c88 37%, transparent 78%);
+      }
+      .startup[data-seated] .public-info {
+        position: absolute;
+        inset: auto var(--inset) 0.45rem;
+        height: 2.75rem;
+        display: flex;
+        align-items: center;
+        padding: 0;
+        font-weight: 580;
+        font-size: 0.9375rem;
+      }
+      .startup[data-seated] .public-info :not(time),
+      .startup[data-seated] .stub {
+        display: none;
+      }
+      .startup[data-seated] time {
+        color: inherit;
+      }
+      @media (width >= 60rem) and (height <= 810px) {
+        .startup[data-seated] .detail-start {
+          padding-top: 1.4rem;
+        }
+        .startup[data-seated] .poster-art {
+          min-height: 10.5rem;
+          padding-top: 0.9rem;
+        }
+      }
+      @media (width < 60rem) {
+        .startup[data-seated] {
+          padding: 0;
+          --inset: var(--mobile-gutter);
+        }
+        .startup[data-seated] header {
+          height: 3.5rem;
+          padding-inline: var(--inset);
+        }
+        .startup[data-seated] .brand-link {
+          font-size: 1.185rem;
+        }
+        .startup[data-seated] .detail-start {
+          width: 100%;
+          padding: 0;
+        }
+        .startup[data-seated] .pass {
+          border-radius: 0;
+        }
+        .startup[data-seated] .poster-art {
+          min-height: 7.65rem;
+          padding-block: 0.65rem 3.22rem;
+        }
+        .startup[data-seated] .poster-title {
+          font-size: clamp(1.55rem, 7.75vw, 2.45rem);
+        }
+        .startup[data-seated] .poster-title span {
+          height: 1.1em;
+        }
+        .startup[data-seated] .poster-title span::after {
+          margin: -0.1em -0.2em;
+        }
+        .startup[data-seated] img {
+          object-position: 72% 15%;
+        }
+        .startup[data-seated] .poster-art::after {
+          background:
+            linear-gradient(0deg, #071619, #071619cb 17%, transparent 51%),
+            linear-gradient(90deg, #040b1cca, transparent 78%);
+        }
+        .startup[data-seated] .public-info {
+          bottom: 0.2rem;
+          font-size: 0.78rem;
+        }
+      }
+      @media (width < 60rem) and (height < 796px) {
+        .startup[data-seated] .poster-art {
+          min-height: 5.9rem;
+          padding-block: 0.34rem 2.85rem;
+        }
+        .startup[data-seated] .poster-title {
+          font-size: 1.58rem;
+        }
+        .startup[data-seated] .public-info {
+          bottom: 0.05rem;
+        }
+      }
       .startup .detail-start .stub {
         justify-content: start;
         gap: 1rem;

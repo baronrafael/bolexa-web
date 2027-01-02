@@ -1,9 +1,19 @@
 @let event = detail().event;
-<img [appEventCover]="event.coverImageUrl" [sizes]="sizes" alt="" fetchpriority="high" />
-<p class="event-name">
-  <span>{{ title()[0] }} <app-ticket-date [start]="event.startsAt" aria-hidden="true" /></span>
-  {{ title().slice(1).join(' ') }}
-</p>
+<img [appEventCover]="event.coverImageUrl" [sizes]="sizes()" alt="" fetchpriority="high" />
+@if (theatre()) {
+  <h1 class="event-name" [attr.aria-label]="event.title">
+    <span
+      >{{ title().slice(0, -1).join(' ') }}
+      <app-ticket-date [start]="event.startsAt" aria-hidden="true"
+    /></span>
+    {{ title().at(-1) }}
+  </h1>
+} @else {
+  <p class="event-name">
+    <span>{{ title()[0] }} <app-ticket-date [start]="event.startsAt" aria-hidden="true" /></span>
+    {{ title().slice(1).join(' ') }}
+  </p>
+}
 <app-favorite-button
   [title]="event.title"
   [saved]="favorites.stateFor(event.id)"

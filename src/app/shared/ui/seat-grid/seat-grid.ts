@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { TicketDraft } from '../../../data-access/event-rules';
-import { bestBlock, rowName, seatPosition } from '../../../data-access/seating';
+import { bestBlock, seatRows, seatPosition } from '../../../data-access/seating';
 import { formatTicketPrice } from '../../formatting/formatters';
 import { ticketAvailability } from '../ticket-type-selector/availability';
 
@@ -64,31 +64,7 @@ export class SeatGrid {
     const seat = seatPosition(untracked(this.selected).at(-1) ?? '');
     return seat && seat.row < rows ? Math.floor(seat.row / 4) * 4 : 0;
   });
-  protected readonly rows = computed(() => {
-    const width = this.width(),
-      start = this.start(),
-      taken = new Set(this.type().soldSeats),
-      held = new Set(this.held());
-    return Array.from({ length: Math.min(4, this.rowCount() - start) }, (_, offset) => {
-      const index = start + offset,
-        label = rowName(index);
-      return {
-        label,
-        seats: Array.from(
-          { length: Math.min(width, this.type().quantityTotal - index * width) },
-          (_, i) => {
-            const code = label + (i + 1);
-            return {
-              code,
-              number: i + 1,
-              taken: taken.has(code),
-              held: held.has(code),
-            };
-          },
-        ),
-      };
-    });
-  });
+  protected readonly rows = computed(() => seatRows(this.type(), this.held(), this.start(), 4));
   protected toggle(code: string) {
     const list = this.selected();
     this.changeSeats.emit(

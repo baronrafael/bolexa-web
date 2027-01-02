@@ -20,8 +20,12 @@ export function catalogFilters(params: ParamMap | undefined): Params {
   return result;
 }
 
+export const seatedSlug = 'noches-de-stand-up';
+
 // Use the same dynamic imports for intent and for actual router activation.
 export const purchasePages = {
+  seats: () =>
+    import('../../features/consumer/seat-selection/seat-selection').then((m) => m.SeatSelection),
   zones: () =>
     import('../../features/consumer/sale-queue/zone-selection/zone-selection').then(
       (m) => m.ZoneSelection,
@@ -57,13 +61,19 @@ export function preparePage(page: Page) {
 @Directive({
   selector: 'a[appPrepareEvent]',
   host: {
-    '(focus)': 'prepare()',
-    '(pointerenter)': 'prepare()',
+    '(focus)': 'prepare($event)',
+    '(pointerenter)': 'prepare($event)',
   },
 })
 export class PrepareEvent {
   readonly queued = input<boolean | undefined>(false, { alias: 'appPrepareEvent' });
-  protected prepare() {
-    preparePage(this.queued() ? 'queue' : 'event');
+  protected prepare(event: Event) {
+    preparePage(
+      this.queued()
+        ? 'queue'
+        : (event.currentTarget as HTMLAnchorElement).pathname === '/events/' + seatedSlug
+          ? 'seats'
+          : 'event',
+    );
   }
 }

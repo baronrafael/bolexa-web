@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -36,6 +37,9 @@ const panels = {
   map: 'Plano de zonas',
   summary: 'Tu selección',
   time: 'Tiempo de compra',
+  reserve: 'Reserva local de butacas',
+  expired: 'La reserva de butacas venció',
+  replace: '¿Cambiar las butacas?',
 };
 
 @Component({
@@ -43,26 +47,61 @@ const panels = {
   imports: [RouterLink, OrderSummary, SaleGuide, ZoneBanner, ZonePlan, ZoneRows, ZoneTotal],
   providers: [SeatHoldService],
   templateUrl: './zone-selection.html',
-  styleUrls: ['./zone-selection.scss', './zone-header.scss', './zone-dialog.scss'],
+  styleUrls: [
+    './zone-selection.scss',
+    './zone-header.scss',
+    './zone-dialog.scss',
+    './zone-theatre.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZoneSelection implements OnInit {
   readonly detail = input.required<EventDetail>();
   readonly filters = input.required<Params>();
-  readonly time = input.required<string>();
-  readonly urgent = input.required<boolean>();
-  readonly online = input.required<boolean>();
-  readonly processing = input.required<boolean>();
+  readonly time = input('');
+  readonly urgent = input(false);
+  readonly online = input(true);
+  readonly processing = input(false);
+  readonly seated = input(false);
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
-  protected readonly selection = createTicketSelection(this.detail, inject(SeatHoldService));
+  protected readonly hold = inject(SeatHoldService);
+  protected readonly selection = createTicketSelection(this.detail, this.hold);
+  readonly numbered = computed(() => this.selection.options().find((o) => o.type.seatsPerRow)!);
+  readonly held = computed(() => this.hold.blocked()[this.numbered().type.id] ?? []);
+  protected readonly reservation = computed(() => this.seated() && this.hold.remaining() > 0);
+  protected readonly ending = computed(
+    () => this.urgent() || (this.reservation() && this.hold.remaining() <= 60),
+  );
+  protected readonly caption = computed(() => {
+    if (!this.seated()) return '';
+    const { seats = [], type } = this.numbered();
+    const other = this.zones()[0];
+    const width = type.seatsPerRow!;
+    const codes =
+      seats.slice(0, width).join(', ') +
+      (seats.length > width ? ' y ' + (seats.length - width) + ' más' : '');
+    return (
+      [
+        codes && type.name + ' · ' + codes,
+        other?.quantity && other.type.name + ' × ' + other.quantity,
+      ]
+        .filter(Boolean)
+        .join(' · ') || 'Precios con el ' + this.fee + ' % de servicio incluido'
+    );
+  });
+  protected readonly replacement = signal<string[]>([]);
+  protected readonly busy = signal(false);
+  private changes = Promise.resolve();
   protected readonly blocked = computed(() => !this.online() || this.processing());
   protected readonly params = computed(() => ({ ...this.filters(), ...this.selection.params() }));
   protected readonly zones = computed(() => {
+    if (this.seated()) return this.selection.options().filter((o) => !o.type.seatsPerRow);
     const order = this.detail().event.zoneOrder!;
     return this.selection
       .options()
@@ -70,7 +109,7 @@ export class ZoneSelection implements OnInit {
       .sort((a, b) => order.indexOf(a.type.id) - order.indexOf(b.type.id));
   });
   protected readonly changed = computed(() =>
-    this.zones().some((z) => z.quantity > availableQuantity(z.type)),
+    this.selection.options().some((z) => z.quantity > availableQuantity(z.type)),
   );
   protected readonly amount = computed(() => {
     const { total, currency } = this.selection.totals();
@@ -95,9 +134,25 @@ export class ZoneSelection implements OnInit {
 
   constructor() {
     afterRenderEffect(() => {
+      if (
+        this.seated() &&
+        !this.blocked() &&
+        !this.busy() &&
+        !this.hold.notice() &&
+        this.hold.expired() &&
+        this.numbered().quantity
+      ) {
+        this.panel.set('expired');
+        this.setSeats([]);
+      }
+    });
+    afterRenderEffect(() => {
       const panel = this.panel();
       const dialog = this.dialog().nativeElement;
       if (this.blocked() || !panel) {
+        // A native close event may run after the next request to open the sheet.
+        // Reset on cancellation or loss of access, never on that delayed event.
+        if (panel) this.panel.set(null);
         if (dialog.open) dialog.close();
         return;
       }
@@ -140,18 +195,63 @@ export class ZoneSelection implements OnInit {
     this.panel.set(null);
     this.active.set(this.preview());
   }
+  toggleSeat(code: string) {
+    this.queueSeats((current) =>
+      current.includes(code) ? current.filter((c) => c !== code) : [...current, code].sort(),
+    );
+  }
+
+  suggest(codes: string[]) {
+    if (this.busy()) return;
+    if (!this.numbered().quantity) return this.setSeats(codes);
+    this.replacement.set(codes);
+    this.panel.set('replace');
+  }
+
+  protected setSeats(codes: string[]) {
+    this.queueSeats(() => codes);
+  }
+
+  // Compute each change against the last accepted hold, even on rapid taps.
+  private queueSeats(next: (codes: string[]) => string[]) {
+    this.busy.set(true);
+    const pending = this.changes
+      .then(async () => {
+        if (this.destroyRef.destroyed) return;
+        const { type, seats } = this.numbered();
+        await this.adjust({ id: type.id, value: next(seats ?? []) });
+      })
+      .catch(() => this.hold.notice.set('No se pudo reservar. Vuelve a intentarlo.'))
+      .finally(() => {
+        if (this.changes === pending) this.busy.set(false);
+      });
+    this.changes = pending;
+  }
   protected async adjust(change: TicketChange) {
     if (this.blocked() || !(await this.selection.update(change))) return;
     if (this.selection.count()) preparePage('checkout');
     this.syncSelection();
   }
-  protected clearSelection() {
-    if (this.blocked()) return;
+  protected async clearSelection() {
+    if (this.blocked() || this.busy()) return;
     this.panel.set(null);
+    if (this.seated() && this.numbered().quantity) {
+      this.busy.set(true);
+      try {
+        if (!(await this.hold.reserve({}))) return;
+      } catch {
+        this.hold.notice.set('No se pudieron liberar las butacas. Vuelve a intentarlo.');
+        return;
+      } finally {
+        this.busy.set(false);
+      }
+    }
+    this.hold.notice.set('');
     this.selection.reset();
     this.syncSelection();
   }
   private syncSelection() {
+    if (this.destroyRef.destroyed) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       replaceUrl: true,

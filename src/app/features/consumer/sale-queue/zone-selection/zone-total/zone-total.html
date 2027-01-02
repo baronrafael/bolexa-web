@@ -12,7 +12,7 @@
       ><span>Total</span><strong class="numeric">{{ amount() }}</strong></span
     >
   </button>
-  @let ready = count() > 0 && !changed();
+  @let ready = count() > 0 && !changed() && !pending();
   <a
     class="btn btn-primary"
     [routerLink]="ready ? ['/checkout', eventId()] : null"
@@ -22,8 +22,12 @@
     >Continuar <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg
   ></a>
 </div>
-@if (changed()) {
+@if (notice()) {
+  <p role="alert">{{ notice() }}</p>
+} @else if (changed()) {
   <p role="alert">La disponibilidad cambió. Ajusta las cantidades para continuar.</p>
+} @else if (caption()) {
+  <p role="status">{{ caption() }}</p>
 } @else {
   <p>
     {{

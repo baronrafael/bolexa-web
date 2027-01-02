@@ -8,10 +8,12 @@ import { SalePass } from '../../sale-pass/sale-pass';
   selector: 'app-zone-rows',
   imports: [SalePass],
   templateUrl: './zone-rows.html',
-  styleUrl: './zone-rows.scss',
+  styleUrls: ['./zone-rows.scss', './single-row.scss'],
+  host: { '[class.single]': 'single()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZoneRows {
+  readonly single = input(false);
   readonly zones = input.required<TicketOption[]>();
   readonly active = input.required<string>();
   readonly inspect = output<string>();

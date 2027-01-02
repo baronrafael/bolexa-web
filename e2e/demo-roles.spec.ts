@@ -110,6 +110,10 @@ for (const [who, allowed] of [
         ).toHaveCount(0);
       }
     }
+    await page.goto('/events/noches-de-stand-up');
+    const buyer = allowed === wallet;
+    await expect(page.locator(buyer ? 'app-seat-plan' : 'app-event-detail')).toBeVisible();
+    if (!buyer) await expect(page.locator('app-seat-selection')).toHaveCount(0);
     await page.goto('/events/final-de-temporada');
     await expect(page.locator('app-event-detail')).toBeVisible();
     if (allowed === '/') await expect(role(page, /Iniciar sesión/).first()).toBeVisible();

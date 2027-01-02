@@ -2,33 +2,49 @@
   @let type = zone.type;
   @let limit = available(type);
   @let open = active() === type.id;
-  <article [class.front]="front" [class.chosen]="zone.quantity" [id]="'row-' + type.id">
-    <button
-      class="details"
-      type="button"
-      [attr.aria-expanded]="open"
-      [attr.aria-controls]="'detail-' + type.id"
-      (click)="inspect.emit(type.id)"
-    >
-      <app-sale-pass [front]="front" />
-      <span class="name"
-        >{{ type.name }} <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
-      ></span>
-      <strong class="price numeric">{{ price(type) }}</strong>
-    </button>
-    <div class="specifics" [id]="'detail-' + type.id">
-      <p>{{ type.description }}</p>
-      @if (open) {
-        <span class="location">{{
-          front ? 'Junto al escenario.' : 'Detrás de la zona ' + zones()[0].type.name + '.'
+  <article
+    [class.front]="!single() && front"
+    [class.chosen]="zone.quantity"
+    [id]="'row-' + type.id"
+  >
+    @if (single()) {
+      <div class="unassigned">
+        <app-sale-pass [front]="false" />
+        <div>
+          <h2>{{ type.name }}</h2>
+          <span>{{ limit ? 'Sin numerar' : 'Agotadas' }}</span>
+        </div>
+      </div>
+      <strong class="price numeric">{{ price(type) }} <span>c/u</span></strong>
+    } @else {
+      <button
+        class="details"
+        type="button"
+        [attr.aria-expanded]="open"
+        [attr.aria-controls]="'detail-' + type.id"
+        (click)="inspect.emit(type.id)"
+      >
+        <app-sale-pass [front]="front" />
+        <span class="name"
+          >{{ type.name }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+        ></span>
+        <strong class="price numeric">{{ price(type) }}</strong>
+      </button>
+      <div class="specifics" [id]="'detail-' + type.id">
+        <p>{{ type.description }}</p>
+        @if (open) {
+          <span class="location">{{
+            front ? 'Junto al escenario.' : 'Detrás de la zona ' + zones()[0].type.name + '.'
+          }}</span>
+        }
+        <span class="stock" [class.empty]="!limit">{{
+          limit
+            ? number.format(limit) + (limit === 1 ? ' disponible' : ' disponibles')
+            : 'Sin disponibilidad'
         }}</span>
-      }
-      <span class="stock" [class.empty]="!limit">{{
-        limit
-          ? number.format(limit) + (limit === 1 ? ' disponible' : ' disponibles')
-          : 'Sin disponibilidad'
-      }}</span>
-    </div>
+      </div>
+    }
     <div class="counter" role="group" [attr.aria-label]="'Cantidad de ' + type.name">
       <button
         #minus

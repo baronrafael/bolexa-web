@@ -10,14 +10,18 @@ import { FavoriteButton } from '../../../../../shared/ui/favorite-button/favorit
   selector: 'app-zone-banner',
   imports: [EventCover, TicketDate, FavoriteButton],
   templateUrl: './zone-banner.html',
-  styleUrl: './zone-banner.scss',
+  styleUrls: ['./zone-banner.scss', './theatre.scss'],
+  host: { '[class.theatre]': 'theatre()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZoneBanner {
   readonly detail = input.required<EventDetail>();
+  readonly theatre = input(false);
   readonly info = output<void>();
   protected readonly favorites = inject(FavoritesRepository);
-  protected readonly sizes = coverSizes.queue;
+  protected readonly sizes = computed(() =>
+    this.theatre() ? coverSizes.poster : coverSizes.queue,
+  );
   protected readonly title = computed(() => this.detail().event.title.split(' '));
   protected readonly date = computed(() => {
     const date = this.detail().event.startsAt;

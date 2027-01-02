@@ -76,22 +76,17 @@ test('a late row opens on the selected seat and is carried through confirmation'
   page,
 }) => {
   await page.goto('/events/noches-de-stand-up');
-  await page.getByRole('button', { name: /Platea.*Ver butacas/ }).click();
-  const grid = page.locator('app-seat-grid');
-  await expect(grid).toBeFocused();
-  const range = grid.getByText('Filas A – D');
-  await expect(range).toBeVisible();
-  expect(
-    await range.evaluate(
-      (el) => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)),
-    ),
-  ).toBe(true);
-  await page.getByRole('button', { name: 'Filas siguientes' }).click();
+  const grid = page.locator('app-seat-plan');
+  await expect(grid.getByRole('button')).toHaveCount(32);
+  await expect(grid.getByRole('button', { name: 'Fila F, butaca 2' })).toBeEnabled();
+  await expect(grid.getByRole('button', { name: 'Fila F, butaca 3' })).toHaveCount(0);
+  await expect(grid.getByRole('button', { name: 'Fila C, butaca 2, ocupada' })).toBeDisabled();
   const seat = page.getByRole('button', { name: 'Fila E, butaca 2' });
   await seat.click();
   await page.getByRole('link', { name: 'Continuar' }).click();
   await expect(page.locator('app-checkout-page app-order-summary')).toContainText('Platea · E2');
   await page.locator('.booking summary').click();
+  await expect(page.locator('app-seat-grid').getByText('Filas E – F')).toBeVisible();
   await expect(seat).toHaveAttribute('aria-pressed', 'true');
   await seat.press('Escape');
   await expect(page.locator('.booking summary')).toBeFocused();
@@ -110,14 +105,14 @@ test('other buyers see the same remaining capacity in the map and seat grid', as
   const second = await context.newPage();
   await second.route('https://images.unsplash.com/**', (route) => route.abort());
   await second.goto('/events/noches-de-stand-up');
-  const zone = second.locator('app-zone-map').getByRole('button', { name: /Platea/ });
-  const grid = second.locator('app-seat-grid');
+  const zone = second.locator('app-seat-choices');
+  const grid = second.locator('app-seat-plan');
   await expect(zone).toContainText('28 disponibles');
-  await expect(grid).toContainText('28 disponibles');
+  await expect(grid.locator('button:enabled')).toHaveCount(28);
   await expect(grid.getByRole('button', { name: 'Fila B, butaca 1, reservada' })).toBeDisabled();
   await page.locator('.booking summary').click();
   await page.getByRole('button', { name: 'Quitar butaca B1' }).click();
   await expect(zone).toContainText('29 disponibles');
-  await expect(grid).toContainText('29 disponibles');
+  await expect(grid.locator('button:enabled')).toHaveCount(29);
   await expect(grid.getByRole('button', { name: 'Fila B, butaca 1' })).toBeEnabled();
 });
