@@ -1,14 +1,14 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**En comprobación · Comprador · 05 · [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/).** Se integró el billete con una tarifa General. Falta confirmar el despliegue en móvil y escritorio antes de cerrar la vista. Después sigue la edición de selección y los datos de contacto en la compra.
+**Siguiente vista · Comprador · 06 · Datos de contacto y edición de la selección en [la compra de Final de Temporada](https://bolexa.netlify.app/checkout/event-final-temporada?tt-final-general=1).** Comparar la versión publicada con la propuesta en móvil y escritorio antes de modificarla. Usar una entrada General de USD 21,60 con servicio incluido en ambos lados y conservar la misma cuenta de prueba.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
-| Comprador          |                      4 |       31 |     35 |
+| Comprador          |                      5 |       30 |     35 |
 | Visitante          |                      0 |        5 |      5 |
 | Organizador        |                      0 |       12 |     12 |
 | Personal de acceso |                      0 |        7 |      7 |
-| **Total**          |                  **4** |   **55** | **59** |
+| **Total**          |                  **5** |   **54** | **59** |
 
 Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
 
@@ -38,7 +38,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 01–02 · Comprador · [ec7133f](https://github.com/baronrafael/bolexa-web/commit/ec7133f7db55970f3caa976789bdfafb2bdaf1b7) | Ficha y espera de Caracas Music Fest. Precios finales y detalles de las zonas antes de entrar a la fila.                                                                                                              | Netlify en móvil y escritorio. Se probaron favoritos, compartir, recarga, varias pestañas y reconexión.                               |
 | 03 · Comprador · [f992dca](https://github.com/baronrafael/bolexa-web/commit/f992dcaeccc52383b49a238c83977ef22b8c4bd5)    | Selección por zonas después de aceptar el turno. [Actual y propuesta en móvil](vistas/seleccion-zonas/movil.jpg) y [en escritorio](vistas/seleccion-zonas/escritorio.jpg).                                            | Misma venta sin entradas elegidas, a 390 × 844 y 1440 × 900. La izquierda corresponde a `ec7133f` y la derecha al prototipo aprobado. |
 | 04 · Comprador · [1680202](https://github.com/baronrafael/bolexa-web/commit/16802022d63a47480867678167599a48f90735ed)    | Plano completo, sugerencias para hasta seis personas, cambio confirmado y entradas de General. [Comparación en móvil](vistas/butacas-numeradas/movil.jpg) y [en escritorio](vistas/butacas-numeradas/escritorio.jpg). | B3 y B4 por USD 56,16 con el servicio incluido. A la izquierda está la versión publicada de `e62fb93` y a la derecha el prototipo.    |
-| 05 · Comprador · Prueba local                                                                                            | Ficha y selección sencilla de Final de Temporada. [Comparación en móvil](vistas/final-temporada/movil.jpg) y [en escritorio](vistas/final-temporada/escritorio.jpg).                                                  | Una General por USD 21,60 con servicio incluido. A la izquierda la publicación de `6dab77c`, a la derecha el prototipo.               |
+| 05 · Comprador · [c3b7509](https://github.com/baronrafael/bolexa-web/commit/c3b750951e6b67514e74a626485a299a03c6fa04)    | Ficha y selección sencilla de Final de Temporada. [Comparación en móvil](vistas/final-temporada/movil.jpg) y [en escritorio](vistas/final-temporada/escritorio.jpg).                                                  | Una General por USD 21,60 con servicio incluido. A la izquierda la publicación de `6dab77c`, a la derecha el prototipo.               |
 
 ### Comprobación de la vista 03
 
@@ -70,7 +70,11 @@ Las comparaciones a 390 × 844 y 1440 × 900 se mostraron antes de implementar. 
 - Las [pruebas de regresión](../e2e/simple-admission.spec.ts) cubren la recarga, el regreso desde la compra, el teclado, la vuelta a favoritos, el cartel alternativo y los toques rápidos. El contador aplica cada cambio a la cantidad vigente y respeta las existencias. También se comprueban la venta pausada, las entradas agotadas y la recuperación tras un error.
 - A 320 × 640 el desglose abierto deja visible el contador. Con el texto al 200 % la acción queda bajo la selección y el nombre del evento conserva las palabras completas. Se comprobaron Chrome y WebKit con móvil emulado, Chrome y Firefox de escritorio.
 - El paquete inicial pesa 348,95 kB. La ficha transfiere 145,6 kB comprimidos de scripts y estilos con la carga inicial incluida. Los planos y el resumen de varias tarifas se cargan cuando hacen falta.
-- La compra y la emisión se simulan en el navegador. Queda pendiente comprobar el despliegue con las mismas cantidades y dos códigos QR de prueba.
+- Pasaron 299 pruebas unitarias, 144 pruebas de recorrido en Chrome y 8 adicionales de la selección sencilla en WebKit y Firefox. Los ocho casos de la ficha en móvil y escritorio se repitieron en Netlify. Las comprobaciones automáticas de accesibilidad con cero, una y dos entradas no detectaron infracciones en los dos tamaños principales.
+- En seis anchos de 320 a 1440 px, la posición y el tamaño del título cambiaron menos de 1 px entre el primer renderizado y la ficha interactiva. Se hicieron dos rondas de tres cargas locales en Chrome a 390 × 844 con la fotografía real, 4 Mbps, 80 ms de latencia y CPU ralentizada cuatro veces. Las medianas del primer contenido fueron 1,36 s y 1,32 s. El elemento principal se mostró en 1,57 s y 1,52 s, con desplazamiento acumulado cero. El selector de entradas estuvo listo en 2,56 s y 2,40 s.
+- Seguimiento de rendimiento compartido. Del selector de rol a la portada se midieron 415 ms y 365 ms de mediana. La primera ronda superó el objetivo de 400 ms. La segunda cumplió todos los límites. Volver a medir cuando se revise la portada. Para la revisión del personal de acceso quedan las tareas largas de la lectura de QR en la interfaz, de 50 a 125 ms en las dos rondas.
+- Se verificó la versión publicada en [móvil emulado](vistas/final-temporada/movil-netlify.png) y [escritorio](vistas/final-temporada/escritorio-netlify.png). Partiendo de cero, se agregó una entrada por USD 21,60 y luego otra. Se mantuvieron las dos al recargar y al volver de la compra. El total de USD 43,20 incluía USD 3,20 de servicio. En cada sesión se aprobó el pago simulado y se abrieron las dos entradas con códigos QR distintos.
+- Los datos pertenecen a la demo del navegador. La validación de existencias compartidas entre dispositivos y los pagos reales siguen pendientes del servidor.
 
 Las dos primeras vistas preceden al registro de comparativas. Las sucesivas conservarán sus imágenes originales al publicarse una nueva versión.
 
@@ -84,7 +88,7 @@ Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta 
 - [x] Sala de espera, puesto y aviso de turno. Se verificaron recarga, segunda pestaña y reconexión en `ec7133f`.
 - [x] **Selección por zonas** en `/events/caracas-music-fest` al aceptar el turno. Verificada en Netlify con la cuenta de comprador en móvil y escritorio en `f992dca`.
 - [x] **Selección por butacas** en [Noches de Stand-Up](https://bolexa.netlify.app/events/noches-de-stand-up/). Verificada en Netlify en móvil y escritorio en `1680202`.
-- [ ] Ficha y selección sencilla de [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/), sin plano ni fila.
+- [x] **Ficha y selección sencilla** de [Final de Temporada](https://bolexa.netlify.app/events/final-de-temporada/), sin plano ni fila. Verificada en Netlify en móvil y escritorio en `c3b7509`.
 - [ ] Datos de contacto y edición de la selección en `/checkout/:eventId`.
 - [ ] Método de pago, referencia y total en la misma compra.
 - [ ] Resultado pendiente, en revisión o rechazado. Recuperar la compra sin duplicar la orden.
