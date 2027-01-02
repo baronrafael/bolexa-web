@@ -1,14 +1,14 @@
 # Bolexa · Revisión del frontend por rol y vista
 
-**Siguiente vista · Comprador · 11 · [Compras](https://bolexa.netlify.app/my-tickets?vista=compras).** Empezar con Andrea y sus dos órdenes. Verificar el recibo correcto y la vuelta a la lista. Comparar también el estado sin compras de Lucía. Mostrar la versión publicada a la izquierda y la propuesta a la derecha en móvil y escritorio con los mismos datos antes de implementar.
+**Siguiente vista · Comprador · 12 · [Historial](https://bolexa.netlify.app/my-tickets?vista=historial).** Revisar la entrada usada de Andrea y el estado vacío de Lucía. Comprobar la fecha, el acceso al detalle y la vuelta sin ofrecer un QR de ingreso. Mostrar las cuatro comparativas con Netlify a la izquierda y la propuesta a la derecha antes de implementar.
 
 | Rol                | Verificadas en Netlify | Abiertas |  Total |
 | ------------------ | ---------------------: | -------: | -----: |
-| Comprador          |                     10 |       25 |     35 |
+| Comprador          |                     11 |       24 |     35 |
 | Visitante          |                      0 |        5 |      5 |
 | Organizador        |                      0 |       12 |     12 |
 | Personal de acceso |                      0 |        7 |      7 |
-| **Total**          |                 **10** |   **49** | **59** |
+| **Total**          |                 **11** |   **48** | **59** |
 
 Cada casilla representa una vista o una interacción que se puede revisar por separado, incluso cuando comparte dirección con otra. Una casilla abierta indica que falta revisar esa experiencia en esta ronda. Muchas ya funcionan en la demo.
 
@@ -44,7 +44,7 @@ Estos hitos ya forman parte de la demo. Las casillas miden el avance de la revis
 | 08 · Comprador · [e8b6d99](https://github.com/baronrafael/bolexa-web/commit/e8b6d994c1ba655286cd3014b83243d38f69647b)    | Estados de pago, consulta y recuperación. [Seis comparativas por dispositivo](#comprobación-de-la-vista-08).                                                                                                                                                                                                             | Pendiente e interrupción con datos locales. Revisión, vuelta atrás y rechazo con la demo publicada.                                                                            |
 | 09 · Comprador · [f76f04e](https://github.com/baronrafael/bolexa-web/commit/f76f04e85db0cd4de25bd181ab0745cdd5f07db4)    | Confirmación de compra y descarga del recibo. [Cuatro comparativas](#comprobación-de-la-vista-09).                                                                                                                                                                                                                       | Una entrada o varias, acceso por titular, descarga y enlace público.                                                                                                           |
 | 10 · Comprador · [d0a4975](https://github.com/baronrafael/bolexa-web/commit/d0a4975d1a41b6d4957436f4a20cc0f5ea834e37)    | Entradas activas y estado vacío. [Cuatro comparativas](#comprobación-de-la-vista-10).                                                                                                                                                                                                                                    | Andrea con dos pases para el mismo evento y Lucía sin entradas.                                                                                                                |
-| 11 · Comprador · Prueba local                                                                                            | Compras y consulta de recibos. [Cuatro comparativas](#comprobación-de-la-vista-11).                                                                                                                                                                                                                                      | Andrea con dos órdenes de Caracas Music Fest y Lucía sin compras. Prueba adicional con un pago en revisión.                                                                    |
+| 11 · Comprador · [2c0847a](https://github.com/baronrafael/bolexa-web/commit/2c0847a77130ed69a3fb4320cd62ccd8d9cf220c)    | Compras y consulta de recibos. [Cuatro comparativas](#comprobación-de-la-vista-11).                                                                                                                                                                                                                                      | Andrea con dos órdenes de Caracas Music Fest y Lucía sin compras. Prueba adicional con un pago en revisión.                                                                    |
 
 ### Comprobación de la vista 03
 
@@ -209,7 +209,13 @@ Cada par muestra la pestaña [Compras](https://bolexa.netlify.app/my-tickets?vis
 - El paquete inicial ocupa 348,99 kB. Pasaron los controles de rendimiento con fotos reales y los once escenarios de recuperación de rutas. Se comprobaron las nueve rutas públicas, la navegación sin conexión hasta el QR, la política de recursos y las consultas del asistente local.
 - Pasaron 316 pruebas unitarias y 245 casos distintos de navegador contando una vez cada prueba por perfil. La selección de Compras, biblioteca y estados de pago se ejecutó en Chrome móvil, tableta y escritorio, WebKit móvil y Firefox de escritorio. Los tamaños y condiciones de red son emulados.
 - Con fotos reales, 4 Mbps, 80 ms de latencia y CPU ralentizada cuatro veces, la mediana de tres aperturas locales en móvil fue de 1,46 s hasta la primera orden de Andrea y 1,38 s hasta «Explorar eventos» de Lucía. El contenido principal se pintó a los 1,45 s y 1,40 s, respectivamente. El desplazamiento acumulado fue cero en ambas. Las dos órdenes de Andrea descargaron una única miniatura de 2,3 kB.
-- Pendiente de verificar la publicación de la vista 11.
+- Netlify sirvió los mismos archivos principales de JavaScript y CSS, el mismo cartel de Caracas Music Fest y el mismo módulo de Compras que en la compilación local [2c0847a](https://github.com/baronrafael/bolexa-web/commit/2c0847a77130ed69a3fb4320cd62ccd8d9cf220c). Las capturas iniciales de ambas cuentas en móvil y escritorio coinciden píxel por píxel con la versión local. Pasaron 40 pruebas con perfiles de Chrome para móvil y escritorio. Se usaron sesiones de prueba y cuentas ficticias. La pérdida de señal y el error del cartel se simularon en el navegador. La prueba adicional de revisión manual se hizo después de comprobar la cuenta vacía de Lucía. Las horas y los números de esas órdenes varían entre sesiones.
+
+| Resultado en Netlify              | 390 × 844                                          | 1440 × 900                                                   |
+| --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| Andrea · Dos compras              | [Móvil](vistas/compras/movil-andrea-netlify.png)   | [Escritorio](vistas/compras/escritorio-andrea-netlify.png)   |
+| Lucía · Sin compras               | [Móvil](vistas/compras/movil-lucia-netlify.png)    | [Escritorio](vistas/compras/escritorio-lucia-netlify.png)    |
+| Lucía · Pago simulado en revisión | [Móvil](vistas/compras/movil-revision-netlify.png) | [Escritorio](vistas/compras/escritorio-revision-netlify.png) |
 
 ## 1. Comprador
 
@@ -232,7 +238,7 @@ Usar una cuenta que empieza sin compras y otra con entradas. El selector adapta 
 ### Entradas y transferencias
 
 - [x] **Entradas activas y estado vacío** en [Mis entradas](https://bolexa.netlify.app/my-tickets). Verificados en Netlify con Andrea y Lucía en móvil y escritorio en `d0a4975`.
-- [ ] Compras en `/my-tickets?vista=compras`.
+- [x] **Compras** en [Mis entradas](https://bolexa.netlify.app/my-tickets?vista=compras). Verificadas en Netlify con Andrea y Lucía en móvil y escritorio en `2c0847a`.
 - [ ] Historial en `/my-tickets?vista=historial`.
 - [ ] Entrada individual, titular y estado en `/my-tickets/:ticketId`.
 - [ ] QR ampliado, código manual y cambio de entrada.
